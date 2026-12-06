@@ -1,0 +1,25 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Runtime data (bind-mounted storage must never be committed)
+/data/
+/var/
+
+# Spike runtime state
+research/**/runtime/
+
+# Build output
+node_modules/
+dist/
+/bin/
+coverage/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
