@@ -8,6 +8,7 @@ import './styles/screens.css'
 import { initTheme } from './theme'
 import { queryClient } from './queryClient'
 import { router } from './router'
+import { ToastProvider } from './components/ui'
 
 initTheme()
 
@@ -15,7 +16,9 @@ initTheme()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>
   </StrictMode>,
 )
