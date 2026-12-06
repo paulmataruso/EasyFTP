@@ -1,5 +1,5 @@
 <!-- EasyFTP lockup for light backgrounds. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 128" role="img" aria-label="EasyFTP: secure file sharing for construction projects">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 128" role="img" aria-label="EasyFTP: Secure File Sharing">
   <defs>
     <linearGradient id="aqua" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#35f2ed"/>
@@ -18,5 +18,5 @@
   <path d="M294 218 V318 M266 290 L294 318 L322 290" fill="none" stroke="url(#green)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
   <text x="140" y="76" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="58" font-weight="700" letter-spacing="-1.2" fill="#102b39">Easy<tspan fill="url(#aqua)" font-weight="800">FTP</tspan></text>
-  <text x="142" y="108" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="500" fill="#4a6572">Secure file sharing for construction projects</text>
+  <text x="142" y="108" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="500" fill="#4a6572">Secure File Sharing</text>
 </svg>

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/easyftp-lockup-dark.svg">
-    <img src="docs/assets/easyftp-lockup-light.svg" alt="EasyFTP: secure file sharing for construction projects" width="520">
+    <img src="docs/assets/easyftp-lockup-light.svg" alt="EasyFTP: Secure File Sharing" width="340">
   </picture>
 </p>
 
