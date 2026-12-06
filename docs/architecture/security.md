@@ -138,9 +138,9 @@ STRIDE tags: **S**poofing, **T**ampering, **R**epudiation, **I**nformation discl
 
 | Control | Specification |
 |---|---|
-| Cookie | `__Host-session`, Secure, HttpOnly, SameSite=Lax, Path=/, no Domain. In `http` TLS mode (D6, section 4.14) the `__Host-` prefix and `Secure` flag are dropped (cookie `ef_session`); HttpOnly and SameSite=Lax are kept and CSRF protection is unchanged. |
+| Cookie | `__Host-ef_session`, Secure, HttpOnly, SameSite=Lax, Path=/, no Domain. In `http` TLS mode (D6, section 4.14) the `__Host-` prefix and `Secure` flag are dropped (cookie `ef_session`); HttpOnly and SameSite=Lax are kept and CSRF protection is unchanged. |
 | Token | 256-bit random, only the SHA-256 is stored. |
-| Lifetime | Idle timeout (default 30 min for admins, 8 h for clients) and absolute timeout (default 12 h admins, 7 d clients); configurable. *Defaults to be confirmed.* |
+| Lifetime | Idle timeout (default 30 min for admins, 8 h for clients) and absolute timeout (default 12 h admins, 7 d clients); configurable. |
 | Invalidation | `security_stamp` mismatch rejects the session on the next request; logout deletes server-side; suspension revokes all. |
 | Step-up | Re-authentication required for: changing password, admin role/grant changes, staff or client-master transfer, enabling share links. |
 | Sensitive responses | `Cache-Control: no-store` on API responses and authenticated pages. |

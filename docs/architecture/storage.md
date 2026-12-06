@@ -243,7 +243,7 @@ SFTPGo is configured with `upload_mode = 1` (atomic: write to a temporary file, 
 
 1. `fs_intent op=delete` is written (pending).
 2. The file or directory is `rename`d from `projects/<key>/files/<path>` to `trash/<key>/<trash uuid>` (single atomic move, even for large trees).
-3. In one transaction: `trash_items` row (`original_path`, `kind`, `size_bytes`, `storage_key`, `purge_after`), node(s) removed from `file_nodes`, audit `file.delete` (or `folder.deleted`), intent `applied`.
+3. In one transaction: `trash_items` row (`original_path`, `kind`, `size_bytes`, `storage_key`, `purge_after`), node(s) removed from `file_nodes`, audit `file.deleted` (or `folder.deleted`), intent `applied`.
 
 Directory trash keeps the whole subtree intact under one trash ID; the subtree's nodes are re-created on restore (new IDs for descendants unless the index snapshot is retained; *decision for Phase 3: keep descendant `node_id`s in the trash item's `params` so restore preserves them*).
 
@@ -269,15 +269,15 @@ Each protocol-deleted file restores to its original path, but a protocol folder 
 |---|---|
 | Original path | If the parent exists and the name is free: rename back, restoring node ID where retained. |
 | Chosen folder | User picks another folder they may write to. |
-| Parent missing | Recreate the parent chain (audited `folder.create`) or require choosing a folder (default: require choice). |
+| Parent missing | Recreate the parent chain (audited `folder.created`) or require choosing a folder (default: require choice). |
 | Name conflict | Offer **keep both** (`name (restored).ext`, then numbered) or **replace** (existing becomes a version). Never silently overwrite. |
 
-Restore runs through an `fs_intent op=restore`; it sets `trash_items.restored_at`, re-inserts nodes, and audits `file.restore` in one tx. Restore requires the restore permission ([permissions](permissions.md)); client users can restore only what they may delete in that folder.
+Restore runs through an `fs_intent op=restore`; it sets `trash_items.restored_at`, re-inserts nodes, and audits `file.restored` in one tx. Restore requires `delete` at the original location, or `files.access_all` ([permissions](permissions.md)); client users can restore only what they may delete in that folder.
 
 ### 6.4 Retention and purge
 
 - Default retention **30 days** (`settings.retention.trash_days`, per-project override). `purge_after` is set at deletion time.
-- The purge job removes `trash/<key>/<uuid>` and sets `purged_at`, one audit event per item (`file.purge`, `source=worker`); bulk runs add an aggregate event with a manifest attachment. Admins can purge early (audited, requires the purge capability).
+- The purge job removes `trash/<key>/<uuid>` and sets `purged_at`, one audit event per item (`file.purged`, `source=worker`); bulk runs add an aggregate event with a manifest attachment. Admins can purge early (audited, requires `files.access_all`).
 - Trash **counts toward project storage usage**, shown separately ([§9](#9-quotas-and-usage)).
 - Orphans: a file in `trash/` without a `trash_items` row (and not within the 5-minute pending window) is reported as `file.change.detected` and left for admin decision; rows whose file is missing are marked `purged_at` with an audit warning.
 
@@ -319,10 +319,10 @@ ClamAV is optional (`clamav` compose profile). When disabled, `scan_status='skip
 1. After upload completion (web or protocol, via `upload` event/finalize), a job is enqueued in the same tx as the index update. `scan_status='pending'`.
 2. The worker streams the file from disk to clamd using **INSTREAM** over TCP, in chunks. Files larger than the configured limit (`av.max_scan_bytes`, which must not exceed clamd `StreamMaxLength`) are `scan_status='skipped'` with audit `file.scan.skipped` (policy option: treat oversize as `error`, hold).
 3. **Clean:** `scan_status='clean'`, audit `file.scan.completed`.
-4. **Infected:** the file is moved (rename within the same FS) to `quarantine/<uuid>`; the index records `scan_status='infected'` and the node is removed from live listings (a tombstone row stays visible to admins with signature name); audit `security.malware.detected` (severity `critical`) and `file.quarantined`; notifications to admins and the uploader; share links pointing at it are blocked. For protocol uploads the file disappears after the fact; the client sees it vanish, which is documented.
+4. **Infected:** the file is moved (rename within the same FS) to `quarantine/<uuid>`; the index records `scan_status='infected'` and the node is removed from live listings (a tombstone row stays visible to admins with signature name); audit `security.malware.detected` (severity `critical`) and `security.file.quarantined`; notifications to admins and the uploader; share links pointing at it are blocked. For protocol uploads the file disappears after the fact; the client sees it vanish, which is documented.
 5. **Error:** `scan_status='error'`, retried with backoff; alert after N failures. clamd unreachable does not block uploads unless the hold policy is on.
 
-**Policy "hold downloads until clean"** (setting, default off):
+**Policy "hold downloads until clean"** (setting, default on when ClamAV is enabled):
 
 | Surface | While `scan_status` is `pending` or `error` |
 |---|---|

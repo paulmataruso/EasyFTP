@@ -68,6 +68,7 @@ Authorisation is capability-based. `authz.Can(subject, capability)` is the only 
 - **Exactly one portal admin**, enforced by a partial unique index. The role can be **transferred** to a company staff user (`account.admin.master.transferred`); the previous admin becomes staff. The portal admin can't be suspended or deleted through the API without a transfer first.
 - **Lockout recovery** for the portal admin is a host-side CLI, `easyftp admin reset-master-password`, which requires shell access to the server and is audited with `source=cli`.
 - **Staff roles** are admin-defined capability sets, for example "Project Manager" = `projects.view_all` + `files.access_all` + `clients.view`. Staff without `files.access_all` reach files only through direct grants, using the same code path as clients. Staff are **in scope for v1**.
+- **Trash and version actions.** Restoring trashed items needs `delete` at the original location (or `files.access_all`). Early trash purge, version purge and quarantine actions need `files.access_all`.
 
 ### 2.2 Client side
 
