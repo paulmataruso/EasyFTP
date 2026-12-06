@@ -1,0 +1,59 @@
+{
+  "status": 1,
+  "username": "u-up",
+  "home_dir": "/data/homes/empty",
+  "uid": 1000,
+  "gid": 1000,
+  "permissions": {
+    "/": [
+      "list"
+    ],
+    "/Drop Box": [
+      "create_dirs",
+      "upload"
+    ]
+  },
+  "virtual_folders": [
+    {
+      "name": "prj-7b1e0c52-1111-4111-8111-000000000001",
+      "mapped_path": "/data/projects/7b1e0c52-1111-4111-8111-000000000001/files",
+      "virtual_path": "/Drop Box",
+      "quota_size": 0,
+      "quota_files": 0
+    }
+  ],
+  "filters": {
+    "denied_login_methods": [
+      "TLSCertificate",
+      "TLSCertificate+password",
+      "keyboard-interactive",
+      "publickey",
+      "publickey+keyboard-interactive",
+      "publickey+password"
+    ],
+    "denied_protocols": [
+      "DAV",
+      "FTP",
+      "HTTP"
+    ],
+    "max_upload_file_size": 0,
+    "allowed_ip": [],
+    "file_patterns": [],
+    "web_client": [
+      "api-key-auth-change-disabled",
+      "info-change-disabled",
+      "mfa-disabled",
+      "password-change-disabled",
+      "password-reset-disabled",
+      "publickey-change-disabled",
+      "shares-disabled",
+      "shares-without-password-disabled",
+      "tls-cert-change-disabled",
+      "write-disabled"
+    ],
+    "external_auth_cache_time": 300
+  },
+  "description": "easyftp:user:3f9c1a2e-0000-4000-8000-000000000001",
+  "additional_info": "{\"easyftp_user_id\":\"3f9c1a2e-0000-4000-8000-000000000001\",\"client_id\":\"c0d1\",\"policy_rev\":42}"
+}
+sha256:d4fff339aac76c4bec80d11eb5ea49561d9b8211665d54acbc81d5c914aa8435

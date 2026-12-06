@@ -1,0 +1,46 @@
+{
+  "status": 1,
+  "username": "u-none",
+  "home_dir": "/data/homes/empty",
+  "uid": 1000,
+  "gid": 1000,
+  "permissions": {
+    "/": [
+      "list"
+    ]
+  },
+  "virtual_folders": [],
+  "filters": {
+    "denied_login_methods": [
+      "TLSCertificate",
+      "TLSCertificate+password",
+      "keyboard-interactive",
+      "publickey",
+      "publickey+keyboard-interactive",
+      "publickey+password"
+    ],
+    "denied_protocols": [
+      "HTTP"
+    ],
+    "max_upload_file_size": 0,
+    "allowed_ip": [],
+    "file_patterns": [],
+    "ftp_security": 1,
+    "web_client": [
+      "api-key-auth-change-disabled",
+      "info-change-disabled",
+      "mfa-disabled",
+      "password-change-disabled",
+      "password-reset-disabled",
+      "publickey-change-disabled",
+      "shares-disabled",
+      "shares-without-password-disabled",
+      "tls-cert-change-disabled",
+      "write-disabled"
+    ],
+    "external_auth_cache_time": 300
+  },
+  "description": "easyftp:user:3f9c1a2e-0000-4000-8000-000000000001",
+  "additional_info": "{\"easyftp_user_id\":\"3f9c1a2e-0000-4000-8000-000000000001\",\"client_id\":\"c0d1\",\"policy_rev\":42}"
+}
+sha256:936a23e51ea84473467eb6e9092f7cc10561a12c82ca3c717266e2c4ee64d56c
