@@ -1,0 +1,38 @@
+version: "2"
+sql:
+  - engine: postgresql
+    # Goose annotations are understood: only the "+goose Up" sections are read.
+    # 00007/00008 (audit schema, plpgsql guards) are omitted: no app query touches them.
+    schema:
+      - internal/migrations/sql/00001_schemas.sql
+      - internal/migrations/sql/00002_app_identity.sql
+      - internal/migrations/sql/00003_app_projects.sql
+      - internal/migrations/sql/00004_app_files.sql
+      - internal/migrations/sql/00005_app_transfers.sql
+      - internal/migrations/sql/00006_app_sharing_settings.sql
+      - internal/migrations/sql/00010_grants.sql
+      - internal/migrations/sql/00011_folder_rule_client_members.sql
+      - internal/migrations/sql/00012_client_switches_share_notify.sql
+      - internal/migrations/sql/00013_user_preferences.sql
+      - internal/migrations/sql/00014_branding_state.sql
+      - internal/migrations/sql/00015_jobs_trash_correlation.sql
+    queries: internal/store/queries
+    gen:
+      go:
+        package: sqlc
+        out: internal/store/sqlc
+        sql_package: pgx/v5
+        emit_interface: true
+        emit_json_tags: false
+        emit_empty_slices: true
+        overrides:
+          - db_type: uuid
+            go_type: github.com/jackc/pgx/v5/pgtype.UUID
+          - db_type: uuid
+            nullable: true
+            go_type: github.com/jackc/pgx/v5/pgtype.UUID
+          - db_type: citext
+            go_type: string
+          - db_type: citext
+            nullable: true
+            go_type: github.com/jackc/pgx/v5/pgtype.Text
