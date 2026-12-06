@@ -1,0 +1,84 @@
+# SFTPGo v2.7.6 verification spike. All ports bound to 127.0.0.1 only.
+# Tunables (env, with defaults) let individual phases restart SFTPGo with a different setting:
+#   WEBDAV_CACHE_EXP   webdavd.cache.users.expiration_time (minutes, 0 = never expires)
+#   WEBDAV_CACHE_SIZE  webdavd.cache.users.max_size (0 disables the WebDAV user cache)
+#   HTTP_RETRY_MAX     http.retry_max for hook HTTP client (SFTPGo default 3)
+#   UPLOAD_MODE        common.upload_mode (1 = atomic)
+name: sftpgo-spike
+
+services:
+  hooks:
+    image: python:3-alpine
+    user: "1000:1000"
+    command: ["python", "-u", "/app/receiver.py"]
+    environment:
+      HOOK_LOG: /captures/hooks.jsonl
+      HOOK_CONTROL: /control/control.json
+    volumes:
+      - ./hooks:/app:ro
+      - ./captures:/captures
+      - ./control:/control:ro
+      - ./data:/srv/data
+    ports:
+      - "127.0.0.1:32090:8000"
+
+  sftpgo:
+    image: ghcr.io/drakkan/sftpgo:v2.7.6
+    depends_on: [hooks]
+    environment:
+      SFTPGO_LOG_FILE_PATH: /srv/logs/sftpgo.log
+      SFTPGO_LOG_LEVEL: debug
+      SFTPGO_LOG_UTC_TIME: "true"
+      # --- common ---
+      SFTPGO_COMMON__UPLOAD_MODE: "${UPLOAD_MODE:-1}"
+      SFTPGO_COMMON__SETSTAT_MODE: "1"
+      SFTPGO_COMMON__ACTIONS__EXECUTE_ON: "pre-download,download,first-download,pre-upload,upload,first-upload,pre-delete,delete,rename,mkdir,rmdir,ssh_cmd,copy"
+      SFTPGO_COMMON__ACTIONS__EXECUTE_SYNC: "download,first-download,upload,first-upload,delete,rename,mkdir,rmdir,ssh_cmd,copy"
+      SFTPGO_COMMON__ACTIONS__HOOK: "http://hooks:8000/action"
+      SFTPGO_COMMON__POST_CONNECT_HOOK: "http://hooks:8000/connect"
+      SFTPGO_COMMON__POST_DISCONNECT_HOOK: "http://hooks:8000/disconnect"
+      SFTPGO_HTTP__RETRY_MAX: "${HTTP_RETRY_MAX:-3}"
+      # --- data provider ---
+      SFTPGO_DATA_PROVIDER__DRIVER: sqlite
+      SFTPGO_DATA_PROVIDER__NAME: /var/lib/sftpgo/sftpgo.db
+      SFTPGO_DATA_PROVIDER__USERS_BASE_DIR: /srv/data/homes
+      SFTPGO_DATA_PROVIDER__EXTERNAL_AUTH_HOOK: "http://hooks:8000/auth"
+      SFTPGO_DATA_PROVIDER__EXTERNAL_AUTH_SCOPE: "1"
+      SFTPGO_DATA_PROVIDER__ACTIONS__EXECUTE_ON: "add,update,delete"
+      SFTPGO_DATA_PROVIDER__ACTIONS__EXECUTE_FOR: "user,folder,group,admin,api_key,role"
+      SFTPGO_DATA_PROVIDER__ACTIONS__HOOK: "http://hooks:8000/provider"
+      SFTPGO_DATA_PROVIDER__CREATE_DEFAULT_ADMIN: "true"
+      SFTPGO_DEFAULT_ADMIN_USERNAME: admin
+      SFTPGO_DEFAULT_ADMIN_PASSWORD: spike-admin-pw
+      # --- SFTP ---
+      SFTPGO_SFTPD__BINDINGS__0__PORT: "2022"
+      SFTPGO_SFTPD__KEYBOARD_INTERACTIVE_AUTHENTICATION: "false"
+      SFTPGO_SFTPD__ENABLED_SSH_COMMANDS: "md5sum,sha1sum,sha256sum,cd,pwd,scp,sftpgo-copy,sftpgo-remove"
+      # --- FTP / explicit FTPS (tls_mode 0 = TLS optional) ---
+      SFTPGO_FTPD__BINDINGS__0__PORT: "2121"
+      SFTPGO_FTPD__BINDINGS__0__FORCE_PASSIVE_IP: "127.0.0.1"
+      SFTPGO_FTPD__BINDINGS__0__TLS_MODE: "0"
+      SFTPGO_FTPD__PASSIVE_PORT_RANGE__START: "32100"
+      SFTPGO_FTPD__PASSIVE_PORT_RANGE__END: "32110"
+      SFTPGO_FTPD__CERTIFICATE_FILE: /certs/cert.pem
+      SFTPGO_FTPD__CERTIFICATE_KEY_FILE: /certs/key.pem
+      # --- WebDAV ---
+      SFTPGO_WEBDAVD__BINDINGS__0__PORT: "8090"
+      SFTPGO_WEBDAVD__CACHE__USERS__EXPIRATION_TIME: "${WEBDAV_CACHE_EXP:-0}"
+      SFTPGO_WEBDAVD__CACHE__USERS__MAX_SIZE: "${WEBDAV_CACHE_SIZE:-50}"
+      # --- HTTPD: REST API only ---
+      SFTPGO_HTTPD__BINDINGS__0__PORT: "8080"
+      SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_ADMIN: "false"
+      SFTPGO_HTTPD__BINDINGS__0__ENABLE_WEB_CLIENT: "false"
+      SFTPGO_HTTPD__BINDINGS__0__ENABLE_REST_API: "true"
+    volumes:
+      - ./data:/srv/data
+      - ./state:/var/lib/sftpgo
+      - ./logs:/srv/logs
+      - ./certs:/certs:ro
+    ports:
+      - "127.0.0.1:32022:2022"
+      - "127.0.0.1:32021:2121"
+      - "127.0.0.1:32100-32110:32100-32110"
+      - "127.0.0.1:32080:8090"
+      - "127.0.0.1:32081:8080"

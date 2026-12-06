@@ -1,0 +1,5 @@
+    disk: ./all ./all/emptydir ./all/f1.txt ./all/sub1 ./all/sub1/f2.txt ./all/sub1/sub2 ./all/sub1/sub2/f3.txt 
+=== MARK Q6b dav DELETE collection, pre-delete denies every file
+    dav: http=403
+    disk: ./all ./all/f1.txt ./all/sub1 ./all/sub1/f2.txt ./all/sub1/sub2 ./all/sub1/sub2/f3.txt 
+=== MARK Q6b end

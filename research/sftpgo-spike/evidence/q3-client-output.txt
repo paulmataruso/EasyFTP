@@ -1,0 +1,28 @@
+seed upload rc=0
+=== MARK Q3 dav full GET
+http=200 bytes=1048576
+=== MARK Q3 dav Range 0-99
+http=206 bytes=100
+=== MARK Q3 dav Range 500000-500099
+http=206 bytes=100
+=== MARK Q3 dav HEAD
+http=200
+=== MARK Q3 sftp range 0-99
+bytes=100
+rc=0
+=== MARK Q3 sftp range 500000-500099
+bytes=100
+rc=0
+=== MARK Q3 ftp range 0-99
+bytes=100
+rc=0
+=== MARK Q3 ftp range 500000-500099
+bytes=100
+rc=0
+=== MARK Q3 dav abort mid-download (kill -9 after 3s @100KB/s)
+dav abort rc=124 got=303104 bytes
+=== MARK Q3 sftp abort mid-download (kill -9 after 3s @100KB/s)
+sftp abort rc=124 got=307200 bytes
+=== MARK Q3 ftp abort mid-download (kill -9 after 3s @100KB/s)
+ftp abort rc=124 got=303104 bytes
+=== MARK Q3 end

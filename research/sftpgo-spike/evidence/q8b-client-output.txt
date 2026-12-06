@@ -1,0 +1,14 @@
+=== MARK Q8b dav interrupted overwrite -> existing-dav.bin
+    [before] disk q8: 30 existing-dav.bin;15728640 new-ftp.bin;
+    [during] disk q8: 13107200 .sftpgo-upload.dcas9rk3re70008lfhug.existing-dav.bin;15728640 new-ftp.bin;
+    client killed at ~3s
+    [after] disk q8: 15728640 new-ftp.bin;
+    existing-dav.bin head now: head: cannot open '/home/paulmataruso/Dev_Workspace/EasyFTP/
+=== MARK Q8b ftp interrupted overwrite -> existing-ftp.bin
+    [before] disk q8: 30 existing-ftp.bin;15728640 new-ftp.bin;
+    [during] disk q8: 10485760 .sftpgo-upload.dcas9tc3re70008lfhv0.existing-ftp.bin;15728640 new-ftp.bin;
+    client killed at ~3s
+    [after] disk q8: 15728640 existing-ftp.bin;15728640 new-ftp.bin;
+    existing-ftp.bin head now: ·±y÷ø5¹/À®ãéølL{¶­þ5XîE*B¯`iýâ!.£A
+kž6
+=== MARK Q8b end

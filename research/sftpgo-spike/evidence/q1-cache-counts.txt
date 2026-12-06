@@ -1,0 +1,12 @@
+hooks.jsonl L129   Q1 cache dav5 wd1                                          {'connect': 5, 'auth(->200)': 5, 'action': 8}
+hooks.jsonl L148   Q1 cache dav5 wd2                                          {'connect': 5, 'auth(->200)': 1, 'action': 8}
+hooks.jsonl L163   Q1 cache dav5 again wd1                                    {'connect': 5, 'auth(->200)': 5, 'action': 6}
+hooks.jsonl L180   Q1 cache dav5 again wd2                                    {'connect': 5, 'action': 6}
+hooks.jsonl L192   Q1 cache sftp x3 sc1                                       {'connect': 3, 'auth(->200)': 3, 'disconnect': 3}
+hooks.jsonl L202   Q1 cache sftp x3 sc2                                       {'connect': 3, 'auth(->200)': 1, 'disconnect': 3}
+hooks.jsonl L210   Q1 cache sftp sc2 WRONG password within cache window       {'connect': 1}
+hooks.jsonl L212   Q1 cache dav5 after hook denies wd1                        {'connect': 5, 'auth(->403)': 5}
+hooks.jsonl L223   Q1 cache dav after hook denies wd1 - sftp                  {'connect': 1, 'auth(->403)': 1}
+hooks.jsonl L226   Q1 cache dav5 after hook denies wd2                        {'connect': 5, 'action': 6}
+hooks.jsonl L238   Q1 cache dav after hook denies wd2 - sftp                  {'connect': 1, 'disconnect': 1}
+hooks.jsonl L241   Q1 cache end                                               {'connect': 11, 'auth(->403)': 8, 'auth(->200)': 1, 'disconnect': 1}

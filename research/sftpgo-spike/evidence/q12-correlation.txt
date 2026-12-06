@@ -1,0 +1,30 @@
+hook action -> JSON log line with same connection_id==session_id and virtual_path (200-acked hook calls only)
+  copy      SSH   match     1
+  delete    DAV   match     15
+  delete    FTP   match     2
+  delete    SFTP  match     2
+  delete    SSH   match     1
+  download  DAV   match     15
+  download  FTP   match     5
+  download  SFTP  match     5
+  download  SSH   match     1
+  mkdir     DAV   match     3
+  mkdir     FTP   match     1
+  mkdir     SFTP  match     2
+  rename    DAV   match     3
+  rename    FTP   match     1
+  rename    SFTP  match     1
+  rmdir     DAV   match     8
+  rmdir     FTP   match     1
+  rmdir     SFTP  match     1
+  ssh_cmd   SSH   match     4
+  upload    DAV   match     15
+  upload    FTP   match     7
+  upload    SFTP  match     26
+misses (hooks.jsonl line, action, proto, session_id, path):
+SFTP session_id examples vs login connection_id present (strip 'SFTP_' prefix and '_N' suffix):
+   SFTP_3a4a254d21d306ce2c3017634f9a8d1df26d4ca7f3be64deff86c6d94e98c4f8_1 -> True
+   SFTP_a05379175a4a9f33fa85f36940fe4fca4e2523f41eaeaa5a316519ef5ad16a56_1 -> True
+   SFTP_a3637d01df5f0872f1888dd2cdd68f7b9d561fce0aff39926562582859add4bd_1 -> True
+FTP session_id examples present verbatim in login lines: [('FTP_0_16', True), ('FTP_0_18', True), ('FTP_0_33', True)]
+DAV login lines carry connection_id: False

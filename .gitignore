@@ -23,3 +23,9 @@ coverage/
 .idea/
 .vscode/
 .DS_Store
+
+# SFTPGo spike runtime artifacts (test data, host keys, self-signed certs, sqlite state)
+research/sftpgo-spike/data/
+research/sftpgo-spike/testfiles/
+research/sftpgo-spike/state/
+research/sftpgo-spike/certs/

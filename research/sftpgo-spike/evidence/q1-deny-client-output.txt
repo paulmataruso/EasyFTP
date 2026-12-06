@@ -1,0 +1,50 @@
+=== MARK Q1 deny dave mode=http403 SFTP
+SFTP dave http403 rc=67 curl: (67) Authentication failure
+=== MARK Q1 deny dave mode=http403 FTP
+FTP  dave http403 rc=67 curl: (67) Access denied: 530
+=== MARK Q1 deny dave mode=http403 DAV
+DAV  dave http403 http=401
+=== MARK Q1 deny dave mode=http500 SFTP
+SFTP dave http500 rc=67 curl: (67) Authentication failure
+=== MARK Q1 deny dave mode=http500 FTP
+FTP  dave http500 rc=67 curl: (67) Access denied: 530
+=== MARK Q1 deny dave mode=http500 DAV
+DAV  dave http500 http=401
+=== MARK Q1 deny dave mode=empty_username SFTP
+SFTP dave empty_username rc=67 curl: (67) Authentication failure
+=== MARK Q1 deny dave mode=empty_username FTP
+FTP  dave empty_username rc=67 curl: (67) Access denied: 530
+=== MARK Q1 deny dave mode=empty_username DAV
+DAV  dave empty_username http=401
+=== MARK Q1 deny dave mode=empty_body SFTP
+SFTP dave empty_body rc=67 curl: (67) Authentication failure
+=== MARK Q1 deny dave mode=empty_body FTP
+FTP  dave empty_body rc=67 curl: (67) Access denied: 530
+=== MARK Q1 deny dave mode=empty_body DAV
+DAV  dave empty_body http=401
+=== MARK Q1 deny dave done
+=== MARK Q1 deny eve mode=http403 SFTP
+SFTP eve http403 rc=67 curl: (67) Authentication failure
+=== MARK Q1 deny eve mode=http403 FTP
+FTP  eve http403 rc=67 curl: (67) Access denied: 530
+=== MARK Q1 deny eve mode=http403 DAV
+DAV  eve http403 http=401
+=== MARK Q1 deny eve mode=http500 SFTP
+SFTP eve http500 rc=67 curl: (67) Authentication failure
+=== MARK Q1 deny eve mode=http500 FTP
+FTP  eve http500 rc=67 curl: (67) Access denied: 530
+=== MARK Q1 deny eve mode=http500 DAV
+DAV  eve http500 http=401
+=== MARK Q1 deny eve mode=empty_username SFTP
+SFTP eve empty_username rc=67 curl: (67) Authentication failure
+=== MARK Q1 deny eve mode=empty_username FTP
+FTP  eve empty_username rc=67 curl: (67) Access denied: 530
+=== MARK Q1 deny eve mode=empty_username DAV
+DAV  eve empty_username http=401
+=== MARK Q1 deny eve mode=empty_body SFTP
+SFTP eve empty_body rc=0 drwxr-xr-x 1 0 0 0 Jan 1 1970 . drwxr-xr-x 1 0 0 0 Jan 1 1970 Project A
+=== MARK Q1 deny eve mode=empty_body FTP
+FTP  eve empty_body rc=0 drwxr-xr-x 1 ftp ftp 0 Jan 1 1970 Project A
+=== MARK Q1 deny eve mode=empty_body DAV
+DAV  eve empty_body http=207
+=== MARK Q1 deny eve done

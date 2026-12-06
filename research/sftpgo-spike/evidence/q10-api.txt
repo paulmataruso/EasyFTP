@@ -1,0 +1,61 @@
+== GET /connections
+[{"username":"alice","connection_id":"SFTP_326071f12dc7f78ce5f87f3ee4284bea79fba6b44d8a893e6f5147a3a5d57bbf_1","client_version":"SSH-2.0-paramiko_5.0.0","remote_address":"172.20.0.1:50272","connection_time":1796588517741,"last_activity":1796588519802,"current_time":1796588519808,"protocol":"SFTP"}]
+
+{"username":"alice","connection_id":"SFTP_326071f12dc7f78ce5f87f3ee4284bea79fba6b44d8a893e6f5147a3a5d57bbf_1","protocol":"SFTP","connection_time":1796588517741,"last_activity":1796588519802}
+== DELETE /connections/SFTP_326071f12dc7f78ce5f87f3ee4284bea79fba6b44d8a893e6f5147a3a5d57bbf_1
+{"message":"Connection closed"}
+
+== session output:
+20:21:57 [a] connected
+20:21:57 [a] tick 0: list ok (9 entries), write ok, transport active=True
+20:21:58 [a] tick 1: list ok (10 entries), write ok, transport active=True
+20:21:59 [a] tick 2: list ok (10 entries), write ok, transport active=True
+20:22:00 [a] tick 3: ERROR OSError: Socket is closed (transport active=True)
+20:22:01 [a] tick 4: ERROR OSError: Socket is closed (transport active=True)
+20:22:02 [a] tick 5: ERROR OSError: Socket is closed (transport active=True)
+== PUT /users/alice?disconnect=1 (body = current user object)
+http=200
+{"message":"User updated"}
+
+== session output:
+20:22:05 [b] connected
+20:22:05 [b] tick 0: list ok (10 entries), write ok, transport active=True
+20:22:06 [b] tick 1: list ok (11 entries), write ok, transport active=True
+20:22:07 [b] tick 2: list ok (11 entries), write ok, transport active=True
+20:22:08 [b] tick 3: ERROR OSError: Socket is closed (transport active=True)
+20:22:09 [b] tick 4: ERROR OSError: Socket is closed (transport active=True)
+20:22:10 [b] tick 5: ERROR OSError: Socket is closed (transport active=True)
+== DELETE /users/alice
+{"message":"User deleted"}
+
+== GET /connections after delete
+== session output:
+20:22:13 [c] connected
+20:22:13 [c] tick 0: list ok (11 entries), write ok, transport active=True
+20:22:14 [c] tick 1: list ok (12 entries), write ok, transport active=True
+20:22:15 [c] tick 2: ERROR OSError: Socket is closed (transport active=True)
+20:22:16 [c] tick 3: ERROR OSError: Socket is closed (transport active=True)
+20:22:17 [c] tick 4: ERROR OSError: Socket is closed (transport active=True)
+20:22:18 [c] tick 5: ERROR OSError: Socket is closed (transport active=True)
+20:22:19 [c] tick 6: ERROR OSError: Socket is closed (transport active=True)
+20:22:20 [c] tick 7: ERROR OSError: Socket is closed (transport active=True)
+20:22:21 [c] tick 8: ERROR OSError: Socket is closed (transport active=True)
+20:22:22 [c] tick 9: ERROR OSError: Socket is closed (transport active=True)
+20:22:23 [c] tick 10: ERROR OSError: Socket is closed (transport active=True)
+== GET /users/alice after session (recreated?)
+{"username":null,"id":null,"error":"Not Found","message":""}
+== new SFTP login alice
+rc=0
+{"username":"alice","id":10,"first_upload":null}
+== GET /folders/proj-a (before)
+{"name":"proj-a","used_quota_size":85090650,"used_quota_files":4,"last_quota_update":1796588534731}
+== PUT /quotas/folders/proj-a/usage?mode=add {used_quota_size:1000,used_quota_files:2}
+{"message":"Quota updated"}
+
+== GET /folders/proj-a (after add)
+{"name":"proj-a","used_quota_size":85091650,"used_quota_files":6,"last_quota_update":1796588545448}
+== PUT /quotas/folders/proj-a/usage?mode=reset {used_quota_size:5,used_quota_files:1}
+{"message":"Quota updated"}
+
+== GET /folders/proj-a (after reset)
+{"name":"proj-a","used_quota_size":5,"used_quota_files":1,"last_quota_update":1796588545796}
