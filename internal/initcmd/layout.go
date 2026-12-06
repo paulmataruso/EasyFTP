@@ -9,7 +9,7 @@ import (
 type dirSpec struct {
 	rel   []string
 	mode  fs.FileMode
-	owner string // "app" = UID:GID, "cfg" = root:GID, "root" = root:root
+	owner string // "app" = UID:GID, "cfg" = root:GID, "root" = root:root, "pg" = 70:70
 }
 
 // layout is docker.md section 4.
@@ -31,8 +31,8 @@ var layoutSpecs = []dirSpec{
 	{[]string{"data", "homes", "empty"}, 0o550, "app"},
 	{[]string{"data", "branding"}, 0o750, "app"},
 	{[]string{"data", "previews"}, 0o750, "app"},
-	// The postgres image chowns its own data directory on first start.
-	{[]string{"postgres"}, 0o700, "root"},
+	// postgres:18-alpine runs as UID/GID 70 and only chowns PGDATA, not its parent (the mount point).
+	{[]string{"postgres"}, 0o700, "pg"},
 	{[]string{"logs"}, 0o755, "root"},
 	{[]string{"logs", "sftpgo"}, 0o750, "app"},
 	{[]string{"backups"}, 0o700, "app"},
@@ -58,6 +58,8 @@ func (w *writer) ids(owner string) (uid, gid int) {
 		return w.opts.UID, w.opts.GID
 	case "cfg":
 		return 0, w.opts.GID
+	case "pg":
+		return 70, 70
 	}
 	return 0, 0
 }

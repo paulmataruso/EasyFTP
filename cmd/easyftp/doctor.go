@@ -2,7 +2,9 @@ package main
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -18,7 +20,19 @@ func newDoctor() *cobra.Command {
 		Long:  "Without --dir the container paths are inspected (EASYFTP_DATA_ROOT, EASYFTP_SECRETS_DIR).\nWith --dir /srv/easyftp the host layout is inspected and missing secrets are failures.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			cfg, err := config.LoadEnv()
+			get := os.Getenv
+			if dir != "" {
+				// Host mode: the generated .env supplies settings missing from the environment.
+				if envf := readDotEnv(filepath.Join(dir, ".env")); len(envf) > 0 {
+					get = func(k string) string {
+						if v := os.Getenv(k); v != "" {
+							return v
+						}
+						return envf[k]
+					}
+				}
+			}
+			cfg, err := config.Load(get)
 			if err != nil {
 				return err
 			}
@@ -45,4 +59,24 @@ func newDoctor() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&dir, "dir", "", "host base directory (e.g. /srv/easyftp)")
 	return cmd
+}
+
+// readDotEnv parses simple KEY=VALUE lines (comments and blanks skipped). A missing file yields nil.
+func readDotEnv(path string) map[string]string {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	m := map[string]string{}
+	for _, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if ok {
+			m[strings.TrimSpace(k)] = strings.Trim(strings.TrimSpace(v), `"'`)
+		}
+	}
+	return m
 }
