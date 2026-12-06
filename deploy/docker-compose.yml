@@ -211,6 +211,11 @@ services:
     command: ["sftpgo", "serve", "--config-dir", "/config/sftpgo"]
     user: "${EASYFTP_UID:-1000}:${EASYFTP_GID:-1000}"
     mem_limit: 384m
+    environment:
+      # Log settings are env-only in SFTPGo (not read from sftpgo.json); verified against v2.7.6.
+      SFTPGO_LOG_FILE_PATH: /srv/logs/sftpgo.log
+      SFTPGO_LOG_LEVEL: info
+      SFTPGO_LOG_UTC_TIME: "true"
     volumes:
       - ${EASYFTP_DATA_ROOT:-/srv/easyftp/data}:/data
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/sftpgo:/config/sftpgo:ro
