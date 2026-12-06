@@ -1,0 +1,264 @@
+/* EasyFTP design tokens.
+   Three layers: primitives -> semantic (theme) -> component.
+   Product code uses semantic and component tokens only; never primitives or raw colours.
+   White-label: the server derives the --brand-* set from the company's colour at save time
+   (see design/tokens.md "Brand derivation") and injects it as a <style> block.
+   Until Phase 8 the defaults below apply. */
+
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/inter-latin-opsz-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/inter-latin-opsz-italic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- Primitives: neutral (cool grey, hue ~255) ---------- */
+  --n-0: #ffffff;
+  --n-25: #fafbfc;
+  --n-50: #f4f6f8;
+  --n-100: #edf0f3;
+  --n-150: #e3e7eb;
+  --n-200: #d5dae0;
+  --n-300: #b9c0c9;
+  --n-400: #858d99;
+  --n-500: #5f6774;
+  --n-600: #4e5663;
+  --n-700: #3a414c;
+  --n-800: #262b33;
+  --n-850: #1e2229;
+  --n-900: #171a20;
+  --n-925: #131619;
+  --n-950: #0e1114;
+
+  /* ---------- Primitives: state hues ---------- */
+  --green-50: #e8f6ed;  --green-600: #147843; --green-700: #126a3c; --green-300: #6fd19a; --green-950: #0f2a1c;
+  --amber-50: #fff4dc;  --amber-600: #a65b00; --amber-700: #8a4b00; --amber-300: #f5b94d; --amber-950: #2e1f06;
+  --red-50: #fdeceb;    --red-600: #c4291f;   --red-700: #a3221a;   --red-300: #ff8f86;   --red-950: #33100e;
+  --blue-50: #ebf2ff;   --blue-600: #2563eb;  --blue-700: #1d4fd0;  --blue-300: #7fa8ff;  --blue-950: #0f1c3a;
+
+  /* ---------- Primitives: file-type identifiers (icons only, always beside a text label) ---------- */
+  --ft-pdf: #d1372d;
+  --ft-image: #7b4fd6;
+  --ft-sheet: #17804a;
+  --ft-doc: #2b66d1;
+  --ft-slides: #d2691b;
+  --ft-archive: #a8741a;
+  --ft-cad: #0e8a8a;
+  --ft-video: #c03578;
+  --ft-text: var(--n-500);
+
+  /* ---------- Brand (default = neutral white-label blue). Server-derived per deployment. ---------- */
+  --brand: #2563eb;            /* the colour the company entered */
+  --brand-bg: #2563eb;         /* fills: primary buttons, active markers. >=4.5:1 against --brand-on */
+  --brand-bg-hover: #1d4fd0;
+  --brand-on: #ffffff;         /* text/icons on --brand-bg */
+  --brand-fg: #1f5ad6;         /* brand-coloured text and icons on the light canvas, >=4.5:1 */
+  --brand-subtle: #ebf2ff;     /* selection and active-nav backgrounds */
+  --brand-subtle-hover: #dde8fe;
+  --brand-border: #9dbaf7;     /* selected-item borders, drop-target outline */
+  /* dark-theme counterparts (also server-derived) */
+  --brand-bg-dark: #2f6cf0;
+  --brand-bg-hover-dark: #2459d6;
+  --brand-on-dark: #ffffff;
+  --brand-fg-dark: #86adff;
+  --brand-subtle-dark: #17264a;
+  --brand-subtle-hover-dark: #1d3060;
+  --brand-border-dark: #3d66c4;
+
+  /* ---------- Type ---------- */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+  --text-xs: 12px;   --lh-xs: 16px;
+  --text-sm: 13px;   --lh-sm: 18px;
+  --text-md: 14px;   --lh-md: 20px;
+  --text-lg: 16px;   --lh-lg: 24px;
+  --text-xl: 20px;   --lh-xl: 28px;
+  --text-2xl: 24px;  --lh-2xl: 32px;
+  --text-3xl: 30px;  --lh-3xl: 38px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --tracking-tight: -0.011em;
+  --tracking-title: -0.019em;
+
+  /* ---------- Space (4px base) ---------- */
+  --space-0-5: 2px; --space-1: 4px; --space-1-5: 6px; --space-2: 8px; --space-2-5: 10px; --space-3: 12px;
+  --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
+  --space-12: 48px; --space-16: 64px;
+
+  /* ---------- Radius ---------- */
+  --radius-xs: 4px;   /* checkbox, badge */
+  --radius-sm: 6px;   /* buttons, inputs, nav items, rows */
+  --radius-md: 8px;   /* menus, popovers, cards */
+  --radius-lg: 12px;  /* dialogs, upload panel */
+  --radius-full: 999px;
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms;
+  --dur-med: 180ms;
+  --dur-slow: 240ms;
+
+  /* ---------- Layout ---------- */
+  --sidebar-w: 248px;
+  --topbar-h: 56px;
+  --details-w: 340px;
+  --upload-panel-w: 400px;
+  --row-h: 40px;        /* comfortable */
+  --row-h-compact: 32px;
+  --control-h: 32px;
+  --control-h-lg: 40px;
+  --content-max: 1200px; /* settings / admin forms */
+}
+
+/* =================== Semantic: light theme (default) =================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: var(--n-0);          /* main work area */
+  --bg-sidebar: var(--n-25);
+  --bg-subtle: var(--n-50);         /* table header, wells, code blocks */
+  --bg-muted: var(--n-100);
+  --bg-hover: rgba(23, 26, 32, 0.045);
+  --bg-active: rgba(23, 26, 32, 0.08);
+  --bg-elevated: var(--n-0);        /* menus, dialogs, upload panel */
+  --bg-overlay: rgba(14, 17, 20, 0.42);
+  --bg-inverse: var(--n-900);
+
+  --border: var(--n-150);
+  --border-strong: var(--n-200);
+  --border-input: var(--n-400);   /* >=3:1 for component boundaries */
+  --border-inverse: var(--n-700);
+
+  --text: var(--n-900);
+  --text-secondary: var(--n-600);
+  --text-tertiary: var(--n-500);    /* meta; >=4.5:1 on canvas, sidebar and subtle */
+  --text-disabled: var(--n-400);
+  --text-inverse: var(--n-0);
+  --text-link: var(--brand-fg);
+
+  --accent-bg: var(--brand-bg);
+  --accent-bg-hover: var(--brand-bg-hover);
+  --accent-on: var(--brand-on);
+  --accent-fg: var(--brand-fg);
+  --accent-subtle: var(--brand-subtle);
+  --accent-subtle-hover: var(--brand-subtle-hover);
+  --accent-border: var(--brand-border);
+  --focus-ring: var(--brand-fg);
+
+  --success-fg: var(--green-600);  --success-bg: var(--green-50);  --success-solid: var(--green-600);
+  --warning-fg: var(--amber-600);  --warning-bg: var(--amber-50);  --warning-solid: #b87400;
+  --danger-fg: var(--red-600);     --danger-bg: var(--red-50);     --danger-solid: var(--red-600);
+  --danger-bg-hover: var(--red-700);
+  --info-fg: var(--blue-600);      --info-bg: var(--blue-50);
+
+  --icon: var(--n-600);
+  --icon-muted: var(--n-400);
+  --icon-folder: #5c6878;
+  --icon-folder-fill: #dfe4ea;
+
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-menu: 0 6px 16px -4px rgba(16, 24, 40, 0.14), 0 2px 4px -2px rgba(16, 24, 40, 0.08);
+  --shadow-panel: 0 18px 40px -10px rgba(16, 24, 40, 0.24), 0 4px 10px -4px rgba(16, 24, 40, 0.10);
+  --shadow-border: 0 0 0 1px rgba(16, 24, 40, 0.06);
+
+  --scrollbar-thumb: var(--n-300);
+  --scrollbar-thumb-hover: var(--n-400);
+  --selection-bg: var(--brand-subtle-hover);
+}
+
+/* =================== Semantic: dark theme =================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: var(--n-925);
+  --bg-sidebar: var(--n-950);
+  --bg-subtle: var(--n-900);
+  --bg-muted: var(--n-850);
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  --bg-active: rgba(255, 255, 255, 0.09);
+  --bg-elevated: var(--n-850);
+  --bg-overlay: rgba(0, 0, 0, 0.6);
+  --bg-inverse: var(--n-100);
+
+  --border: #252a32;
+  --border-strong: #2f353e;
+  --border-input: #6b7480;
+  --border-inverse: var(--n-300);
+
+  --text: #e8ebef;
+  --text-secondary: #b3bbc6;
+  --text-tertiary: #949daa;
+  --text-disabled: #5e6672;
+  --text-inverse: var(--n-900);
+  --text-link: var(--brand-fg-dark);
+
+  --accent-bg: var(--brand-bg-dark);
+  --accent-bg-hover: var(--brand-bg-hover-dark);
+  --accent-on: var(--brand-on-dark);
+  --accent-fg: var(--brand-fg-dark);
+  --accent-subtle: var(--brand-subtle-dark);
+  --accent-subtle-hover: var(--brand-subtle-hover-dark);
+  --accent-border: var(--brand-border-dark);
+  --focus-ring: var(--brand-fg-dark);
+
+  --success-fg: var(--green-300);  --success-bg: var(--green-950);  --success-solid: #2a9d5f;
+  --warning-fg: var(--amber-300);  --warning-bg: var(--amber-950);  --warning-solid: #e09a1a;
+  --danger-fg: var(--red-300);     --danger-bg: var(--red-950);     --danger-solid: #d63a2f;
+  --danger-bg-hover: #e04a3f;
+  --info-fg: var(--blue-300);      --info-bg: var(--blue-950);
+
+  --icon: #aab2bd;
+  --icon-muted: #6b7380;
+  --icon-folder: #9aa5b3;
+  --icon-folder-fill: #2a3039;
+
+  --ft-pdf: #f0675d;
+  --ft-image: #a988f0;
+  --ft-sheet: #47b67b;
+  --ft-doc: #6b9cf0;
+  --ft-slides: #f08a43;
+  --ft-archive: #d6a24a;
+  --ft-cad: #3dbcbc;
+  --ft-video: #e86aa6;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-menu: 0 8px 20px -4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-panel: 0 20px 48px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-border: 0 0 0 1px rgba(255, 255, 255, 0.07);
+
+  --scrollbar-thumb: #3a414c;
+  --scrollbar-thumb-hover: #4e5663;
+  --selection-bg: var(--brand-subtle-hover-dark);
+}
+
+/* =================== Component tokens =================== */
+/* Re-declared on themed/branded containers so nested previews (branding page) resolve correctly. */
+:root, [data-theme], [data-brand] {
+  --sidebar-item-h: 32px;
+  --sidebar-item-fg: var(--text-secondary);
+  --sidebar-item-active-bg: var(--accent-subtle);
+  --sidebar-item-active-fg: var(--accent-fg);
+  --table-head-bg: var(--bg-canvas);
+  --table-row-hover: var(--bg-hover);
+  --table-row-selected: var(--accent-subtle);
+  --table-row-selected-hover: var(--accent-subtle-hover);
+  --input-bg: var(--bg-canvas);
+  --search-bg: var(--bg-subtle);
+  --badge-neutral-bg: var(--bg-muted);
+  --badge-neutral-fg: var(--text-secondary);
+  --progress-track: var(--bg-muted);
+  --progress-fill: var(--accent-fg);   /* small graphics use the contrast-safe brand tone */
+  --check-bg: var(--accent-bg);
+  --check-border: var(--accent-fg);
+  --check-mark: var(--accent-on);
+}
