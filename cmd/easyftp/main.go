@@ -49,6 +49,6 @@ func newRoot() *cobra.Command {
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
-	root.AddCommand(newServe(), newWorker(), newMigrate(), newInit(), newDoctor(), newVersion())
+	root.AddCommand(newServe(), newWorker(), newMigrate(), newInit(), newDoctor(), newVersion(), newAudit())
 	return root
 }
