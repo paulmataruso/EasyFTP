@@ -41,10 +41,11 @@ describe('login', () => {
     renderLogin()
     await fill(user)
     expect(await screen.findByRole('alert')).toHaveTextContent("That username or password didn't work.")
-    const [url, init] = f.mock.calls[0]
-    expect(url).toBe('/api/v1/auth/login')
-    expect(init.credentials).toBe('include')
-    expect(JSON.parse(init.body)).toEqual({ username: 'dana', password: 'secret' })
+    const req = f.mock.calls[0][0] as Request
+    expect(new URL(req.url).pathname).toBe('/api/v1/auth/login')
+    expect(req.method).toBe('POST')
+    expect(req.credentials).toBe('include')
+    expect(await req.json()).toEqual({ username: 'dana', password: 'secret' })
   })
 
   it.each([404, 501])('shows "isn\'t available yet" on %i', async (status) => {

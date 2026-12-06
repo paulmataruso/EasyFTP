@@ -34,6 +34,22 @@ jobs:
       - name: go test -race
         run: go test -race ./...
 
+  gen-check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: cd web && npm ci
+      - name: Regenerate and verify nothing changed
+        run: make gen-check
+
   migrations:
     runs-on: ubuntu-24.04
     services:

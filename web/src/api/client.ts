@@ -1,50 +1,71 @@
+import createClient, { type Middleware } from 'openapi-fetch'
+import type { paths } from './schema'
+
+/** Raised for every non-2xx response. `code` is the stable problem+json `code`; branch on it, not on `message`. */
 export class ApiError extends Error {
   readonly status: number
   readonly code?: string
-  constructor(status: number, message: string, code?: string) {
+  readonly problem?: Problem
+  constructor(status: number, message: string, code?: string, problem?: Problem) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.problem = problem
   }
 }
 
-// TODO(Phase 4): read the CSRF token issued with the session and send it on unsafe methods.
+export interface Problem {
+  type?: string
+  title?: string
+  status?: number
+  detail?: string
+  code?: string
+  request_id?: string
+  errors?: { field: string; code: string; message: string }[]
+  metadata?: Record<string, unknown>
+  retry_after_seconds?: number
+}
+
+// The CSRF token comes with the session (login response or GET /auth/session).
 let csrfToken: string | null = null
 export function setCsrfToken(token: string | null): void {
   csrfToken = token
 }
 
-export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
-  const { json, headers, ...rest } = init
-  const h = new Headers(headers)
-  h.set('Accept', 'application/json')
-  if (json !== undefined) h.set('Content-Type', 'application/json')
-  const method = (rest.method ?? (json !== undefined ? 'POST' : 'GET')).toUpperCase()
-  if (csrfToken && method !== 'GET' && method !== 'HEAD') h.set('X-CSRF-Token', csrfToken)
+const SAFE = new Set(['GET', 'HEAD', 'OPTIONS'])
 
-  const res = await fetch(path, {
-    credentials: 'include',
-    ...rest,
-    method,
-    headers: h,
-    body: json !== undefined ? JSON.stringify(json) : rest.body,
-  })
+const session: Middleware = {
+  onRequest({ request }) {
+    request.headers.set('Accept', 'application/json, application/problem+json')
+    if (csrfToken && !SAFE.has(request.method)) request.headers.set('X-CSRF-Token', csrfToken)
+    return request
+  },
+}
 
-  let body: unknown = null
-  const text = await res.text()
-  if (text) {
-    try {
-      body = JSON.parse(text)
-    } catch {
-      body = null
-    }
-  }
-  if (!res.ok) {
-    const e = (body as { error?: unknown } | null)?.error
-    const msg = typeof e === 'string' ? e : ((e as { message?: string } | undefined)?.message ?? res.statusText)
-    const code = typeof e === 'object' && e ? (e as { code?: string }).code : undefined
-    throw new ApiError(res.status, msg || `HTTP ${res.status}`, code)
-  }
-  return body as T
+/**
+ * Typed client for the contract in api/openapi.yaml (paths are relative to /api/v1).
+ * Always sends the session cookie. Prefer `unwrap` to turn failures into ApiError.
+ */
+export const client = createClient<paths>({
+  baseUrl: new URL('/api/v1', window.location.origin).href,
+  credentials: 'include',
+  // Resolved per call so tests and polyfills can replace the global.
+  fetch: (req) => fetch(req),
+})
+client.use(session)
+
+interface Result<T> {
+  data?: T
+  error?: unknown
+  response: Response
+}
+
+/** Returns `data` of a 2xx result or throws ApiError built from the problem+json body. */
+export function unwrap<T>(res: Result<T>): T {
+  if (res.response.ok) return res.data as T
+  const p = (res.error && typeof res.error === 'object' ? res.error : undefined) as Problem | undefined
+  const legacy = (res.error as { error?: unknown } | undefined)?.error
+  const msg = p?.detail ?? p?.title ?? (typeof legacy === 'string' ? legacy : undefined) ?? res.response.statusText
+  throw new ApiError(res.response.status, msg || `HTTP ${res.response.status}`, p?.code, p)
 }

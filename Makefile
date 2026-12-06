@@ -20,7 +20,7 @@ COMPOSE := docker compose --env-file $(ENVFILE) $(COMPOSE_FILES)
 PG_IMAGE := postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
 MIGRATE_PORT ?= 55433
 
-.PHONY: build test web images init up down logs ps migrate-check
+.PHONY: build test web images init up down logs ps migrate-check gen gen-check
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/paulmataruso/easyftp/internal/version.Version=$(VERSION) -X github.com/paulmataruso/easyftp/internal/version.Commit=$(COMMIT)" -o bin/easyftp ./cmd/easyftp
@@ -68,3 +68,14 @@ migrate-check: build
 	export EASYFTP_DB_HOST=127.0.0.1 EASYFTP_DB_PORT=$(MIGRATE_PORT) EASYFTP_DB_SSLMODE=disable EASYFTP_SECRETS_DIR=$$PWD/bin/.migrate-check; \
 	./bin/easyftp migrate up && ./bin/easyftp migrate down --all && ./bin/easyftp migrate up && ./bin/easyftp migrate status; \
 	rm -rf bin/.migrate-check
+
+GEN_PATHS := internal/httpapi/gen web/src/api/schema.d.ts
+
+# Regenerate the Go server, operation metadata and TypeScript types from api/openapi.yaml.
+gen:
+	scripts/gen.sh
+
+# Fail if regenerating changes anything (generated files out of date with the spec).
+gen-check: gen
+	@git diff --exit-code --stat -- $(GEN_PATHS) || { echo "generated files are stale: run 'make gen' and commit"; exit 1; }
+	@test -z "$$(git ls-files --others --exclude-standard -- $(GEN_PATHS))" || { echo "untracked generated files: run 'make gen' and commit"; exit 1; }

@@ -1,0 +1,7 @@
+# oapi-codegen config (std net/http strict server). Regenerate with scripts/gen.sh.
+package: gen
+output: internal/httpapi/gen/api.gen.go
+generate:
+  models: true
+  std-http-server: true
+  strict-server: true

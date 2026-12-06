@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/paulmataruso/easyftp/internal/httpapi/gen"
 	"github.com/paulmataruso/easyftp/internal/platform/config"
 	"github.com/paulmataruso/easyftp/internal/platform/httpx"
-	"github.com/paulmataruso/easyftp/internal/version"
 )
 
 // Check is one readiness probe; a nil error means healthy.
@@ -23,6 +23,15 @@ type Options struct {
 	TLSMode string
 	Checks  []Check
 	Log     *slog.Logger
+	// API implements the generated operations. Nil means the stub in which
+	// everything except GET /meta answers 501 not_implemented.
+	API gen.StrictServerInterface
+	// Middlewares wrap every generated route at the net/http level, before
+	// request decoding (request id, session, CSRF). The first one is outermost.
+	Middlewares []gen.MiddlewareFunc
+	// StrictMiddlewares wrap typed handlers and receive the operationId
+	// (authorisation and audit lookups via gen.OpsMeta).
+	StrictMiddlewares []gen.StrictMiddlewareFunc
 }
 
 // NewHandler builds the public router. Routes under /api/ that are not
@@ -33,16 +42,24 @@ func NewHandler(o Options) http.Handler {
 		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 	mux.HandleFunc("GET /readyz", readyz(o))
-	mux.HandleFunc("GET /api/v1/meta", func(w http.ResponseWriter, _ *http.Request) {
-		httpx.WriteJSON(w, http.StatusOK, map[string]any{
-			"version":            version.Version,
-			"commit":             version.Commit,
-			"tls_mode":           o.TLSMode,
-			"insecure_transport": o.TLSMode == config.TLSHTTP,
+	srv := &Server{tlsMode: o.TLSMode, log: o.Log}
+	var api gen.StrictServerInterface = srv
+	if o.API != nil {
+		api = o.API
+	}
+	gen.HandlerWithOptions(
+		gen.NewStrictHandlerWithOptions(api, o.StrictMiddlewares, gen.StrictHTTPServerOptions{
+			RequestErrorHandlerFunc:  srv.requestError,
+			ResponseErrorHandlerFunc: srv.responseError,
+		}),
+		gen.StdHTTPServerOptions{
+			BaseURL:          "/api/v1",
+			BaseRouter:       mux,
+			Middlewares:      o.Middlewares,
+			ErrorHandlerFunc: srv.requestError,
 		})
-	})
-	mux.HandleFunc("/api/", func(w http.ResponseWriter, _ *http.Request) {
-		httpx.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "not_found"})
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		WriteProblem(w, r, &ProblemError{Status: http.StatusNotFound, Code: "not_found"})
 	})
 	return securityHeaders(o.TLSMode, mux)
 }

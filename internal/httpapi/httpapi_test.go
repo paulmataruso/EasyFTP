@@ -59,8 +59,8 @@ func TestMetaAndNotFound(t *testing.T) {
 	if rec.Code != 404 || rec.Header().Get("Content-Type") == "" {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
-	var e map[string]string
-	if json.Unmarshal(rec.Body.Bytes(), &e) != nil || e["error"] != "not_found" {
+	var e map[string]any
+	if json.Unmarshal(rec.Body.Bytes(), &e) != nil || e["code"] != "not_found" || rec.Header().Get("Content-Type") != "application/problem+json" {
 		t.Fatalf("not JSON 404: %s", rec.Body)
 	}
 }
