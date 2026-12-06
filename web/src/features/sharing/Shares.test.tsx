@@ -1,0 +1,98 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeSession } from '../../test/session'
+import { mockApi, problem, renderAt } from './testUtils'
+
+const share = (over = {}) => ({
+  id: 's1',
+  kind: 'download',
+  status: 'active',
+  project: { id: 'p1', name: 'Riverside Clinic Expansion' },
+  node: { id: 'n1', name: 'Structural Steel Shop Drawings', kind: 'dir' },
+  created_by: { id: 'u1', display_name: 'Dana Whitfield' },
+  created_at: '2026-12-02T10:00:00Z',
+  expires_at: '2036-12-11T10:00:00Z',
+  password_protected: true,
+  download_count: 4,
+  ...over,
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('shared links page', () => {
+  it('lists my links', async () => {
+    mockApi(fakeSession(), { 'GET /shares': { body: { items: [share()] } } })
+    renderAt('/shares')
+    expect(await screen.findByText('Structural Steel Shop Drawings')).toBeInTheDocument()
+    expect(screen.getByText('Dana Whitfield')).toBeInTheDocument()
+    expect(screen.getByText('Password')).toBeInTheDocument()
+    expect(screen.getByText('Active')).toBeInTheDocument()
+  })
+
+  it('shows the empty state', async () => {
+    mockApi(fakeSession(), { 'GET /shares': { body: { items: [] } } })
+    renderAt('/shares')
+    expect(await screen.findByText('No shared links yet')).toBeInTheDocument()
+  })
+
+  it('shows an error with retry', async () => {
+    mockApi(fakeSession(), { 'GET /shares': problem(500, 'internal', 'Boom.') })
+    renderAt('/shares')
+    expect(await screen.findByText(/could not be loaded/i, {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('explains when sharing is off, without calling the API', async () => {
+    const calls = mockApi(fakeSession({ features: { sharing_enabled: false, upload_requests_enabled: false, protocols_available: [], clamav_enabled: false, insecure_transport: false } }), {})
+    renderAt('/shares')
+    expect(await screen.findByText('Sharing is turned off')).toBeInTheDocument()
+    expect(calls.some((c) => c.path === '/shares')).toBe(false)
+  })
+
+  it('turns a link off', async () => {
+    const user = userEvent.setup()
+    const calls = mockApi(fakeSession(), {
+      'GET /shares': { body: { items: [share()] } },
+      'POST /shares/s1/revoke': { body: share({ status: 'revoked' }) },
+    })
+    renderAt('/shares')
+    await user.click(await screen.findByRole('button', { name: 'More actions for Structural Steel Shop Drawings' }))
+    await user.click(await screen.findByRole('menuitem', { name: /Turn off link/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Turn off this link?' })
+    await user.type(within(dialog).getByLabelText('Reason (optional)'), 'Sent to wrong person')
+    await user.click(within(dialog).getByRole('button', { name: 'Turn off link' }))
+    await waitFor(() => expect(calls.find((c) => c.path === '/shares/s1/revoke')?.body).toEqual({ reason: 'Sent to wrong person' }))
+    expect(await screen.findByText(/turned off/i, { selector: '.toast span' })).toBeInTheDocument()
+  })
+
+  it('creates a link for the node in the search params and shows the link once', async () => {
+    const user = userEvent.setup()
+    const calls = mockApi(fakeSession(), {
+      'GET /shares': { body: { items: [] } },
+      'GET /nodes/n9': { body: { id: 'n9', kind: 'dir', name: '06 Site Photos', path: '/06 Site Photos' } },
+      'POST /shares': { status: 201, body: { share: share({ id: 's9' }), token: 'tok', url: 'https://files.example/s/tok' } },
+    })
+    renderAt('/shares?node=n9&name=06%20Site%20Photos&project=p1')
+    const dialog = await screen.findByRole('dialog', { name: 'Create share link' })
+    await user.click(within(dialog).getByLabelText('Require a password'))
+    await user.type(within(dialog).getByLabelText('Password'), 'steel-erect-2026')
+    await user.click(within(dialog).getByLabelText('Notify me when someone downloads'))
+    await user.click(within(dialog).getByRole('button', { name: 'Create link' }))
+    expect(await within(dialog).findByText('https://files.example/s/tok')).toBeInTheDocument()
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/shares')
+    expect(post?.body).toMatchObject({ node_id: 'n9', kind: 'download', password: 'steel-erect-2026', notify_on_download: true })
+  })
+
+  it('shows a clear error when creation fails', async () => {
+    const user = userEvent.setup()
+    mockApi(fakeSession(), {
+      'GET /shares': { body: { items: [] } },
+      'GET /nodes/n9': { body: { id: 'n9', kind: 'file', name: 'a.pdf', path: '/a.pdf' } },
+      'POST /shares': problem(409, 'sharing_disabled', 'Switched off.'),
+    })
+    renderAt('/shares?node=n9&name=a.pdf')
+    const dialog = await screen.findByRole('dialog', { name: 'Create share link' })
+    await user.click(within(dialog).getByRole('button', { name: 'Create link' }))
+    expect(await within(dialog).findByText('Sharing is turned off for this project.')).toBeInTheDocument()
+  })
+})

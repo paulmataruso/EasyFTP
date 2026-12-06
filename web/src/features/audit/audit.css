@@ -1,0 +1,7 @@
+/* Only what screens.css lacks for the audit viewer. */
+.audit-filters .menu { max-height: 320px; overflow: auto; }
+.audit-filters .search-inline input { min-width: 140px; }
+.audit-pre { margin: 0; padding: var(--space-2); background: var(--bg-subtle); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--text-xs); white-space: pre-wrap; word-break: break-all; }
+.audit-empty { padding: var(--space-6); }
+.table--audit tbody tr:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.audit-banner { padding: 0 var(--space-6) var(--space-2); }
