@@ -1,0 +1,128 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { adminSession, mockApi, problem, renderAt, staffSession } from './testUtils'
+
+const protocols = {
+  section: 'protocols',
+  version: 3,
+  sftp: { enabled: true, port: 2022, host_key_fingerprint: 'SHA256:abc' },
+  ftps: { enabled: true, port: 21, passive_port_min: 50000, passive_port_max: 50100 },
+  ftp: { enabled: false, port: 2121 },
+  webdav: { enabled: true, url: 'https://files.example/dav/' },
+}
+const transport = { section: 'transport', version: 5, tls_mode: 'acme', public_url: 'https://files.example', pending_apply: true }
+const status = { tls_mode: 'acme', public_url: 'https://files.example', insecure_transport: false, certificate: { valid: true, not_after: '2027-02-26T00:00:00Z', auto_renew: true } }
+
+function routes(extra: Record<string, unknown> = {}) {
+  return {
+    'GET /admin/settings/protocols': { body: protocols },
+    'GET /admin/settings/transport': { body: transport },
+    'GET /admin/transport/status': { body: status },
+    ...extra,
+  } as never
+}
+
+async function toggleFtp() {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('switch', { name: 'Plain FTP' }))
+  return user
+}
+
+describe('Settings', () => {
+  it('redirects to protocols and shows the pending apply notice', async () => {
+    mockApi(adminSession(), routes())
+    renderAt('/admin/settings')
+    expect(await screen.findByText('Protocols and transport', { selector: 'a' })).toBeInTheDocument()
+    expect(await screen.findByText(/not applied yet/)).toBeInTheDocument()
+    expect(screen.getByText('easyftp apply')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Plain FTP' })).not.toBeChecked()
+  })
+
+  it('saves protocols with the version that was read', async () => {
+    const calls = mockApi(adminSession(), routes({ 'PUT /admin/settings/protocols': { body: { ...protocols, version: 4, ftp: { enabled: true, port: 2121 } } } }))
+    renderAt('/admin/settings/protocols')
+    const user = await toggleFtp()
+    expect(screen.getByText(/Plain FTP is on/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+    const put = calls.find((c) => c.method === 'PUT')!
+    expect((put.body as { version: number; ftp: { enabled: boolean } }).version).toBe(3)
+    expect((put.body as { ftp: { enabled: boolean } }).ftp.enabled).toBe(true)
+    expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
+  })
+
+  it('asks for the password on reauth_required and retries', async () => {
+    let n = 0
+    const calls = mockApi(
+      adminSession(),
+      routes({
+        'PUT /admin/settings/protocols': () => (n++ === 0 ? problem(403, 'reauth_required') : { body: { ...protocols, version: 4 } }),
+        'POST /auth/reauth': { body: adminSession() },
+      }),
+    )
+    renderAt('/admin/settings/protocols')
+    const user = await toggleFtp()
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await user.type(await screen.findByLabelText('Your password'), 'secret')
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PUT')).toHaveLength(2))
+    expect(calls.some((c) => c.path === '/auth/reauth')).toBe(true)
+  })
+
+  it('offers a reload on version_conflict', async () => {
+    const calls = mockApi(adminSession(), routes({ 'PUT /admin/settings/protocols': problem(409, 'version_conflict') }))
+    renderAt('/admin/settings/protocols')
+    const user = await toggleFtp()
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText(/changed while you were editing/)).toBeInTheDocument()
+    const before = calls.filter((c) => c.path === '/admin/settings/protocols' && c.method === 'GET').length
+    await user.click(screen.getByRole('button', { name: 'Reload' }))
+    await waitFor(() => expect(calls.filter((c) => c.path === '/admin/settings/protocols' && c.method === 'GET').length).toBeGreaterThan(before))
+    await waitFor(() => expect(screen.queryByText(/changed while you were editing/)).toBeNull())
+  })
+
+  it('shows an error with retry when a section fails to load', async () => {
+    mockApi(adminSession(), routes({ 'GET /admin/settings/protocols': problem(422, 'bad', 'Could not load') }))
+    renderAt('/admin/settings/protocols')
+    expect(await screen.findByText('Could not load')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+
+  it('never echoes the SMTP password and sends one only when typed', async () => {
+    const email = { section: 'email', version: 1, enabled: true, smtp_host: 'smtp.example', smtp_port: 587, smtp_security: 'starttls', smtp_username: 'mailer', smtp_password_set: true, from_address: 'files@example' }
+    const calls = mockApi(staffSession(['settings.manage']), {
+      'GET /admin/settings/email': { body: email },
+      'PUT /admin/settings/email': { body: { ...email, version: 2 } },
+    })
+    renderAt('/admin/settings/email')
+    const pw = await screen.findByLabelText('Password')
+    expect(pw).toHaveValue('')
+    expect(pw).toHaveAttribute('placeholder', 'Password is set')
+    const user = userEvent.setup()
+    await user.type(pw, 'hunter2')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+    expect((calls.find((c) => c.method === 'PUT')!.body as { smtp_password: string }).smtp_password).toBe('hunter2')
+  })
+
+  it('shows only the sections the session may use', async () => {
+    mockApi(staffSession(['settings.manage']), { 'GET /admin/settings/sharing': { body: { section: 'sharing', version: 1, enabled: true } } })
+    renderAt('/admin/settings/sharing')
+    expect(await screen.findByRole('switch', { name: 'Share links' })).toBeChecked()
+    expect(screen.queryByRole('link', { name: 'Protocols and transport' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Email' })).toBeInTheDocument()
+  })
+
+  it('gives staff without a settings capability the not-found page', async () => {
+    mockApi(staffSession(['projects.view_all']), routes())
+    renderAt('/admin/settings/protocols')
+    expect(await screen.findByText("This page isn't available")).toBeInTheDocument()
+  })
+
+  it('gives staff without protocols.manage the not-found page for protocols', async () => {
+    mockApi(staffSession(['settings.manage']), routes())
+    renderAt('/admin/settings/protocols')
+    expect(await screen.findByText("This page isn't available")).toBeInTheDocument()
+  })
+})

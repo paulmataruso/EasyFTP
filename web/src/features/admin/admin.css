@@ -1,0 +1,5 @@
+/* Admin-area additions that screens.css lacks. Prefer the existing classes. */
+.admin-meta-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.admin-inline-form { display: grid; gap: var(--space-3); }
+.admin-dialog-grid { display: grid; gap: var(--space-3); }
+.admin-mb { margin-bottom: var(--space-4); }
