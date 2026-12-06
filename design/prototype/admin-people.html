@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>People · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-admin2.css">
+</head>
+<body>
+<!-- Screen: A6 People: company staff tab with role capability matrix. Demo data is fictional. -->
+<div class="app">
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__brand">
+      <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+    </div>
+    <div class="sidebar__actions">
+      <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+    </div>
+    <nav class="sidebar__nav" aria-label="Workspace and administration">
+      <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+      <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+      <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+      <div class="nav-label">Pinned projects</div>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Ridgeway Gymnasium</span></a>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Westgate Distribution Center Phase 2</span></a>
+      <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#layers"/></svg><span class="label">Browse all projects</span></a>
+      <div class="nav-label">Administration</div>
+      <a class="nav-item" href="admin-dashboard.html"><svg class="icon"><use href="assets/icons.svg#activity"/></svg><span class="label">Dashboard</span></a>
+      <a class="nav-item" href="admin-clients.html"><svg class="icon"><use href="assets/icons.svg#briefcase"/></svg><span class="label">Clients</span></a>
+      <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Projects</span></a>
+      <a class="nav-item is-active" aria-current="page" href="admin-people.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">People</span></a>
+      <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+      <a class="nav-item" href="admin-audit.html"><svg class="icon"><use href="assets/icons.svg#scroll-text"/></svg><span class="label">Audit log</span></a>
+      <a class="nav-item" href="admin-settings.html"><svg class="icon"><use href="assets/icons.svg#settings"/></svg><span class="label">Settings</span></a>
+      <a class="nav-item" href="admin-branding.html"><svg class="icon"><use href="assets/icons.svg#palette"/></svg><span class="label">Branding</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+        <input type="search" placeholder="Search files, clients and people" aria-label="Search">
+      </label>
+      <div class="topbar__spacer"></div>
+      <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+      <button class="icon-btn" aria-label="Notifications"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg></button>
+      <button class="icon-btn" aria-label="Account: Jordan Price" style="width:auto;padding:0 4px"><span class="avatar">JP</span></button>
+    </header>
+
+    <div class="scroll">
+      <div class="page">
+        <div class="page-title">
+          <div><h1>People</h1><p>Company staff, client users and the roles that decide what staff can do.</p></div>
+          <div class="page-title__actions"><button class="btn btn--primary"><svg class="icon"><use href="assets/icons.svg#user-plus"/></svg>Add staff member</button></div>
+        </div>
+        <div class="tabs page-tabs" role="tablist" aria-label="People">
+          <a class="tab is-active" role="tab" aria-selected="true" href="admin-people.html">Company staff <span class="count">4</span></a>
+          <a class="tab" role="tab" aria-selected="false" href="admin-people.html">Client users <span class="count">9</span></a>
+          <a class="tab" role="tab" aria-selected="false" href="admin-people.html">Roles <span class="count">3</span></a>
+        </div>
+
+        <section class="panel" aria-label="Company staff">
+          <div class="panel__body panel__body--flush">
+            <table class="table table--plain" aria-label="Company staff">
+              <thead><tr><th>Person</th><th style="width:190px">Role</th><th style="width:150px">File access</th><th style="width:140px">Protocol access</th><th style="width:140px">Last active</th><th style="width:100px">Status</th><th class="col-actions"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody>
+              <tr><td><div class="person"><span class="avatar">JP</span><span><span class="person__name">Jordan Price</span><span class="person__sub">jordan.price@northgate.example</span></span></div></td>
+                <td><span class="badge badge--accent">Portal admin</span></td><td>All projects</td><td><span class="status status--ok">On</span></td><td>Today, 10:18 AM</td><td><span class="status status--ok">Active</span></td>
+                <td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Jordan Price"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><div class="person"><span class="avatar avatar--neutral">ML</span><span><span class="person__name">Marcus Lee</span><span class="person__sub">marcus.lee@northgate.example</span></span></div></td>
+                <td>Project Manager</td><td>All projects</td><td><span class="status status--ok">On</span></td><td>Today, 9:48 AM</td><td><span class="status status--ok">Active</span></td>
+                <td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Marcus Lee"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><div class="person"><span class="avatar avatar--neutral">SA</span><span><span class="person__name">Sofia Alvarez</span><span class="person__sub">sofia.alvarez@northgate.example</span></span></div></td>
+                <td>Document Controller</td><td>Granted projects</td><td><span class="status status--ok">On</span></td><td>Today, 10:04 AM</td><td><span class="status status--ok">Active</span></td>
+                <td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Sofia Alvarez"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><div class="person"><span class="avatar avatar--neutral">BC</span><span><span class="person__name">Ben Carter</span><span class="person__sub">ben.carter@northgate.example</span></span></div></td>
+                <td>Accounts (view only)</td><td>Granted projects</td><td><span class="status">Off</span></td><td>Dec 3, 2026</td><td><span class="status status--ok">Active</span></td>
+                <td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Ben Carter"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="roles-h" style="margin-top:var(--space-6)">
+          <div class="panel__head"><h2 id="roles-h">Roles</h2><button class="btn btn--sm"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>New role</button></div>
+          <div class="panel__body panel__body--flush">
+            <table class="table table--plain matrix" aria-label="What each staff role can do">
+              <thead><tr><th>Capability</th><th style="width:150px">Project Manager</th><th style="width:150px">Document Controller</th><th style="width:150px">Accounts (view only)</th></tr></thead>
+              <tbody>
+                <tr class="matrix__group"><td colspan="4">Can be given to staff roles</td></tr>
+              <tr><td class="cap">View clients, create and manage clients<small>clients.view · clients.manage</small></td><td><span class="yes"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><span class="visually-hidden">Project Manager: allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Document Controller: not allowed</span></td><td><span class="yes"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><span class="visually-hidden">Accounts (view only): allowed</span></td></tr>
+              <tr><td class="cap">Manage client users (create, suspend, reset password)<small>users.manage</small></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Project Manager: not allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Document Controller: not allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Accounts (view only): not allowed</span></td></tr>
+              <tr><td class="cap">View all projects, manage projects and project grants<small>projects.view_all · projects.manage · projects.grants.manage</small></td><td><span class="yes"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><span class="visually-hidden">Project Manager: allowed</span></td><td><span class="yes"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><span class="visually-hidden">Document Controller: allowed</span></td><td><span class="yes"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><span class="visually-hidden">Accounts (view only): allowed</span></td></tr>
+              <tr><td class="cap">Full file access in every project<small>files.access_all</small></td><td><span class="yes"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><span class="visually-hidden">Project Manager: allowed</span></td><td><span class="yes"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><span class="visually-hidden">Document Controller: allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Accounts (view only): not allowed</span></td></tr>
+              <tr><td class="cap">Manage all shared links<small>shares.manage_all</small></td><td><span class="yes"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><span class="visually-hidden">Project Manager: allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Document Controller: not allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Accounts (view only): not allowed</span></td></tr>
+              <tr><td class="cap">View, export and verify the audit log<small>audit.view · audit.export · audit.verify</small></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Project Manager: not allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Document Controller: not allowed</span></td><td><span class="yes"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><span class="visually-hidden">Accounts (view only): allowed</span></td></tr>
+              <tr><td class="cap">Manage storage, upload limits, email, notifications and retention<small>settings.manage</small></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Project Manager: not allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Document Controller: not allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Accounts (view only): not allowed</span></td></tr>
+              <tr><td class="cap">Manage branding<small>branding.manage</small></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Project Manager: not allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Document Controller: not allowed</span></td><td><span class="no" aria-hidden="true">&ndash;</span><span class="visually-hidden">Accounts (view only): not allowed</span></td></tr>
+                <tr class="matrix__group"><td colspan="4"><svg class="icon"><use href="assets/icons.svg#lock"/></svg> Non-delegable<span class="meta">Only the portal admin holds these. They can't be turned on for a role.</span></td></tr>
+              <tr class="locked"><td class="cap">Manage company staff accounts and staff roles<small>staff.manage</small></td><td class="locked-cell" colspan="3"><span class="locked-tag"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>Portal admin only<span class="visually-hidden">: not available to any staff role</span></span></td></tr>
+              <tr class="locked"><td class="cap">Manage password policy, lockouts, IP rules and sessions<small>security.manage</small></td><td class="locked-cell" colspan="3"><span class="locked-tag"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>Portal admin only<span class="visually-hidden">: not available to any staff role</span></span></td></tr>
+              <tr class="locked"><td class="cap">Manage protocols, ports and encryption<small>protocols.manage</small></td><td class="locked-cell" colspan="3"><span class="locked-tag"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>Portal admin only<span class="visually-hidden">: not available to any staff role</span></span></td></tr>
+              <tr class="locked"><td class="cap">Manage audit retention, archival and anchoring<small>audit.settings</small></td><td class="locked-cell" colspan="3"><span class="locked-tag"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>Portal admin only<span class="visually-hidden">: not available to any staff role</span></span></td></tr>
+              <tr class="locked"><td class="cap">Transfer portal ownership<small>ownership.transfer</small></td><td class="locked-cell" colspan="3"><span class="locked-tag"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>Portal admin only<span class="visually-hidden">: not available to any staff role</span></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

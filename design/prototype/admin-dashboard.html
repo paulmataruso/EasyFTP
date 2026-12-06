@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-admin1.css">
+</head>
+<body>
+<!-- Screen: A1 Dashboard. Demo data is fictional. -->
+<div class="app">
+<aside class="sidebar" aria-label="Main">
+  <div class="sidebar__brand">
+    <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+  </div>
+  <div class="sidebar__actions">
+    <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+  </div>
+  <nav class="sidebar__nav">
+    <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+    <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+    <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+    <div class="nav-label">Pinned projects</div>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Ridgeway Gymnasium</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Westgate Distribution Center Phase 2</span></a>
+    <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#layers"/></svg><span class="label">Browse all projects</span></a>
+    <div class="nav-label">Administration</div>
+    <a class="nav-item is-active" aria-current="page" href="admin-dashboard.html"><svg class="icon"><use href="assets/icons.svg#activity"/></svg><span class="label">Dashboard</span></a>
+    <a class="nav-item" href="admin-clients.html"><svg class="icon"><use href="assets/icons.svg#briefcase"/></svg><span class="label">Clients</span></a>
+    <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Projects</span></a>
+    <a class="nav-item" href="admin-people.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">People</span></a>
+    <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+    <a class="nav-item" href="admin-audit.html"><svg class="icon"><use href="assets/icons.svg#scroll-text"/></svg><span class="label">Audit log</span></a>
+    <a class="nav-item" href="admin-settings.html"><svg class="icon"><use href="assets/icons.svg#settings"/></svg><span class="label">Settings</span></a>
+    <a class="nav-item" href="admin-branding.html"><svg class="icon"><use href="assets/icons.svg#palette"/></svg><span class="label">Branding</span></a>
+  </nav>
+</aside>
+  <div class="main">
+<header class="topbar">
+  <label class="search">
+    <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+    <input type="search" placeholder="Search files, clients and people" aria-label="Search">
+  </label>
+  <div class="topbar__spacer"></div>
+  <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+  <button class="icon-btn" aria-label="Notifications"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg></button>
+  <button class="icon-btn" aria-label="Account: Jordan Price" style="width:auto;padding:0 4px"><span class="avatar">JP</span></button>
+</header>
+    <div class="scroll">
+      <main class="page" aria-label="Dashboard">
+        <div class="page-title">
+          <div><h1>Dashboard</h1><p>Friday, Dec 4, 2026 · Northgate Construction portal</p></div>
+        </div>
+
+        <section class="panel status-strip" aria-label="System status">
+          <div class="status-strip__seg"><span class="status-strip__label">Services</span><span class="status-strip__value"><span class="status status--ok">All running</span></span><span class="status-strip__note">Web, SFTP, FTPS, WebDAV</span></div>
+          <div class="status-strip__seg"><span class="status-strip__label">Audit trail</span><span class="status-strip__value"><span class="status status--ok">Verified</span></span><span class="status-strip__note">Checkpoint 4,812 signed 2 min ago</span></div>
+          <div class="status-strip__seg"><span class="status-strip__label">Storage</span><span class="status-strip__value">1.82 of 4.00 TB</span><div class="progress meter" role="img" aria-label="45.5% of storage used"><span style="width:45.5%"></span></div><span class="status-strip__note">45% used</span></div>
+          <div class="status-strip__seg"><span class="status-strip__label">Active sessions</span><span class="status-strip__value">12</span><span class="status-strip__note">7 web · 3 SFTP · 2 WebDAV</span></div>
+          <div class="status-strip__seg"><span class="status-strip__label">Transfers today</span><span class="status-strip__value">318 files</span><span class="status-strip__note">41.6 GB moved</span></div>
+        </section>
+
+        <div class="split">
+          <section class="panel" aria-label="Live sessions">
+            <div class="panel__head"><h2>Live sessions</h2><span class="meta">Showing 10 of 12</span><a class="btn btn--sm btn--ghost" href="admin-audit.html">View all</a></div>
+            <div class="panel__body panel__body--flush" style="overflow:auto">
+              <table class="table table--tight">
+                <thead><tr><th scope="col">Person</th><th scope="col">Channel</th><th scope="col">IP address</th><th scope="col">Signed in</th><th scope="col">Current activity</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody><tr><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">ML</span><div class="person__text"><span class="person__name">Marcus Lee</span><span class="person__sub">Northgate staff</span></div></div></td><td><span class="channel">Web</span></td><td class="num mono">198.51.100.21</td><td class="num">8:02 AM</td><td class="activity">Browsing 02 Drawings / Architectural</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr><tr><td><div class="person"><span class="avatar" aria-hidden="true">DW</span><div class="person__text"><span class="person__name">Dana Whitfield</span><span class="person__sub">Harbor Health Group</span></div></div></td><td><span class="channel">Web</span></td><td class="num mono">203.0.113.18</td><td class="num">9:14 AM</td><td class="activity">Downloading A-101 Ground Floor Plan.pdf</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr><tr><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">SA</span><div class="person__text"><span class="person__name">Sofia Alvarez</span><span class="person__sub">Northgate staff</span></div></div></td><td><span class="channel">SFTP</span></td><td class="num mono">198.51.100.34</td><td class="num">7:41 AM</td><td class="activity">Uploading RCX_MEP_Coordination.ifc · 62%</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr><tr><td><div class="person"><span class="avatar" aria-hidden="true">OH</span><div class="person__text"><span class="person__name">Omar Haddad</span><span class="person__sub">Harbor Health Group</span></div></div></td><td><span class="channel">WebDAV</span></td><td class="num mono">203.0.113.57</td><td class="num">9:30 AM</td><td class="activity">Browsing 04 Submittals</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr><tr><td><div class="person"><span class="avatar" aria-hidden="true">PN</span><div class="person__text"><span class="person__name">Priya Natarajan</span><span class="person__sub">Ridgeway School District</span></div></div></td><td><span class="channel">Web</span></td><td class="num mono">192.0.2.76</td><td class="num">9:48 AM</td><td class="activity">Previewing Roof Section Details.pdf</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr><tr><td><div class="person"><span class="avatar" aria-hidden="true">LP</span><div class="person__text"><span class="person__name">Leah Park</span><span class="person__sub">Park Structural Engineers</span></div></div></td><td><span class="channel">SFTP</span></td><td class="num mono">192.0.2.140</td><td class="num">10:05 AM</td><td class="activity">Uploading S-201 Framing Plan Rev C.pdf · 100%</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr><tr><td><div class="person"><span class="avatar" aria-hidden="true">ES</span><div class="person__text"><span class="person__name">Ellen Shaw</span><span class="person__sub">Martin and Ellen Shaw</span></div></div></td><td><span class="channel">Web</span></td><td class="num mono">203.0.113.92</td><td class="num">10:11 AM</td><td class="activity">Browsing 06 Site Photos</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr><tr><td><div class="person"><span class="avatar" aria-hidden="true">GK</span><div class="person__text"><span class="person__name">Grace Kim</span><span class="person__sub">Harbor Health Group</span></div></div></td><td><span class="channel">Web</span></td><td class="num mono">203.0.113.60</td><td class="num">10:16 AM</td><td class="activity">Renaming 04 Submittals / Door Hardware</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr><tr><td><div class="person"><span class="avatar" aria-hidden="true">LO</span><div class="person__text"><span class="person__name">Luis Ortega</span><span class="person__sub">Ridgeway School District</span></div></div></td><td><span class="channel">WebDAV</span></td><td class="num mono">192.0.2.81</td><td class="num">10:19 AM</td><td class="activity">Downloading Gym Bleacher Shop Drawings.pdf</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr><tr><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">JP</span><div class="person__text"><span class="person__name">Jordan Price</span><span class="person__sub">Northgate staff</span></div></div></td><td><span class="channel">Web</span></td><td class="num mono">198.51.100.10</td><td class="num">10:20 AM</td><td class="activity">Viewing the dashboard</td><td class="col-actions"><button class="btn btn--sm btn--danger-quiet">End session</button></td></tr></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel" aria-label="Needs attention">
+            <div class="panel__head"><h2>Needs attention</h2><span class="badge badge--warning">4</span></div>
+            <ul class="attn">
+              <li><svg class="icon is-bad"><use href="assets/icons.svg#shield-alert"/></svg><div><div class="attn__title">1 file quarantined</div><div class="attn__body">WDC2_Dock_Layout_v4.zip in Westgate Distribution Center Phase 2 failed the virus scan at 8:36 AM.</div><div class="attn__actions"><button class="btn btn--sm">Review file</button></div></div></li>
+              <li><svg class="icon is-bad"><use href="assets/icons.svg#lock"/></svg><div><div class="attn__title">5 failed sign-ins</div><div class="attn__body">kevin.obrien@westgate.example from <span class="mono">203.0.113.44</span>. Sign-in is paused for 15 min, until 10:34 AM.</div><div class="attn__actions"><button class="btn btn--sm">View in audit log</button></div></div></li>
+              <li><svg class="icon is-info"><use href="assets/icons.svg#link"/></svg><div><div class="attn__title">Share link expires tomorrow</div><div class="attn__body">Roof Section Details.pdf, shared by Priya Natarajan, expires Dec 5, 2026.</div></div></li>
+              <li><svg class="icon is-warn"><use href="assets/icons.svg#triangle-alert"/></svg><div><div class="attn__title">Storage quota at 92%</div><div class="attn__body">Ridgeway Gymnasium has used 538 GB of its 585 GB quota. Uploads stop at 100%.</div><div class="attn__actions"><button class="btn btn--sm">Raise quota</button></div></div></li>
+            </ul>
+          </section>
+        </div>
+
+        <div class="split split--even">
+          <section class="panel" aria-label="Storage by project">
+            <div class="panel__head"><h2>Storage by project</h2><span class="meta">1.82 TB total</span></div>
+            <ul class="bars"><li><span class="name">Westgate Distribution Center Phase 2</span><span class="figs">702 GB · 37.6%<span class="state"></span></span><div class="progress" role="img" aria-label="Westgate Distribution Center Phase 2: 37.6% of total storage"><span style="width:100.0%"></span></div></li><li><span class="name">Ridgeway Gymnasium</span><span class="figs">538 GB · 28.8%<span class="state"><span class="badge badge--warning"><svg class="icon"><use href="assets/icons.svg#triangle-alert"/></svg>92% of quota</span></span></span><div class="progress progress--warn" role="img" aria-label="Ridgeway Gymnasium: 28.8% of total storage"><span style="width:76.6%"></span></div></li><li><span class="name">Harbor Annex Fit-Out</span><span class="figs">412 GB · 22.1%<span class="state"></span></span><div class="progress" role="img" aria-label="Harbor Annex Fit-Out: 22.1% of total storage"><span style="width:58.8%"></span></div></li><li><span class="name">Ridgeway Elementary Roof Replacement</span><span class="figs">138 GB · 7.4%<span class="state"></span></span><div class="progress" role="img" aria-label="Ridgeway Elementary Roof Replacement: 7.4% of total storage"><span style="width:19.7%"></span></div></li><li><span class="name">Shaw Residence Addition</span><span class="figs">72 GB · 3.9%<span class="state"></span></span><div class="progress" role="img" aria-label="Shaw Residence Addition: 3.9% of total storage"><span style="width:10.4%"></span></div></li><li><span class="name">Riverside Clinic Expansion</span><span class="figs">3.2 GB · 0.2%<span class="state"></span></span><div class="progress" role="img" aria-label="Riverside Clinic Expansion: 0.2% of total storage"><span style="width:0.5%"></span></div></li></ul>
+          </section>
+          <section class="panel" aria-label="Recent activity">
+            <div class="panel__head"><h2>Recent activity</h2><a class="btn btn--sm btn--ghost" href="admin-audit.html">Open audit log</a></div>
+            <div class="panel__body"><ul class="events"><li><span class="avatar avatar--sm avatar--neutral" aria-hidden="true">JP</span><div><div class="what"><b>Jordan Price</b> granted Harbor Health Group full access to <b>Harbor Annex Fit-Out</b></div><div class="when">Today, 10:22 AM · <span class="channel">Web</span></div></div></li><li><span class="avatar avatar--sm avatar--neutral" aria-hidden="true">SA</span><div><div class="what"><b>Sofia Alvarez</b> uploaded 14 files to <b>Riverside Clinic Expansion / 04 Submittals</b></div><div class="when">Today, 10:05 AM · <span class="channel">SFTP</span></div></div></li><li><span class="avatar avatar--sm avatar--neutral" aria-hidden="true">LP</span><div><div class="what"><b>Leah Park</b> downloaded <b>S-201 Framing Plan Rev C.pdf</b></div><div class="when">Today, 9:57 AM · <span class="channel">SFTP</span></div></div></li><li><span class="avatar avatar--sm avatar--neutral" aria-hidden="true">PN</span><div><div class="what"><b>Priya Natarajan</b> created a share link for <b>Roof Section Details.pdf</b></div><div class="when">Today, 9:48 AM · <span class="channel">Web</span></div></div></li><li><span class="avatar avatar--sm avatar--neutral" aria-hidden="true">SY</span><div><div class="what"><b>System</b> quarantined <b>WDC2_Dock_Layout_v4.zip</b> (virus scan)</div><div class="when">Today, 8:36 AM · <span class="channel">System</span></div></div></li><li><span class="avatar avatar--sm avatar--neutral" aria-hidden="true">ML</span><div><div class="what"><b>Marcus Lee</b> deleted <b>Old Site Plan.dwg</b> from Ridgeway Gymnasium</div><div class="when">Yesterday, 4:51 PM · <span class="channel">Web</span></div></div></li></ul></div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+</body>
+</html>

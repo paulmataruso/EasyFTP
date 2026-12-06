@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architectural · Riverside Clinic Expansion · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<!-- Screen: C3 File manager (client master, list view, one file selected, uploads running). Demo data is fictional. -->
+<div class="app">
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__brand">
+      <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+    </div>
+    <div class="sidebar__actions">
+      <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+    </div>
+    <nav class="sidebar__nav">
+      <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+      <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+      <a class="nav-item" href="starred.html"><svg class="icon"><use href="assets/icons.svg#star"/></svg><span class="label">Starred</span></a>
+      <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+      <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+      <div class="nav-label">Projects</div>
+      <a class="nav-item is-active" href="files.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Harbor Annex Fit-Out</span></a>
+      <div class="nav-label">Harbor Health Group</div>
+      <a class="nav-item" href="team.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">Team</span><span class="count">4</span></a>
+      <a class="nav-item" href="activity.html"><svg class="icon"><use href="assets/icons.svg#history"/></svg><span class="label">Activity</span></a>
+    </nav>
+    <div class="sidebar__foot">
+      <a class="nav-item" href="account-connect.html" style="margin: 0 calc(-1 * var(--space-2))"><svg class="icon"><use href="assets/icons.svg#hard-drive"/></svg><span class="label">Connect a drive or FTP app</span></a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+        <input type="search" placeholder="Search in Riverside Clinic Expansion" aria-label="Search files">
+        <span class="scope"><svg class="icon icon--sm"><use href="assets/icons.svg#building-2"/></svg>This project<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></span>
+      </label>
+      <div class="topbar__spacer"></div>
+      <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+      <button class="icon-btn" aria-label="Notifications, 2 unread"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg><span class="pip"></span></button>
+      <button class="icon-btn" aria-label="Account: Dana Whitfield" style="width:auto;padding:0 4px"><span class="avatar">DW</span></button>
+    </header>
+
+    <div class="workspace">
+      <section class="content" aria-label="Files" style="position:relative">
+        <div class="page-head">
+          <nav class="crumbs" aria-label="Folder path">
+            <a href="files.html">Riverside Clinic Expansion</a><svg class="icon sep"><use href="assets/icons.svg#chevron-right"/></svg>
+            <a href="files.html">02 Drawings</a><svg class="icon sep"><use href="assets/icons.svg#chevron-right"/></svg>
+            <span aria-current="page">Architectural<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></span>
+          </nav>
+          <div class="page-head__actions">
+            <div class="seg" role="group" aria-label="View">
+              <button aria-pressed="true" aria-label="List view"><svg class="icon"><use href="assets/icons.svg#list"/></svg></button>
+              <button aria-pressed="false" aria-label="Grid view"><svg class="icon"><use href="assets/icons.svg#layout-grid"/></svg></button>
+            </div>
+            <button class="icon-btn is-active" aria-label="Hide details" aria-pressed="true"><svg class="icon icon--lg"><use href="assets/icons.svg#panel-right"/></svg></button>
+          </div>
+        </div>
+
+        <div class="toolbar toolbar--selection" role="toolbar" aria-label="Selection">
+          <button class="icon-btn icon-btn--sm" aria-label="Clear selection"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button>
+          <span class="count">1 selected</span>
+          <button class="btn btn--ghost btn--sm"><svg class="icon"><use href="assets/icons.svg#download"/></svg>Download</button>
+          <button class="btn btn--ghost btn--sm"><svg class="icon"><use href="assets/icons.svg#link"/></svg>Share link</button>
+          <button class="btn btn--ghost btn--sm"><svg class="icon"><use href="assets/icons.svg#folder-input"/></svg>Move</button>
+          <button class="btn btn--ghost btn--sm"><svg class="icon"><use href="assets/icons.svg#copy"/></svg>Copy</button>
+          <button class="btn btn--ghost btn--sm"><svg class="icon"><use href="assets/icons.svg#pencil"/></svg>Rename</button>
+          <button class="btn btn--ghost btn--sm btn--danger-quiet"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg>Delete</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table" aria-label="Contents of Architectural">
+            <thead>
+              <tr>
+                <th class="col-check"><input type="checkbox" class="check is-mixed" aria-label="Select all"></th>
+                <th class="sortable" aria-sort="ascending"><span class="sort">Name<svg class="icon icon--sm"><use href="assets/icons.svg#arrow-up"/></svg></span></th>
+                <th class="sortable" style="width:180px">Modified</th>
+                <th class="sortable" style="width:170px">Modified by</th>
+                <th class="sortable num" style="width:100px;text-align:right">Size</th>
+                <th class="col-actions"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><input type="checkbox" class="check" aria-label="Select Markups"></td>
+                <td><div class="cell-name"><svg class="icon icon--folder"><use href="assets/icons.svg#folder"/></svg><span class="name">Markups</span></div></td>
+                <td>Dec 2, 2026</td><td>Dana Whitfield</td><td class="num" style="text-align:right">—</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><input type="checkbox" class="check" aria-label="Select Superseded"></td>
+                <td><div class="cell-name"><svg class="icon icon--folder"><use href="assets/icons.svg#folder"/></svg><span class="name">Superseded</span></div></td>
+                <td>Nov 27, 2026</td><td>Marcus Lee</td><td class="num" style="text-align:right">—</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><input type="checkbox" class="check" aria-label="Select A-001"></td>
+                <td><div class="cell-name"><svg class="icon ft-pdf"><use href="assets/icons.svg#file-text"/></svg><span class="name">A-001 Cover Sheet and Drawing Index.pdf</span></div></td>
+                <td>Dec 4, 2026</td><td>Marcus Lee</td><td class="num" style="text-align:right">2.1 MB</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="Download"><svg class="icon"><use href="assets/icons.svg#download"/></svg></button><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr class="is-selected" aria-selected="true"><td><input type="checkbox" class="check" checked aria-label="Select A-101"></td>
+                <td><div class="cell-name"><svg class="icon ft-pdf"><use href="assets/icons.svg#file-text"/></svg><span class="name">A-101 Ground Floor Plan.pdf</span><span class="badge badge--outline tag">v3</span></div></td>
+                <td>Dec 4, 2026, 9:42 AM</td><td>Marcus Lee</td><td class="num" style="text-align:right">18.4 MB</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="Download"><svg class="icon"><use href="assets/icons.svg#download"/></svg></button><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><input type="checkbox" class="check" aria-label="Select A-102"></td>
+                <td><div class="cell-name"><svg class="icon ft-pdf"><use href="assets/icons.svg#file-text"/></svg><span class="name">A-102 Level 2 Floor Plan.pdf</span></div></td>
+                <td>Dec 4, 2026</td><td>Marcus Lee</td><td class="num" style="text-align:right">17.9 MB</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><input type="checkbox" class="check" aria-label="Select A-201"></td>
+                <td><div class="cell-name"><svg class="icon ft-pdf"><use href="assets/icons.svg#file-text"/></svg><span class="name">A-201 Building Elevations.pdf</span></div></td>
+                <td>Nov 28, 2026</td><td>Marcus Lee</td><td class="num" style="text-align:right">9.6 MB</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><input type="checkbox" class="check" aria-label="Select A-301"></td>
+                <td><div class="cell-name"><svg class="icon ft-pdf"><use href="assets/icons.svg#file-text"/></svg><span class="name">A-301 Building Sections.pdf</span></div></td>
+                <td>Nov 28, 2026</td><td>Marcus Lee</td><td class="num" style="text-align:right">11.2 MB</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><input type="checkbox" class="check" aria-label="Select A-501"></td>
+                <td><div class="cell-name"><svg class="icon ft-pdf"><use href="assets/icons.svg#file-text"/></svg><span class="name">A-501 Wall Types and Details.pdf</span></div></td>
+                <td>Nov 21, 2026</td><td>Omar Haddad</td><td class="num" style="text-align:right">6.8 MB</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><input type="checkbox" class="check" aria-label="Select A-601"></td>
+                <td><div class="cell-name"><svg class="icon ft-sheet"><use href="assets/icons.svg#file-spreadsheet"/></svg><span class="name">A-601 Door and Window Schedules.xlsx</span></div></td>
+                <td>Nov 21, 2026</td><td>Omar Haddad</td><td class="num" style="text-align:right">412 KB</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><input type="checkbox" class="check" aria-label="Select model"></td>
+                <td><div class="cell-name"><svg class="icon ft-cad"><use href="assets/icons.svg#file-box"/></svg><span class="name">RCX_Architectural_Model.rvt</span></div></td>
+                <td>Nov 19, 2026</td><td>Marcus Lee</td><td class="num" style="text-align:right">486 MB</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+              <tr><td><input type="checkbox" class="check" aria-label="Select backgrounds"></td>
+                <td><div class="cell-name"><svg class="icon ft-archive"><use href="assets/icons.svg#file-archive"/></svg><span class="name">RCX_Arch_Backgrounds_DWG.zip</span></div></td>
+                <td>Nov 19, 2026</td><td>Marcus Lee</td><td class="num" style="text-align:right">64.3 MB</td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr>
+            </tbody>
+          </table>
+          <div class="table-foot"><span>2 folders, 9 files</span><span>613 MB</span></div>
+        </div>
+      </section>
+
+      <aside class="details" aria-label="Details for A-101 Ground Floor Plan.pdf">
+        <div class="details__head">
+          <svg class="icon icon--lg ft-pdf" style="margin-top:2px"><use href="assets/icons.svg#file-text"/></svg>
+          <h2>A-101 Ground Floor Plan.pdf</h2>
+          <button class="icon-btn icon-btn--sm" aria-label="Close details"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button>
+        </div>
+        <div class="details__preview"><img src="assets/demo/thumb-a101.svg" alt="" style="width:100%;height:100%;object-fit:contain"></div>
+        <div style="display:flex;gap:var(--space-2);padding:var(--space-3) var(--space-4) 0">
+          <a class="btn btn--sm" href="preview.html"><svg class="icon"><use href="assets/icons.svg#eye"/></svg>Open</a>
+          <button class="btn btn--sm"><svg class="icon"><use href="assets/icons.svg#download"/></svg>Download</button>
+          <button class="btn btn--sm"><svg class="icon"><use href="assets/icons.svg#link"/></svg>Share</button>
+        </div>
+        <div class="tabs tabs--inset" role="tablist" style="margin:var(--space-3) var(--space-4) 0;gap:var(--space-5)">
+          <a class="tab is-active" role="tab" aria-selected="true" href="#">Details</a>
+          <a class="tab" role="tab" href="#">Versions <span class="count">3</span></a>
+          <a class="tab" role="tab" href="#">Activity</a>
+        </div>
+        <div class="details__body">
+          <dl class="kv" style="margin-top:var(--space-4)">
+            <dt>Type</dt><dd>PDF document</dd>
+            <dt>Size</dt><dd class="num">18.4 MB</dd>
+            <dt>Location</dt><dd><a href="files.html">02 Drawings › Architectural</a></dd>
+            <dt>Modified</dt><dd>Dec 4, 2026, 9:42 AM<br><span class="meta">by Marcus Lee, via SFTP</span></dd>
+            <dt>Created</dt><dd>Oct 30, 2026</dd>
+            <dt>Version</dt><dd>3 of 3</dd>
+            <dt>Virus scan</dt><dd><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#shield-check"/></svg>Clean</span></dd>
+          </dl>
+          <h3 class="section-title">Recent activity</h3>
+          <ul class="events">
+            <li><span class="avatar avatar--sm avatar--neutral">OH</span><div><div class="what"><b>Omar Haddad</b> downloaded</div><div class="when">Today, 10:14 AM · <span class="channel">WebDAV</span></div></div></li>
+            <li><span class="avatar avatar--sm">DW</span><div><div class="what"><b>You</b> downloaded</div><div class="when">Today, 9:58 AM · <span class="channel">Web</span></div></div></li>
+            <li><span class="avatar avatar--sm avatar--neutral">ML</span><div><div class="what"><b>Marcus Lee</b> uploaded version 3</div><div class="when">Today, 9:42 AM · <span class="channel">SFTP</span></div></div></li>
+            <li><span class="avatar avatar--sm avatar--neutral">ML</span><div><div class="what"><b>Marcus Lee</b> uploaded version 2</div><div class="when">Nov 27, 2026 · <span class="channel">Web</span></div></div></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

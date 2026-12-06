@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-06T21:46:12.582Z",
+        "reason": "user confirmed: same decision as 'Inter' (lower-case value reported by the page scan)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "design/prototype/assets/app.css"
+        ],
+        "createdAt": "2026-12-06T21:46:12.723Z",
+        "reason": "false positive (Claude): app.css L181 is the checkbox check mark drawn with border-left+border-bottom rotated -45deg, not a card accent"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/files.html"
+        ],
+        "createdAt": "2026-12-06T21:46:12.780Z",
+        "reason": "false positive (Claude): underline tabs (.tabs) sit on their container's 1px rule by design, as in Drive/Dropbox tab bars"
+      }
+    ]
+  }
+}

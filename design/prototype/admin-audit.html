@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit log · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-admin2.css">
+</head>
+<body>
+<!-- Screen: A7 Audit log: filters, integrity status, event detail. Demo data is fictional. -->
+<div class="app">
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__brand">
+      <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+    </div>
+    <div class="sidebar__actions">
+      <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+    </div>
+    <nav class="sidebar__nav" aria-label="Workspace and administration">
+      <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+      <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+      <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+      <div class="nav-label">Pinned projects</div>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Ridgeway Gymnasium</span></a>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Westgate Distribution Center Phase 2</span></a>
+      <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#layers"/></svg><span class="label">Browse all projects</span></a>
+      <div class="nav-label">Administration</div>
+      <a class="nav-item" href="admin-dashboard.html"><svg class="icon"><use href="assets/icons.svg#activity"/></svg><span class="label">Dashboard</span></a>
+      <a class="nav-item" href="admin-clients.html"><svg class="icon"><use href="assets/icons.svg#briefcase"/></svg><span class="label">Clients</span></a>
+      <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Projects</span></a>
+      <a class="nav-item" href="admin-people.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">People</span></a>
+      <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+      <a class="nav-item is-active" aria-current="page" href="admin-audit.html"><svg class="icon"><use href="assets/icons.svg#scroll-text"/></svg><span class="label">Audit log</span></a>
+      <a class="nav-item" href="admin-settings.html"><svg class="icon"><use href="assets/icons.svg#settings"/></svg><span class="label">Settings</span></a>
+      <a class="nav-item" href="admin-branding.html"><svg class="icon"><use href="assets/icons.svg#palette"/></svg><span class="label">Branding</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+        <input type="search" placeholder="Search files, clients and people" aria-label="Search">
+      </label>
+      <div class="topbar__spacer"></div>
+      <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+      <button class="icon-btn" aria-label="Notifications"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg></button>
+      <button class="icon-btn" aria-label="Account: Jordan Price" style="width:auto;padding:0 4px"><span class="avatar">JP</span></button>
+    </header>
+
+    <div class="workspace">
+      <section class="content" aria-label="Audit log" style="min-width:0">
+        <div class="page-head" style="padding-bottom:var(--space-1)">
+          <h1>Audit log</h1>
+          <div class="page-head__actions">
+            <button class="btn btn--sm"><svg class="icon"><use href="assets/icons.svg#shield-check"/></svg>Verify now</button>
+            <button class="btn btn--sm" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#download"/></svg>Export<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button>
+          </div>
+        </div>
+        <div class="integrity" role="status">
+          <span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Chain verified</span>
+          <span>Checkpoint <span class="num">4,812</span> signed Dec 4, 10:20 AM · next in 3 min</span>
+        </div>
+        <div class="audit-filters" role="group" aria-label="Filters">
+          <button class="chip is-on">Date <span class=val>Last 24 hours</span><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button><button class="chip">Person<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button><button class="chip">Client<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button><button class="chip">Project<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button><button class="chip">Event type<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button><button class="chip">Channel<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button><button class="chip">Outcome<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button>
+          <label class="search-inline"><svg class="icon icon--sm"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search file name or path" aria-label="Search audit log"></label>
+        </div>
+        <div class="table-wrap" style="padding:0 var(--space-2) var(--space-6)">
+          <table class="table table--compact table--audit" aria-label="Audit events">
+            <thead><tr><th style="width:80px">Time</th><th style="width:132px">Actor</th><th style="width:164px">Event</th><th>Target</th><th style="width:80px">Channel</th><th style="width:108px">IP</th><th style="width:96px">Outcome</th></tr></thead>
+            <tbody>
+              <tr><td class="num time">10:19:41</td>
+                <td class=""><span class="cell-2"><span class="top">Dana Whitfield</span><span class="sub">Harbor Health Group</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Member invited</span><span class="sub code">account.team.member.invited</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">grace.kim@harborhealth.example</span><span class="sub">Harbor Annex Fit-Out</span></span></td>
+                <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">203.0.113.42</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">10:18:03</td>
+                <td class=""><span class="cell-2"><span class="top">Jordan Price</span><span class="sub">Northgate</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Settings changed</span><span class="sub code">admin.settings.changed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Protocols: FTPS passive ports</span><span class="sub">No project</span></span></td>
+                <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">192.168.10.24</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">10:16:27</td>
+                <td class=""><span class="cell-2"><span class="top">tom.reyes</span><span class="sub">Harbor Health Group</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Sign-in failed</span><span class="sub code">auth.login.failed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Account is suspended</span><span class="sub">No project</span></span></td>
+                <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">203.0.113.77</span></td>
+                <td class=""><span class="badge badge--danger">Failed</span></td></tr>
+              <tr class="is-selected" aria-selected="true"><td class="num time">10:14:08</td>
+                <td class=""><span class="cell-2"><span class="top">Omar Haddad</span><span class="sub">Harbor Health Group</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File uploaded</span><span class="sub code">file.upload.completed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">RCX_Structural_Submittal_03.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
+                <td class=""><span class="channel">SFTP</span></td><td class=""><span class="mono">203.0.113.58</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">10:12:50</td>
+                <td class=""><span class="cell-2"><span class="top">Leah Park</span><span class="sub">Park Structural Engineers</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File downloaded</span><span class="sub code">file.download.completed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">S-201 Foundation Plan.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
+                <td class=""><span class="channel">WebDAV</span></td><td class=""><span class="mono">198.51.100.19</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">10:11:19</td>
+                <td class=""><span class="cell-2"><span class="top">Luis Ortega</span><span class="sub">Ridgeway School District</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Access denied</span><span class="sub code">security.access.denied</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">02 Drawings</span><span class="sub">Westgate Distribution Center Phase 2</span></span></td>
+                <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">198.51.100.84</span></td>
+                <td class=""><span class="badge badge--danger">Denied</span></td></tr>
+              <tr><td class="num time tall">10:09:36</td>
+                <td class="tall"><span class="cell-2"><span class="top">Marcus Lee</span><span class="sub">Northgate</span></span></td>
+                <td class="tall"><span class="cell-2"><span class="top">File uploaded</span><span class="sub code">file.upload.completed</span></span></td>
+                <td class="tall"><span class="cell-2"><span class="top">A-102 Level 2 Floor Plan.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
+                <td class="tall"><span class="channel">FTPS</span></td><td class="tall"><span class="mono">192.168.10.31</span></td>
+                <td class="tall is-open"><span class="badge badge--success">Success</span><div class="caveat"><svg class="icon"><use href="assets/icons.svg#triangle-alert"/></svg><span>Completeness unverifiable</span></div></td></tr>
+              <tr><td class="num time">10:07:12</td>
+                <td class=""><span class="cell-2"><span class="top">Dana Whitfield</span><span class="sub">Harbor Health Group</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Share link created</span><span class="sub code">share.link.created</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">A-101 Ground Floor Plan.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
+                <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">203.0.113.42</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">10:04:55</td>
+                <td class=""><span class="cell-2"><span class="top">Sofia Alvarez</span><span class="sub">Northgate</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File deleted to trash</span><span class="sub code">file.deleted</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Draft_RFI_017_markup.docx</span><span class="sub">Harbor Annex Fit-Out</span></span></td>
+                <td class=""><span class="channel">SFTP</span></td><td class=""><span class="mono">192.168.10.40</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">10:02:31</td>
+                <td class=""><span class="cell-2"><span class="top">Omar Haddad</span><span class="sub">Harbor Health Group</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File downloaded</span><span class="sub code">file.download.completed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">A-501 Wall Types and Details.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
+                <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">203.0.113.58</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">09:58:14</td>
+                <td class=""><span class="cell-2"><span class="top">Priya Natarajan</span><span class="sub">Ridgeway School District</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Signed in</span><span class="sub code">auth.login.succeeded</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Web session</span><span class="sub">No project</span></span></td>
+                <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">198.51.100.84</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">09:55:07</td>
+                <td class=""><span class="cell-2"><span class="top">Jordan Price</span><span class="sub">Northgate</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Audit log exported</span><span class="sub code">audit.exported</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">CSV, Dec 1 to Dec 3, 2026</span><span class="sub">No project</span></span></td>
+                <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">192.168.10.24</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">09:48:40</td>
+                <td class=""><span class="cell-2"><span class="top">Marcus Lee</span><span class="sub">Northgate</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Folder created</span><span class="sub code">folder.created</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">05 RFIs / RFI-018</span><span class="sub">Riverside Clinic Expansion</span></span></td>
+                <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">192.168.10.31</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+              <tr><td class="num time">09:42:19</td>
+                <td class=""><span class="cell-2"><span class="top">Marcus Lee</span><span class="sub">Northgate</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File uploaded</span><span class="sub code">file.upload.completed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">A-101 Ground Floor Plan.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
+                <td class=""><span class="channel">SFTP</span></td><td class=""><span class="mono">192.168.10.31</span></td>
+                <td class=""><span class="badge badge--success">Success</span></td></tr>
+            </tbody>
+          </table>
+          <div class="pager" style="border-top:0"><span>1–14 of <span class="num">1,284</span> events today</span><button class="btn btn--sm" disabled><svg class="icon"><use href="assets/icons.svg#chevron-left"/></svg>Newer</button><button class="btn btn--sm">Older<svg class="icon"><use href="assets/icons.svg#chevron-right"/></svg></button></div>
+        </div>
+      </section>
+
+      <aside class="details" aria-label="Event details" style="width:320px">
+        <div class="details__head">
+          <div style="flex:1;min-width:0">
+            <h2>File uploaded</h2>
+            <div class="audit-detail-head"><span class="mono meta">file.upload.completed</span><span class="badge badge--success">Success</span></div>
+          </div>
+          <button class="icon-btn icon-btn--sm" aria-label="Close details"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button>
+        </div>
+        <div class="details__body">
+          <dl class="kv" style="margin-top:var(--space-2)">
+            <dt>Event ID</dt><dd><span class="mono">0193f8a2-7c1e-7b3d-9a40-5e2f6c8d1b94</span></dd>
+            <dt>Sequence</dt><dd class="num">1,284,907</dd>
+            <dt>Time (UTC)</dt><dd class="num">2026-12-04 15:14:08.412</dd>
+            <dt>Time (local)</dt><dd class="num">Dec 4, 2026, 10:14:08 AM EST</dd>
+            <dt>Actor</dt><dd>Omar Haddad<br><span class="meta">Harbor Health Group · <span class="mono">client_member</span></span></dd>
+            <dt>Session</dt><dd><span class="mono">ses_8f3a1c52d0</span></dd>
+            <dt>Channel</dt><dd><span class="channel">SFTP</span></dd>
+            <dt>Source IP</dt><dd><span class="mono">203.0.113.58</span></dd>
+            <dt>User agent</dt><dd>WinSCP 6.3.5</dd>
+            <dt>Project</dt><dd>Riverside Clinic Expansion</dd>
+            <dt>Path</dt><dd><span class="mono">/04 Submittals/Structural/RCX_Structural_Submittal_03.pdf</span></dd>
+            <dt>Size</dt><dd class="num">24.7 MB</dd>
+            <dt>File SHA-256</dt><dd><div class="hash"><span class="mono" title="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">e3b0c44298…7852b855</span><button class="icon-btn icon-btn--sm" aria-label="Copy file SHA-256"><svg class="icon"><use href="assets/icons.svg#copy"/></svg></button></div></dd>
+            <dt>Outcome</dt><dd>Success · created, version 1</dd>
+          </dl>
+          <h3 class="section-title">Integrity</h3>
+          <dl class="kv">
+            <dt>Content hash</dt><dd><div class="hash"><span class="mono" title="5d8e21c0a94b7f63e1d20c85b4a9f7183c6e0d2fa51b9e7440c3d8a2">5d8e21c0a9…40c3d8a2</span><button class="icon-btn icon-btn--sm" aria-label="Copy content hash"><svg class="icon"><use href="assets/icons.svg#copy"/></svg></button></div></dd>
+            <dt>Chain hash</dt><dd><div class="hash"><span class="mono" title="c41b7e90d3a2586f0e7b19d4a8c53f62b90e1d7a4c8e25f301b6d9a0">c41b7e90d3…01b6d9a0</span><button class="icon-btn icon-btn--sm" aria-label="Copy chain hash"><svg class="icon"><use href="assets/icons.svg#copy"/></svg></button></div></dd>
+          </dl>
+          <div class="seal" style="margin-top:var(--space-2)"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Sealed in checkpoint <span class="num">4,812</span></div>
+          <div style="display:flex;gap:var(--space-2);flex-wrap:wrap;margin-top:var(--space-4)">
+            <button class="btn btn--sm">Same session</button><button class="btn btn--sm">Same transfer</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branding · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-admin2.css">
+</head>
+<body>
+<!-- Screen: A9 Branding: form with live light/dark preview. Demo data is fictional. -->
+<div class="app">
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__brand">
+      <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+    </div>
+    <div class="sidebar__actions">
+      <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+    </div>
+    <nav class="sidebar__nav" aria-label="Workspace and administration">
+      <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+      <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+      <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+      <div class="nav-label">Pinned projects</div>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Ridgeway Gymnasium</span></a>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Westgate Distribution Center Phase 2</span></a>
+      <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#layers"/></svg><span class="label">Browse all projects</span></a>
+      <div class="nav-label">Administration</div>
+      <a class="nav-item" href="admin-dashboard.html"><svg class="icon"><use href="assets/icons.svg#activity"/></svg><span class="label">Dashboard</span></a>
+      <a class="nav-item" href="admin-clients.html"><svg class="icon"><use href="assets/icons.svg#briefcase"/></svg><span class="label">Clients</span></a>
+      <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Projects</span></a>
+      <a class="nav-item" href="admin-people.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">People</span></a>
+      <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+      <a class="nav-item" href="admin-audit.html"><svg class="icon"><use href="assets/icons.svg#scroll-text"/></svg><span class="label">Audit log</span></a>
+      <a class="nav-item" href="admin-settings.html"><svg class="icon"><use href="assets/icons.svg#settings"/></svg><span class="label">Settings</span></a>
+      <a class="nav-item is-active" aria-current="page" href="admin-branding.html"><svg class="icon"><use href="assets/icons.svg#palette"/></svg><span class="label">Branding</span></a>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <label class="search">
+        <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+        <input type="search" placeholder="Search files, clients and people" aria-label="Search">
+      </label>
+      <div class="topbar__spacer"></div>
+      <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+      <button class="icon-btn" aria-label="Notifications"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg></button>
+      <button class="icon-btn" aria-label="Account: Jordan Price" style="width:auto;padding:0 4px"><span class="avatar">JP</span></button>
+    </header>
+
+    <div class="scroll">
+      <div class="page page--wide" style="padding-bottom:var(--space-6)">
+        <div class="page-title"><div><h1>Branding</h1><p>How the portal looks to your clients, in the browser and in email.</p></div></div>
+        <div class="brand-layout">
+          <form class="brand-form" aria-label="Branding settings" onsubmit="return false">
+            <section class="group" aria-labelledby="id-h">
+              <h2 id="id-h">Identity</h2>
+              <div class="two">
+                <div class="field"><label for="cn">Company name</label><input id="cn" class="input" value="Northgate Construction"></div>
+                <div class="field"><label for="tn">Name shown in titles</label><input id="tn" class="input" value="Northgate Files"><span class="help">Browser tabs and email subjects.</span></div>
+              </div>
+            </section>
+            <section class="group" aria-labelledby="lg-h">
+              <h2 id="lg-h">Logo and favicon</h2>
+          <div class="logo-slot"><div class="logo-slot__img" data-theme="light" data-brand="ember" style="background:var(--bg-canvas)"><img src="assets/demo/logo-northgate.svg" alt="Current logo for Logo for light backgrounds"></div><div class="logo-slot__text"><b>Logo for light backgrounds</b><span>SVG or PNG, any proportions. Current: northgate.svg</span></div><button class="btn btn--sm"><svg class="icon"><use href="assets/icons.svg#upload"/></svg>Replace</button></div>
+          <div class="logo-slot"><div class="logo-slot__img" data-theme="dark" data-brand="ember" style="background:var(--bg-canvas)"><img src="assets/demo/logo-northgate-dark.svg" alt="Current logo for Logo for dark backgrounds"></div><div class="logo-slot__text"><b>Logo for dark backgrounds</b><span>Shown in dark theme. Current: northgate-dark.svg</span></div><button class="btn btn--sm"><svg class="icon"><use href="assets/icons.svg#upload"/></svg>Replace</button></div>
+
+              <div class="logo-slot logo-slot--favicon"><div class="logo-slot__img" data-theme="light" data-brand="ember" style="background:var(--bg-canvas)"><img src="assets/demo/logo-northgate.svg" alt="" style="max-width:20px;max-height:20px;object-fit:cover;object-position:left"></div><div class="logo-slot__text"><b>Favicon</b><span>Square PNG or SVG, at least 64 by 64 px.</span></div><button class="btn btn--sm"><svg class="icon"><use href="assets/icons.svg#upload"/></svg>Replace</button></div>
+            </section>
+            <section class="group" aria-labelledby="co-h">
+              <h2 id="co-h">Brand colour</h2>
+              <div class="field"><label for="hex">Colour</label>
+                <div class="color-field"><span class="swatch" aria-hidden="true" data-brand="ember"></span><input id="hex" class="input mono" value="#E8590C" style="width:140px"><span class="help">Enter a hex code.</span></div>
+              </div>
+              <div role="group" aria-labelledby="how-h">
+                <div class="label" id="how-h" style="margin-bottom:var(--space-2)">How your colour is used</div>
+                <div class="tones" data-brand="ember">
+            <div class="tone"><span class="swatch swatch--sm swatch--bg" aria-hidden="true"></span><div><b>Buttons</b><span class="hex mono">#C2470A</span><span class="use">Fills for buttons and the active marker</span></div><div class="result"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>White text <span class="num">5.0:1</span> · passes AA</div></div>
+            <div class="tone"><span class="swatch swatch--sm swatch--fg" aria-hidden="true"></span><div><b>Text and links</b><span class="hex mono">#B3420A</span><span class="use">Brand-coloured text on white</span></div><div class="result"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>On white <span class="num">5.7:1</span> · passes AA</div></div>
+            <div class="tone"><span class="swatch swatch--sm swatch--subtle" aria-hidden="true"></span><div><b>Selection</b><span class="hex mono">#FDEEE5</span><span class="use">Selected rows and the active menu item</span></div><div class="result"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Text on it <span class="num">15.4:1</span> · passes AAA</div></div>
+                </div>
+              </div>
+              <div class="banner banner--info" role="note"><svg class="icon"><use href="assets/icons.svg#info"/></svg><span>Your colour is too light for white text, so buttons use a deeper shade. Your logo keeps its own colours.</span></div>
+            </section>
+            <section class="group" aria-labelledby="sp-h">
+              <h2 id="sp-h">Sign-in page and email</h2>
+              <div class="field"><label for="tag">Sign-in page tagline</label><input id="tag" class="input" value="Project files for Northgate clients"></div>
+              <div class="two">
+                <div class="field"><label for="se">Support email</label><input id="se" class="input" type="email" value="support@northgate.example"></div>
+                <div class="field"><label for="sph">Support phone</label><input id="sph" class="input" type="tel" value="(555) 014-2290"></div>
+              </div>
+              <div class="field"><label for="ft">Email footer text</label><textarea id="ft" class="textarea" rows="3">Northgate Construction · 410 Harbor Way, Suite 200 · You received this email because you have an account on our file portal.</textarea></div>
+            </section>
+          </form>
+          <aside class="preview-col" aria-label="Preview">
+            <div class="preview-head"><h2>Preview</h2>
+              <div class="seg" role="group" aria-label="Theme shown">
+                <button aria-pressed="true" data-show="both">Both</button><button aria-pressed="false" data-show="light">Light</button><button aria-pressed="false" data-show="dark">Dark</button>
+              </div></div>
+        <div class="preview-frame" data-pv="light">
+          <div class="preview-frame__label"><svg class="icon"><use href="assets/icons.svg#sun"/></svg>Light theme</div>
+          <div class="mini" data-theme="light" data-brand="ember" style="background:var(--bg-canvas);color:var(--text)" role="img" aria-label="Preview of the portal in the light theme">
+            <div class="mini__side"><div class="mini__brand"><img src="assets/demo/logo-northgate.svg" alt=""></div><div class="mini__new"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>New</div><div class="mini__nav"><svg class="icon"><use href="assets/icons.svg#house"/></svg>Home</div><div class="mini__nav"><svg class="icon"><use href="assets/icons.svg#clock"/></svg>Recent</div><div class="mini__nav is-active"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg>Riverside Clinic</div><div class="mini__nav"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg>Trash</div></div>
+            <div class="mini__main"><div class="mini__top"><span class="mini__search">Search in all your projects</span><span class="mini__avatar">JP</span></div>
+              <div class="mini__crumb">Riverside Clinic Expansion</div>
+              <div class="mini__row head"><span>Name</span><span>Modified</span><span style="text-align:right">Size</span></div><div class="mini__row"><span class="nm"><svg class="icon"><use href="assets/icons.svg#file-text"/></svg>RCX_Architectural_Model.rvt</span><span>Nov 19</span><span class="num" style="text-align:right">486 MB</span></div><div class="mini__row is-selected"><span class="nm"><svg class="icon"><use href="assets/icons.svg#file-text"/></svg>A-101 Ground Floor Plan.pdf</span><span>Dec 4</span><span class="num" style="text-align:right">18.4 MB</span></div><div class="mini__row"><span class="nm"><svg class="icon"><use href="assets/icons.svg#file-text"/></svg>A-102 Level 2 Floor Plan.pdf</span><span>Dec 4</span><span class="num" style="text-align:right">17.9 MB</span></div><div class="mini__row"><span class="nm"><svg class="icon"><use href="assets/icons.svg#file-text"/></svg>A-201 Building Elevations.pdf</span><span>Nov 28</span><span class="num" style="text-align:right">9.6 MB</span></div></div>
+          </div>
+        </div>
+        <div class="preview-frame" data-pv="dark">
+          <div class="preview-frame__label"><svg class="icon"><use href="assets/icons.svg#moon"/></svg>Dark theme</div>
+          <div class="mini" data-theme="dark" data-brand="ember" style="background:var(--bg-canvas);color:var(--text)" role="img" aria-label="Preview of the portal in the dark theme">
+            <div class="mini__side"><div class="mini__brand"><img src="assets/demo/logo-northgate-dark.svg" alt=""></div><div class="mini__new"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>New</div><div class="mini__nav"><svg class="icon"><use href="assets/icons.svg#house"/></svg>Home</div><div class="mini__nav"><svg class="icon"><use href="assets/icons.svg#clock"/></svg>Recent</div><div class="mini__nav is-active"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg>Riverside Clinic</div><div class="mini__nav"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg>Trash</div></div>
+            <div class="mini__main"><div class="mini__top"><span class="mini__search">Search in all your projects</span><span class="mini__avatar">JP</span></div>
+              <div class="mini__crumb">Riverside Clinic Expansion</div>
+              <div class="mini__row head"><span>Name</span><span>Modified</span><span style="text-align:right">Size</span></div><div class="mini__row"><span class="nm"><svg class="icon"><use href="assets/icons.svg#file-text"/></svg>RCX_Architectural_Model.rvt</span><span>Nov 19</span><span class="num" style="text-align:right">486 MB</span></div><div class="mini__row is-selected"><span class="nm"><svg class="icon"><use href="assets/icons.svg#file-text"/></svg>A-101 Ground Floor Plan.pdf</span><span>Dec 4</span><span class="num" style="text-align:right">18.4 MB</span></div><div class="mini__row"><span class="nm"><svg class="icon"><use href="assets/icons.svg#file-text"/></svg>A-102 Level 2 Floor Plan.pdf</span><span>Dec 4</span><span class="num" style="text-align:right">17.9 MB</span></div><div class="mini__row"><span class="nm"><svg class="icon"><use href="assets/icons.svg#file-text"/></svg>A-201 Building Elevations.pdf</span><span>Nov 28</span><span class="num" style="text-align:right">9.6 MB</span></div></div>
+          </div>
+        </div>
+
+            <p class="help">Scaled down. Your changes show here before they go live.</p>
+          </aside>
+        </div>
+      </div>
+      <div class="savebar">
+        <span class="savebar__text"><svg class="icon"><use href="assets/icons.svg#scroll-text"/></svg>Publishing changes the portal for everyone immediately. It's recorded in the audit log.</span>
+        <button class="btn">Discard</button><button class="btn btn--primary">Publish</button>
+      </div>
+    </div>
+    <script>
+    document.querySelectorAll('[data-show]').forEach(function(b){b.addEventListener('click',function(){
+      document.querySelectorAll('[data-show]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
+      document.querySelectorAll('[data-pv]').forEach(function(f){f.hidden=!(b.dataset.show==='both'||b.dataset.show===f.dataset.pv)});
+    })});
+    </script>
+  </div>
+</div>
+</body>
+</html>

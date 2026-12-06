@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared links · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-account.css">
+</head>
+<body>
+<!-- Screen: C9 Shared links, with the Create share link dialog open. Demo data is fictional. -->
+<div class="app">
+<aside class="sidebar" aria-label="Main">
+  <div class="sidebar__brand">
+    <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+  </div>
+  <div class="sidebar__actions">
+    <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+  </div>
+  <nav class="sidebar__nav">
+    <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+    <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+    <a class="nav-item" href="starred.html"><svg class="icon"><use href="assets/icons.svg#star"/></svg><span class="label">Starred</span></a>
+    <a class="nav-item is-active" aria-current="page" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+    <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+    <div class="nav-label">Projects</div>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Harbor Annex Fit-Out</span></a>
+    <div class="nav-label">Harbor Health Group</div>
+    <a class="nav-item" href="team.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">Team</span><span class="count">4</span></a>
+    <a class="nav-item" href="activity.html"><svg class="icon"><use href="assets/icons.svg#history"/></svg><span class="label">Activity</span></a>
+  </nav>
+  <div class="sidebar__foot">
+    <a class="nav-item" href="account-connect.html" style="margin: 0 calc(-1 * var(--space-2))"><svg class="icon"><use href="assets/icons.svg#hard-drive"/></svg><span class="label">Connect a drive or FTP app</span></a>
+  </div>
+</aside>
+<div class="main">
+<header class="topbar">
+  <label class="search">
+    <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+    <input type="search" placeholder="Search in all your projects" aria-label="Search files">
+  </label>
+  <div class="topbar__spacer"></div>
+  <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+  <button class="icon-btn" aria-label="Notifications, 2 unread"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg><span class="pip"></span></button>
+  <button class="icon-btn" aria-label="Account: Dana Whitfield" style="width:auto;padding:0 4px"><span class="avatar">DW</span></button>
+</header>
+<div class="scroll">
+<main class="page">
+
+<div class="page-title"><div><h1>Shared links</h1><p>Links you and your team created for people outside Harbor Health Group.</p></div></div>
+<section class="panel" aria-label="Shared links"><div class="panel__body--flush" style="overflow:auto">
+<table class="table table--plain" aria-label="Shared links"><thead><tr><th>Item</th><th style="width:130px">Type</th><th style="width:130px">Created by</th><th style="width:110px">Created</th><th style="width:120px">Expires</th><th style="width:120px">Password</th><th class="num" style="width:100px;text-align:right">Downloads</th><th style="width:170px">Status</th><th class="col-actions"><span class="visually-hidden">Actions</span></th></tr></thead><tbody><tr><td><span class="cell-name"><svg class="icon icon--folder"><use href="assets/icons.svg#folder"/></svg><span class="name">Structural Steel Shop Drawings</span></span></td><td>Download link</td><td>Dana Whitfield</td><td>Today</td><td>Dec 11, 2026</td><td><span class="muted">None</span></td><td class="num" style="text-align:right">0</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Structural Steel Shop Drawings"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr><tr><td><span class="cell-name"><svg class="icon ft-pdf"><use href="assets/icons.svg#file-text"/></svg><span class="name">A-101 Ground Floor Plan.pdf</span></span></td><td>Download link</td><td>Omar Haddad</td><td>Dec 2, 2026</td><td>Dec 5, 2026</td><td><span class="inline"><svg class="icon icon--sm"><use href="assets/icons.svg#lock"/></svg>Protected</span></td><td class="num" style="text-align:right">4</td><td><span class="badge badge--warning"><svg class="icon"><use href="assets/icons.svg#triangle-alert"/></svg>Expires tomorrow</span></td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for A-101 Ground Floor Plan.pdf"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr><tr><td><span class="cell-name"><svg class="icon icon--folder"><use href="assets/icons.svg#folder"/></svg><span class="name">04 Submittals</span></span></td><td>Download link</td><td>Dana Whitfield</td><td>Nov 24, 2026</td><td>Dec 24, 2026</td><td><span class="inline"><svg class="icon icon--sm"><use href="assets/icons.svg#lock"/></svg>Protected</span></td><td class="num" style="text-align:right">17</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for 04 Submittals"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr><tr><td><span class="cell-name"><svg class="icon icon--folder"><use href="assets/icons.svg#folder"/></svg><span class="name">06 Site Photos</span></span></td><td>Upload request</td><td>Dana Whitfield</td><td>Nov 18, 2026</td><td>Dec 18, 2026</td><td><span class="muted">None</span></td><td class="num" style="text-align:right">—</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for 06 Site Photos"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr><tr><td><span class="cell-name"><svg class="icon ft-archive"><use href="assets/icons.svg#file-archive"/></svg><span class="name">Closeout package, Phase 1.zip</span></span></td><td>Download link</td><td>Grace Kim</td><td>Nov 9, 2026</td><td>Nov 30, 2026</td><td><span class="muted">None</span></td><td class="num" style="text-align:right">9</td><td><span class="badge"><svg class="icon"><use href="assets/icons.svg#clock"/></svg>Expired</span></td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Closeout package, Phase 1.zip"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr><tr><td><span class="cell-name"><svg class="icon icon--folder"><use href="assets/icons.svg#folder"/></svg><span class="name">03 Specifications</span></span></td><td>Download link</td><td>Dana Whitfield</td><td>Oct 29, 2026</td><td>No expiry</td><td><span class="inline"><svg class="icon icon--sm"><use href="assets/icons.svg#lock"/></svg>Protected</span></td><td class="num" style="text-align:right">2</td><td><span class="badge"><svg class="icon"><use href="assets/icons.svg#ban"/></svg>Turned off</span></td><td class="col-actions"><span class="row-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for 03 Specifications"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></span></td></tr></tbody></table></div></section>
+
+</main>
+</div>
+</div>
+</div>
+<div class="dialog-backdrop">
+<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dt">
+ <div class="dialog__head"><h2 id="dt">Create share link</h2><button class="icon-btn icon-btn--sm" aria-label="Close"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
+ <div class="dialog__body">
+  <div class="cell-name" style="padding:var(--space-2) var(--space-3);background:var(--bg-subtle);border-radius:var(--radius-sm)"><svg class="icon icon--folder"><use href="assets/icons.svg#folder"/></svg><span class="name">Structural Steel Shop Drawings</span><span class="muted" style="margin-left:auto;font-size:var(--text-sm)">6 files · 412 MB</span></div>
+  <div class="field"><label for="exp">Expires</label><select class="select" id="exp"><option>In 1 day</option><option selected>In 7 days (Dec 11, 2026)</option><option>In 30 days</option><option>Never</option></select></div>
+  <div class="switch-stack">
+   <div class="switch-row"><div><label for="s-pw">Require a password</label><p class=help>Recipients enter it before they can see the files.</p></div><input class="switch" type="checkbox" role="switch" id="s-pw" checked></div>
+   <div class="field" style="padding-bottom:var(--space-3)"><label for="lpw">Password</label><div class="input-wrap"><input class="input" id="lpw" type="password" value="steel-erect-2026"><button class="icon-btn icon-btn--sm input-wrap__btn" type="button" aria-label="Show password"><svg class="icon"><use href="assets/icons.svg#eye"/></svg></button></div></div>
+   <div class="switch-row"><div><label for="s-dl">Allow downloads</label></div><input class="switch" type="checkbox" role="switch" id="s-dl" checked></div>
+   <div class="switch-row"><div><label for="s-nt">Notify me when someone downloads</label><p class=help>You will get an email the first time each person downloads.</p></div><input class="switch" type="checkbox" role="switch" id="s-nt" checked></div>
+  </div>
+  <div class="field"><label>Link</label><div class="copy-field"><span>https://files.northgate.example/s/k7Qm2xVd9PaR</span><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#copy"/></svg>Copy</button></div></div>
+  <p class="muted" style="margin:0;font-size:var(--text-sm)">Anyone with this link can view and download these files until Dec 11, 2026.</p>
+ </div>
+ <div class="dialog__foot"><button class="btn" type="button">Cancel</button><button class="btn btn--primary" type="button">Create link</button></div>
+</div></div>
+</body>
+</html>

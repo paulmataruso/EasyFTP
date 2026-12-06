@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About and source code · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-account.css">
+</head>
+<body>
+<!-- Screen: P4 About and source code (AGPL notice, SFTPGo attribution). Demo data is fictional. -->
+<div class="app">
+<aside class="sidebar" aria-label="Main">
+  <div class="sidebar__brand">
+    <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+  </div>
+  <div class="sidebar__actions">
+    <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+  </div>
+  <nav class="sidebar__nav">
+    <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+    <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+    <a class="nav-item" href="starred.html"><svg class="icon"><use href="assets/icons.svg#star"/></svg><span class="label">Starred</span></a>
+    <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+    <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+    <div class="nav-label">Projects</div>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Harbor Annex Fit-Out</span></a>
+    <div class="nav-label">Harbor Health Group</div>
+    <a class="nav-item" href="team.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">Team</span><span class="count">4</span></a>
+    <a class="nav-item" href="activity.html"><svg class="icon"><use href="assets/icons.svg#history"/></svg><span class="label">Activity</span></a>
+  </nav>
+  <div class="sidebar__foot">
+    <a class="nav-item" href="account-connect.html" style="margin: 0 calc(-1 * var(--space-2))"><svg class="icon"><use href="assets/icons.svg#hard-drive"/></svg><span class="label">Connect a drive or FTP app</span></a>
+  </div>
+</aside>
+<div class="main">
+<header class="topbar">
+  <label class="search">
+    <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+    <input type="search" placeholder="Search in all your projects" aria-label="Search files">
+  </label>
+  <div class="topbar__spacer"></div>
+  <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+  <button class="icon-btn" aria-label="Notifications, 2 unread"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg><span class="pip"></span></button>
+  <button class="icon-btn" aria-label="Account: Dana Whitfield" style="width:auto;padding:0 4px"><span class="avatar">DW</span></button>
+</header>
+<div class="scroll">
+<main class="page">
+
+<div class="page-title"><div><h1>About and source code</h1><p>Licence, source code and credits for this portal.</p></div></div>
+<div class="stack">
+<section class="panel" aria-labelledby="p1"><div class="panel__head"><h2 id="p1">EasyFTP</h2><span class="badge badge--outline">Version 1.0.0</span></div>
+<div class="panel__body"><img src="assets/brand/easyftp-lockup.svg" data-dark-src="assets/brand/easyftp-lockup-dark.svg" alt="EasyFTP" width="300" height="64" style="display:block;margin-bottom:var(--space-4)">
+<dl class="kv kv--wide">
+<dt>Product</dt><dd>EasyFTP 1.0.0, branded for Northgate Construction</dd>
+<dt>Operated by</dt><dd>Northgate Construction, files.northgate.example</dd>
+<dt>Build</dt><dd><span class="mono">a3f9c21</span> · built Dec 1, 2026</dd>
+<dt>Licence</dt><dd>GNU Affero General Public License v3.0 only (AGPL-3.0-only)</dd></dl>
+<p class="prose">This software is free software. You may use, study, share and change it under the terms of the AGPL-3.0-only. In plain language: if you use this portal over a network, you are entitled to the complete source code of the exact version that is running, including any changes the operator made. This notice is that offer.</p>
+<p style="margin:0"><a class="btn btn--primary" href="#"><svg class="icon"><use href="assets/icons.svg#download"/></svg>Download the source code for this version</a> <a class="btn btn--ghost" href="#"><svg class="icon"><use href="assets/icons.svg#external-link"/></svg>View the AGPL-3.0 text</a></p></div></section>
+
+<section class="panel" aria-labelledby="p2"><div class="panel__head"><h2 id="p2">File transfer engine</h2><span class="badge badge--outline">SFTPGo 2.7.6</span></div>
+<div class="panel__body"><p class="prose">File transfer powered by SFTPGo 2.7.6. SFTP, FTPS and WebDAV access in this portal is provided by SFTPGo, by Nicola Murino and contributors, used here unmodified. SFTPGo is licensed under the AGPL-3.0-only with additional terms that require this attribution and a link to its source code.</p>
+<p class="prose">SFTPGo is a trademark of Nicola Murino. EasyFTP and Northgate Construction are independent of the SFTPGo project and are not affiliated with, endorsed by or sponsored by it.</p>
+<p style="margin:0"><a class="btn" href="#"><svg class="icon"><use href="assets/icons.svg#external-link"/></svg>Source code for SFTPGo 2.7.6</a></p></div></section>
+
+<section class="panel" aria-labelledby="p3"><div class="panel__head"><h2 id="p3">Third-party components</h2><a href="#" class="btn btn--sm btn--ghost"><svg class="icon"><use href="assets/icons.svg#file-text"/></svg>Full licence texts and notices</a></div>
+<div class="panel__body panel__body--flush"><table class="table table--plain" aria-label="Third-party components"><thead><tr><th>Component</th><th>Used for</th><th style="width:240px">Licence</th></tr></thead><tbody><tr><td>Inter</td><td>Typeface</td><td>SIL Open Font License 1.1</td></tr><tr><td>Lucide</td><td>Icons</td><td>ISC License</td></tr><tr><td>PostgreSQL</td><td>Database</td><td>PostgreSQL License</td></tr><tr><td>Caddy</td><td>Web server and automatic HTTPS</td><td>Apache-2.0</td></tr><tr><td>React</td><td>Web interface</td><td>MIT</td></tr><tr><td>TanStack Router, Query and Virtual</td><td>Web interface</td><td>MIT</td></tr><tr><td>tus-js-client and tusd</td><td>Resumable uploads</td><td>MIT</td></tr><tr><td>PDF.js</td><td>PDF preview</td><td>Apache-2.0</td></tr><tr><td>Go standard library and golang.org/x</td><td>Server</td><td>BSD-3-Clause</td></tr><tr><td>pgx</td><td>Database driver</td><td>MIT</td></tr><tr><td>ClamAV</td><td>Optional virus scanning, runs as a separate program</td><td>GPL-2.0</td></tr></tbody></table></div></section>
+</div>
+</main>
+</div>
+</div>
+</div>
+</body>
+</html>

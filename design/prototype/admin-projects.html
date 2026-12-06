@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-admin1.css">
+</head>
+<body>
+<!-- Screen: A4 Projects list. Demo data is fictional. -->
+<div class="app">
+<aside class="sidebar" aria-label="Main">
+  <div class="sidebar__brand">
+    <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+  </div>
+  <div class="sidebar__actions">
+    <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+  </div>
+  <nav class="sidebar__nav">
+    <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+    <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+    <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+    <div class="nav-label">Pinned projects</div>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Ridgeway Gymnasium</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Westgate Distribution Center Phase 2</span></a>
+    <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#layers"/></svg><span class="label">Browse all projects</span></a>
+    <div class="nav-label">Administration</div>
+    <a class="nav-item" href="admin-dashboard.html"><svg class="icon"><use href="assets/icons.svg#activity"/></svg><span class="label">Dashboard</span></a>
+    <a class="nav-item" href="admin-clients.html"><svg class="icon"><use href="assets/icons.svg#briefcase"/></svg><span class="label">Clients</span></a>
+    <a class="nav-item is-active" aria-current="page" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Projects</span></a>
+    <a class="nav-item" href="admin-people.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">People</span></a>
+    <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+    <a class="nav-item" href="admin-audit.html"><svg class="icon"><use href="assets/icons.svg#scroll-text"/></svg><span class="label">Audit log</span></a>
+    <a class="nav-item" href="admin-settings.html"><svg class="icon"><use href="assets/icons.svg#settings"/></svg><span class="label">Settings</span></a>
+    <a class="nav-item" href="admin-branding.html"><svg class="icon"><use href="assets/icons.svg#palette"/></svg><span class="label">Branding</span></a>
+  </nav>
+</aside>
+  <div class="main">
+<header class="topbar">
+  <label class="search">
+    <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+    <input type="search" placeholder="Search files, clients and people" aria-label="Search">
+  </label>
+  <div class="topbar__spacer"></div>
+  <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+  <button class="icon-btn" aria-label="Notifications"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg></button>
+  <button class="icon-btn" aria-label="Account: Jordan Price" style="width:auto;padding:0 4px"><span class="avatar">JP</span></button>
+</header>
+    <div class="scroll">
+      <main class="page" aria-label="Projects">
+        <div class="page-title">
+          <div><h1>Projects</h1><p>Each project has one storage root. Access comes only from grants.</p></div>
+          <div class="page-title__actions"><button class="btn btn--primary"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>New project</button></div>
+        </div>
+        <section class="panel" aria-label="Projects">
+          <div class="panel-filters">
+            <div class="search-inline"><svg class="icon"><use href="assets/icons.svg#search"/></svg><label class="visually-hidden" for="ps">Search projects</label><input id="ps" class="input input--sm" type="search" placeholder="Search projects"></div>
+            <label class="visually-hidden" for="pf">Status</label>
+            <select id="pf" class="select select--sm"><option>All statuses</option><option>Active</option><option>Archived</option></select>
+            <span class="meta" style="margin-left:auto">6 projects · 1.82 TB</span>
+          </div>
+          <div class="panel__body panel__body--flush" style="overflow:auto"><table class="table table--tight">
+            <thead><tr><th scope="col">Project</th><th scope="col">Primary client</th><th scope="col">Access</th><th scope="col">Size</th><th scope="col">Files</th><th scope="col">Last activity</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody><tr><td><a class="cell-name" href="admin-project.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="name">Riverside Clinic Expansion</span></a></td><td>Harbor Health Group</td><td>Harbor Health Group + 1 person</td><td class="num">3.2 GB</td><td class="num">1,284</td><td>Today, 10:05 AM</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Riverside Clinic Expansion" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><a class="cell-name" href="admin-project.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="name">Harbor Annex Fit-Out</span></a></td><td>Harbor Health Group</td><td>Harbor Health Group</td><td class="num">412 GB</td><td class="num">2,906</td><td>Yesterday</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Harbor Annex Fit-Out" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><a class="cell-name" href="admin-project.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="name">Ridgeway Gymnasium</span></a></td><td>Ridgeway School District</td><td>Ridgeway School District</td><td class="num">538 GB</td><td class="num">9,417</td><td>Today, 9:48 AM</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Ridgeway Gymnasium" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><a class="cell-name" href="admin-project.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="name">Ridgeway Elementary Roof Replacement</span></a></td><td>Ridgeway School District</td><td>Ridgeway School District</td><td class="num">138 GB</td><td class="num">1,531</td><td>Oct 30, 2026</td><td><span class="badge badge--info"><svg class="icon"><use href="assets/icons.svg#archive"/></svg>Archived, read-only</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Ridgeway Elementary Roof Replacement" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><a class="cell-name" href="admin-project.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="name">Westgate Distribution Center Phase 2</span></a></td><td>Westgate Logistics</td><td>Westgate Logistics</td><td class="num">702 GB</td><td class="num">14,208</td><td>Today, 8:36 AM</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Westgate Distribution Center Phase 2" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><a class="cell-name" href="admin-project.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="name">Shaw Residence Addition</span></a></td><td>Martin and Ellen Shaw</td><td>Martin and Ellen Shaw</td><td class="num">72 GB</td><td class="num">642</td><td>Today, 10:11 AM</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Shaw Residence Addition" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr></tbody></table></div>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+</body>
+</html>

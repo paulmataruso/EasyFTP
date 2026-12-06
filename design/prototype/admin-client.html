@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Health Group · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-admin1.css">
+</head>
+<body>
+<!-- Screen: A3 Client detail. Demo data is fictional. -->
+<div class="app">
+<aside class="sidebar" aria-label="Main">
+  <div class="sidebar__brand">
+    <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+  </div>
+  <div class="sidebar__actions">
+    <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+  </div>
+  <nav class="sidebar__nav">
+    <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+    <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+    <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+    <div class="nav-label">Pinned projects</div>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Ridgeway Gymnasium</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Westgate Distribution Center Phase 2</span></a>
+    <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#layers"/></svg><span class="label">Browse all projects</span></a>
+    <div class="nav-label">Administration</div>
+    <a class="nav-item" href="admin-dashboard.html"><svg class="icon"><use href="assets/icons.svg#activity"/></svg><span class="label">Dashboard</span></a>
+    <a class="nav-item is-active" aria-current="page" href="admin-clients.html"><svg class="icon"><use href="assets/icons.svg#briefcase"/></svg><span class="label">Clients</span></a>
+    <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Projects</span></a>
+    <a class="nav-item" href="admin-people.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">People</span></a>
+    <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+    <a class="nav-item" href="admin-audit.html"><svg class="icon"><use href="assets/icons.svg#scroll-text"/></svg><span class="label">Audit log</span></a>
+    <a class="nav-item" href="admin-settings.html"><svg class="icon"><use href="assets/icons.svg#settings"/></svg><span class="label">Settings</span></a>
+    <a class="nav-item" href="admin-branding.html"><svg class="icon"><use href="assets/icons.svg#palette"/></svg><span class="label">Branding</span></a>
+  </nav>
+</aside>
+  <div class="main">
+<header class="topbar">
+  <label class="search">
+    <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+    <input type="search" placeholder="Search files, clients and people" aria-label="Search">
+  </label>
+  <div class="topbar__spacer"></div>
+  <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+  <button class="icon-btn" aria-label="Notifications"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg></button>
+  <button class="icon-btn" aria-label="Account: Jordan Price" style="width:auto;padding:0 4px"><span class="avatar">JP</span></button>
+</header>
+    <div class="scroll">
+      <main class="page" aria-label="Harbor Health Group">
+        <div class="detail-head">
+          <nav class="crumb-trail" aria-label="Breadcrumb"><a href="admin-clients.html">Clients</a> › <span aria-current="page">Harbor Health Group</span></nav>
+          <h1>Harbor Health Group</h1><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span>
+          <div class="page-title__actions">
+            <button class="btn"><svg class="icon"><use href="assets/icons.svg#pencil"/></svg>Edit</button>
+            <button class="btn btn--danger-quiet"><svg class="icon"><use href="assets/icons.svg#ban"/></svg>Suspend client</button>
+            <button class="btn" aria-haspopup="menu" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg>More</button>
+          </div>
+        </div>
+        <div class="tabs tabs--page" role="tablist" aria-label="Client sections">
+          <a class="tab is-active" role="tab" aria-selected="true" href="admin-client.html">Overview</a>
+          <a class="tab" role="tab" href="admin-client.html">People <span class="count">4</span></a>
+          <a class="tab" role="tab" href="admin-client.html">Projects <span class="count">2</span></a>
+          <a class="tab" role="tab" href="admin-audit.html">Activity</a>
+        </div>
+
+        <div class="stack">
+            <section class="panel" aria-label="Client master">
+              <div class="panel__head"><h2>Client master</h2><button class="btn btn--sm">Replace master</button></div>
+              <div class="panel__body">
+                <div class="master"><span class="avatar avatar--lg" aria-hidden="true">DW</span><div class="person__text"><span class="person__name">Dana Whitfield</span><span class="person__sub">dana.whitfield@harborhealth.example · last active today, 9:14 AM</span></div></div>
+                <p class="help master__note">The client master invites and suspends this client's team members and chooses which of the client's projects each member can use. You decide which projects the client has.</p>
+              </div>
+            </section>
+            <section class="panel" aria-label="People">
+              <div class="panel__head"><h2>People</h2><span class="meta">4 people</span></div>
+              <div class="panel__body panel__body--flush" style="overflow:auto"><table class="table table--tight">
+                <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Project access</th><th scope="col">Last active</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody><tr><td><div class="person"><span class="avatar" aria-hidden="true">DW</span><div class="person__text"><span class="person__name">Dana Whitfield</span><span class="person__sub">dana.whitfield@harborhealth.example</span></div></div></td><td>Client master</td><td>Both projects</td><td>Today, 9:14 AM</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Dana Whitfield" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">OH</span><div class="person__text"><span class="person__name">Omar Haddad</span><span class="person__sub">omar.haddad@harborhealth.example</span></div></div></td><td>Member</td><td>Both projects</td><td>Today, 9:30 AM</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Omar Haddad" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">GK</span><div class="person__text"><span class="person__name">Grace Kim</span><span class="person__sub">grace.kim@harborhealth.example</span></div></div></td><td>Member</td><td>Riverside Clinic Expansion</td><td>Dec 2, 2026</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Grace Kim" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">TR</span><div class="person__text"><span class="person__name">Tom Reyes</span><span class="person__sub">tom.reyes@harborhealth.example</span></div></div></td><td>Member</td><td class="muted">None while suspended</td><td>Nov 18, 2026</td><td><span class="badge badge--danger"><svg class="icon"><use href="assets/icons.svg#ban"/></svg>Suspended</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Tom Reyes" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr></tbody></table></div>
+            </section>
+            <section class="panel" aria-label="Projects granted">
+              <div class="panel__head"><h2>Projects granted</h2><button class="btn btn--sm"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Grant project</button></div>
+              <div class="panel__body panel__body--flush" style="overflow:auto"><table class="table table--tight">
+                <thead><tr><th scope="col">Project</th><th scope="col">Access profile</th><th scope="col">Granted by</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                <tr><td><span class="person__name">Riverside Clinic Expansion</span></td><td><span class="badge badge--accent">Full access</span></td><td>Jordan Price · Oct 12, 2026</td><td class="col-actions"><button class="btn btn--sm btn--ghost">Change</button><button class="btn btn--sm btn--ghost btn--danger-quiet">Revoke</button></td></tr>
+                <tr><td><span class="person__name">Harbor Annex Fit-Out</span></td><td><span class="badge badge--accent">Full access</span></td><td>Jordan Price · Nov 3, 2026</td><td class="col-actions"><button class="btn btn--sm btn--ghost">Change</button><button class="btn btn--sm btn--ghost btn--danger-quiet">Revoke</button></td></tr>
+                </tbody></table></div>
+              <p class="panel__intro" style="padding-bottom:var(--space-3)">A grant is the most any person at this client can have in the project. Dana can narrow it for each team member.</p>
+            </section>
+        </div>
+        <div class="split split--even" style="margin-top:var(--space-5)">
+            <section class="panel" aria-label="Protocols allowed">
+              <div class="panel__head"><h2>Protocols allowed</h2></div>
+              <div class="panel__body panel__body--flush"><div class="setting"><div class="setting__text"><label class="label" for="pr0">Web</label><span class="help">Always on. Every user can sign in with a browser.</span></div><span class="setting__state">On</span><input id="pr0" type="checkbox" class="switch" role="switch" checked disabled></div><div class="setting"><div class="setting__text"><label class="label" for="pr1">SFTP</label><span class="help">For WinSCP, FileZilla and Cyberduck.</span></div><span class="setting__state">On</span><input id="pr1" type="checkbox" class="switch" role="switch" checked></div><div class="setting"><div class="setting__text"><label class="label" for="pr2">FTPS</label><span class="help">FTP over TLS. Turn on only if the client needs it.</span></div><span class="setting__state">Off</span><input id="pr2" type="checkbox" class="switch" role="switch"></div><div class="setting"><div class="setting__text"><label class="label" for="pr3">WebDAV</label><span class="help">Map a project as a network drive.</span></div><span class="setting__state">On</span><input id="pr3" type="checkbox" class="switch" role="switch" checked></div></div>
+            </section>
+            <section class="panel" aria-label="Sharing">
+              <div class="panel__head"><h2>Sharing</h2></div>
+              <div class="panel__body panel__body--flush">
+                <div class="setting"><div class="setting__text"><label class="label" for="sh1">Share links</label><span class="help">People here can send links to files and folders they can download.</span></div><span class="setting__state">On</span><input id="sh1" type="checkbox" class="switch" role="switch" checked></div>
+                <div class="setting"><div class="setting__text"><label class="label" for="sh2">Upload requests</label><span class="help">Let people collect files from outsiders without a sign-in.</span></div><span class="setting__state">Off</span><input id="sh2" type="checkbox" class="switch" role="switch"></div>
+              </div>
+            </section>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+</body>
+</html>

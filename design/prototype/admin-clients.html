@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clients · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-admin1.css">
+</head>
+<body>
+<!-- Screen: A2 Clients list. Demo data is fictional. -->
+<div class="app">
+<aside class="sidebar" aria-label="Main">
+  <div class="sidebar__brand">
+    <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+  </div>
+  <div class="sidebar__actions">
+    <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+  </div>
+  <nav class="sidebar__nav">
+    <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+    <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+    <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+    <div class="nav-label">Pinned projects</div>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Ridgeway Gymnasium</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Westgate Distribution Center Phase 2</span></a>
+    <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#layers"/></svg><span class="label">Browse all projects</span></a>
+    <div class="nav-label">Administration</div>
+    <a class="nav-item" href="admin-dashboard.html"><svg class="icon"><use href="assets/icons.svg#activity"/></svg><span class="label">Dashboard</span></a>
+    <a class="nav-item is-active" aria-current="page" href="admin-clients.html"><svg class="icon"><use href="assets/icons.svg#briefcase"/></svg><span class="label">Clients</span></a>
+    <a class="nav-item" href="admin-projects.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Projects</span></a>
+    <a class="nav-item" href="admin-people.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">People</span></a>
+    <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+    <a class="nav-item" href="admin-audit.html"><svg class="icon"><use href="assets/icons.svg#scroll-text"/></svg><span class="label">Audit log</span></a>
+    <a class="nav-item" href="admin-settings.html"><svg class="icon"><use href="assets/icons.svg#settings"/></svg><span class="label">Settings</span></a>
+    <a class="nav-item" href="admin-branding.html"><svg class="icon"><use href="assets/icons.svg#palette"/></svg><span class="label">Branding</span></a>
+  </nav>
+</aside>
+  <div class="main">
+<header class="topbar">
+  <label class="search">
+    <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+    <input type="search" placeholder="Search files, clients and people" aria-label="Search">
+  </label>
+  <div class="topbar__spacer"></div>
+  <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+  <button class="icon-btn" aria-label="Notifications"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg></button>
+  <button class="icon-btn" aria-label="Account: Jordan Price" style="width:auto;padding:0 4px"><span class="avatar">JP</span></button>
+</header>
+    <div class="scroll">
+      <main class="page" aria-label="Clients">
+        <div class="page-title">
+          <div><h1>Clients</h1><p>Organisations you share projects with. Each has one client master who manages its team.</p></div>
+          <div class="page-title__actions"><button class="btn btn--primary"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>New client</button></div>
+        </div>
+        <div class="banner banner--warning" style="margin-bottom:var(--space-4)"><svg class="icon"><use href="assets/icons.svg#mail"/></svg><div><b>Westgate Logistics has not accepted its invitation.</b> Kevin O'Brien was invited Nov 30, 2026. Resend the email, or replace the client master if the address is wrong.</div><div class="banner__actions"><button class="btn btn--sm">Resend invitation</button></div></div>
+        <section class="panel" aria-label="Clients">
+          <div class="panel-filters">
+            <div class="search-inline"><svg class="icon"><use href="assets/icons.svg#search"/></svg><label class="visually-hidden" for="cs">Search clients</label><input id="cs" class="input input--sm" type="search" placeholder="Search clients or people"></div>
+            <label class="visually-hidden" for="cf">Status</label>
+            <select id="cf" class="select select--sm"><option>All statuses</option><option>Active</option><option>Invitation pending</option><option>Suspended</option></select>
+            <span class="meta" style="margin-left:auto">4 clients</span>
+          </div>
+          <div class="panel__body panel__body--flush" style="overflow:auto">
+            <table class="table table--tight">
+              <thead><tr><th scope="col">Client</th><th scope="col">Client master</th><th scope="col">People</th><th scope="col">Projects</th><th scope="col">Storage</th><th scope="col">Last activity</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+              <tbody><tr><td><a class="person" href="admin-client.html" style="color:inherit"><span class="avatar avatar--neutral" aria-hidden="true">HH</span><span class="person__name">Harbor Health Group</span></a></td><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">DW</span><div class="person__text"><span class="person__name">Dana Whitfield</span><span class="person__sub">dana.whitfield@harborhealth.example</span></div></div></td><td class="num">4</td><td class="num">2</td><td class="num">415 GB</td><td>Today, 9:14 AM</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Harbor Health Group" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><a class="person" href="admin-client.html" style="color:inherit"><span class="avatar avatar--neutral" aria-hidden="true">RS</span><span class="person__name">Ridgeway School District</span></a></td><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">PN</span><div class="person__text"><span class="person__name">Priya Natarajan</span><span class="person__sub">priya.natarajan@ridgewayschools.example</span></div></div></td><td class="num">2</td><td class="num">2</td><td class="num">676 GB</td><td>Today, 9:48 AM</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Ridgeway School District" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><a class="person" href="admin-client.html" style="color:inherit"><span class="avatar avatar--neutral" aria-hidden="true">WL</span><span class="person__name">Westgate Logistics</span></a></td><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">KO</span><div class="person__text"><span class="person__name">Kevin O'Brien</span><span class="person__sub">kevin.obrien@westgate.example</span></div></div></td><td class="num">1</td><td class="num">1</td><td class="num">702 GB</td><td>Today, 8:36 AM</td><td><span class="badge badge--warning"><svg class="icon"><use href="assets/icons.svg#clock"/></svg>Invitation pending</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Westgate Logistics" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr><tr><td><a class="person" href="admin-client.html" style="color:inherit"><span class="avatar avatar--neutral" aria-hidden="true">MS</span><span class="person__name">Martin and Ellen Shaw</span></a></td><td><div class="person"><span class="avatar avatar--neutral" aria-hidden="true">ES</span><div class="person__text"><span class="person__name">Ellen Shaw</span><span class="person__sub">ellen.shaw@shawfamily.example</span></div></div></td><td class="num">1</td><td class="num">1</td><td class="num">72 GB</td><td>Today, 10:11 AM</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>Active</span></td><td class="col-actions"><button class="icon-btn icon-btn--sm" aria-label="More actions for Martin and Ellen Shaw" aria-haspopup="menu"><svg class="icon"><use href="assets/icons.svg#ellipsis"/></svg></button></td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+</div>
+</body>
+</html>

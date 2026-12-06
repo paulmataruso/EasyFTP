@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State sheet · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-browse.css">
+</head>
+<body>
+<!-- Screen: C14 State sheet (client shell, review sheet). Demo data is fictional. -->
+<div class="app">
+  <aside class="sidebar" aria-label="Main">
+    <div class="sidebar__brand">
+      <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+    </div>
+    <div class="sidebar__actions">
+      <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+    </div>
+    <nav class="sidebar__nav" aria-label="Workspace">
+      <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+      <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+      <a class="nav-item" href="starred.html"><svg class="icon"><use href="assets/icons.svg#star"/></svg><span class="label">Starred</span></a>
+      <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+      <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+      <div class="nav-label">Projects</div>
+      <a class="nav-item is-active" aria-current="page" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+      <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Harbor Annex Fit-Out</span></a>
+      <div class="nav-label">Harbor Health Group</div>
+      <a class="nav-item" href="team.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">Team</span><span class="count">4</span></a>
+      <a class="nav-item" href="activity.html"><svg class="icon"><use href="assets/icons.svg#history"/></svg><span class="label">Activity</span></a>
+    </nav>
+    <div class="sidebar__foot">
+      <a class="nav-item" href="account-connect.html" style="margin: 0 calc(-1 * var(--space-2))"><svg class="icon"><use href="assets/icons.svg#hard-drive"/></svg><span class="label">Connect a drive or FTP app</span></a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar" aria-label="Top bar">
+      <label class="search">
+        <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+        <input type="search" placeholder="Search all my projects" aria-label="Search files">
+        <span class="scope"><svg class="icon icon--sm"><use href="assets/icons.svg#globe"/></svg>All projects<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></span>
+      </label>
+      <div class="topbar__spacer"></div>
+      <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+      <button class="icon-btn" aria-label="Notifications, 2 unread"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg><span class="pip"></span></button>
+      <button class="icon-btn" aria-label="Account: Dana Whitfield" style="width:auto;padding:0 4px"><span class="avatar">DW</span></button>
+    </header>
+
+    <div class="scroll">
+      <div class="page page--wide">
+        <div class="page-title"><div><h1>State sheet</h1><p>Empty, error, offline, blocked and loading states used across the file manager.</p></div></div>
+        <div class="state-stack">
+        <section class="panel" aria-labelledby="s-empty">
+          <div class="panel__head"><h2 id="s-empty">Empty folder</h2></div>
+          <div class="panel__body">
+            <div class="empty empty--tight"><svg class="icon"><use href="assets/icons.svg#folder-open"/></svg><h2>This folder is empty</h2><p>Drag files here or use Upload.</p>
+              <div class="empty__actions"><button class="btn btn--primary"><svg class="icon"><use href="assets/icons.svg#upload"/></svg>Upload files</button><button class="btn"><svg class="icon"><use href="assets/icons.svg#folder-plus"/></svg>New folder</button></div></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="s-nores">
+          <div class="panel__head"><h2 id="s-nores">No search results</h2></div>
+          <div class="panel__body">
+            <div class="empty empty--tight"><svg class="icon"><use href="assets/icons.svg#search"/></svg><h2>No results for “A-999”</h2><p>Check the spelling, try fewer words, or search all your projects instead of just this one.</p>
+              <div class="empty__actions"><button class="btn">Search all projects</button><button class="btn btn--ghost">Clear search</button></div></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="s-na">
+          <div class="panel__head"><h2 id="s-na">Folder not available</h2></div>
+          <div class="panel__body">
+            <div class="empty empty--tight"><svg class="icon"><use href="assets/icons.svg#folder-lock"/></svg><h2>This folder isn't available</h2><p>This folder isn't available. It may have been moved or deleted, or you may not have access.</p>
+              <div class="empty__actions"><a class="btn" href="files.html">Go to Riverside Clinic Expansion</a></div></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="s-ro">
+          <div class="panel__head"><h2 id="s-ro">Read-only folder</h2></div>
+          <div class="panel__body">
+            <div class="state-pad" style="width:100%"><div class="banner" role="note" style="width:100%"><svg class="icon"><use href="assets/icons.svg#eye"/></svg><div>You can view and download files here. Uploading is turned off for this folder.</div></div></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="s-off">
+          <div class="panel__head"><h2 id="s-off">Offline</h2></div>
+          <div class="panel__body">
+            <div class="banner banner--bar banner--warning" role="status" style="padding-left:var(--space-4)"><svg class="icon"><use href="assets/icons.svg#triangle-alert"/></svg><div><b>You're offline.</b> Changes can't be saved until the connection returns. Uploads will resume on their own.</div><div class="banner__actions"><button class="btn btn--sm">Try again</button></div></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="s-q">
+          <div class="panel__head"><h2 id="s-q">Quarantined file</h2></div>
+          <div class="panel__body">
+            <table class="table table--plain" aria-label="Quarantined file">
+              <tbody><tr><td><div class="cell-name"><svg class="icon ft-cad"><use href="assets/icons.svg#file-x"/></svg><span class="name">Curtain Wall Shop Drawings - Rev B.zip</span><span class="badge badge--danger"><svg class="icon"><use href="assets/icons.svg#shield-alert"/></svg>Quarantined</span></div></td><td>Today, 8:15 AM</td><td>Omar Haddad</td><td class="num" style="text-align:right">212 MB</td></tr></tbody>
+            </table>
+            <div class="state-pad" style="padding-top:0"><div class="banner banner--danger" role="alert" style="width:100%"><svg class="icon"><use href="assets/icons.svg#shield-alert"/></svg><div><b>This file can't be downloaded.</b> The virus scan found a threat and the file is held in quarantine. Ask the sender to upload a clean copy, or contact Northgate Construction.</div></div></div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="s-fail">
+          <div class="panel__head"><h2 id="s-fail">Failed upload</h2></div>
+          <div class="panel__body">
+            <ul class="upload-panel__list" style="padding:0;margin:0;list-style:none">
+              <li class="upload-item" style="padding-left:var(--space-2)"><svg class="icon ft-pdf"><use href="assets/icons.svg#circle-alert"/></svg><div class="name">Submittal 08 - Roofing.pdf </div>
+                <div class="line"><span class="state-bad">Name not allowed</span><span>Names can't end with a dot or space. Rename the file and add it again.</span></div>
+                <div class="acts"><button class="btn btn--sm">Rename and retry</button><button class="icon-btn icon-btn--sm" aria-label="Remove from list"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div></li>
+            </ul>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="s-toast">
+          <div class="panel__head"><h2 id="s-toast">Toasts</h2></div>
+          <div class="panel__body">
+            <div class="state-well">
+              <div class="toast" role="status"><svg class="icon"><use href="assets/icons.svg#folder-input"/></svg><span>Moved 3 items to Superseded</span><button class="link">Undo</button></div>
+              <div class="toast" role="status"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg><span>Link copied</span></div>
+            </div>
+          </div>
+        </section>
+        <section class="panel" aria-labelledby="s-load">
+          <div class="panel__head"><h2 id="s-load">Loading</h2></div>
+          <div class="panel__body">
+            <table class="table table--plain" aria-label="Loading files" aria-busy="true">
+              <thead><tr><th>Name</th><th style="width:160px">Modified</th><th style="width:160px">Modified by</th><th class="num" style="width:100px;text-align:right">Size</th></tr></thead>
+              <tbody><tr aria-hidden="true"><td><div class="cell-name"><span class="skeleton" style="width:20px;height:20px"></span><span class="skeleton" style="width:260px"></span></div></td><td><span class="skeleton" style="width:90px"></span></td><td><span class="skeleton" style="width:100px"></span></td><td class="num" style="text-align:right"><span class="skeleton" style="width:48px"></span></td></tr><tr aria-hidden="true"><td><div class="cell-name"><span class="skeleton" style="width:20px;height:20px"></span><span class="skeleton" style="width:200px"></span></div></td><td><span class="skeleton" style="width:90px"></span></td><td><span class="skeleton" style="width:100px"></span></td><td class="num" style="text-align:right"><span class="skeleton" style="width:48px"></span></td></tr><tr aria-hidden="true"><td><div class="cell-name"><span class="skeleton" style="width:20px;height:20px"></span><span class="skeleton" style="width:310px"></span></div></td><td><span class="skeleton" style="width:90px"></span></td><td><span class="skeleton" style="width:100px"></span></td><td class="num" style="text-align:right"><span class="skeleton" style="width:48px"></span></td></tr><tr aria-hidden="true"><td><div class="cell-name"><span class="skeleton" style="width:20px;height:20px"></span><span class="skeleton" style="width:170px"></span></div></td><td><span class="skeleton" style="width:90px"></span></td><td><span class="skeleton" style="width:100px"></span></td><td class="num" style="text-align:right"><span class="skeleton" style="width:48px"></span></td></tr><tr aria-hidden="true"><td><div class="cell-name"><span class="skeleton" style="width:20px;height:20px"></span><span class="skeleton" style="width:240px"></span></div></td><td><span class="skeleton" style="width:90px"></span></td><td><span class="skeleton" style="width:100px"></span></td><td class="num" style="text-align:right"><span class="skeleton" style="width:48px"></span></td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

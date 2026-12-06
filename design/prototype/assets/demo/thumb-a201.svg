@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Preview of A-201 Building Elevations (synthetic demo drawing)">
+  <rect width="400" height="300" fill="#ffffff"/>
+  <rect x="10" y="10" width="380" height="280" fill="none" stroke="#2b2f36" stroke-width="1.2"/>
+  <rect x="318" y="10" width="72" height="280" fill="none" stroke="#2b2f36" stroke-width="0.8"/>
+  <g stroke="#9aa3ad" stroke-width="0.5"><line x1="318" y1="200" x2="390" y2="200"/><line x1="318" y1="230" x2="390" y2="230"/><line x1="318" y1="255" x2="390" y2="255"/></g>
+  <g fill="#2b2f36" font-family="Inter, sans-serif"><text x="324" y="214" font-size="6">RIVERSIDE CLINIC</text><text x="324" y="244" font-size="6">BUILDING ELEVATIONS</text><text x="324" y="276" font-size="13" font-weight="700">A-201</text></g>
+  <g fill="none" stroke="#2b2f36" stroke-width="1.8"><path d="M30 120h260v30H30z M30 60h260v60H30z"/><path d="M20 150h280"/></g>
+  <g fill="none" stroke="#2b2f36" stroke-width="0.8"><path d="M50 72h30v36H50zM100 72h30v36h-30zM150 72h30v36h-30zM200 72h30v36h-30zM250 72h28v36h-28z"/><path d="M120 120h50v30h-50z"/></g>
+  <g fill="none" stroke="#2b2f36" stroke-width="1.8"><path d="M30 200h260v30H30zM30 175h260v25H30z"/></g>
+  <g fill="none" stroke="#2b2f36" stroke-width="0.8"><path d="M60 182h24v12H60zM110 182h24v12h-24zM160 182h24v12h-24zM210 182h24v12h-24z"/></g>
+  <g font-family="Inter, sans-serif" font-size="6" fill="#2b2f36"><text x="30" y="52">SOUTH ELEVATION</text><text x="30" y="168">EAST ELEVATION</text></g>
+</svg>

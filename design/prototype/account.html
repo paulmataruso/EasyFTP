@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile and settings · Northgate Construction</title>
+<link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
+<script src="assets/proto.js"></script>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/ext-account.css">
+</head>
+<body>
+<!-- Screen: C12 Profile and settings. Demo data is fictional. -->
+<div class="app">
+<aside class="sidebar" aria-label="Main">
+  <div class="sidebar__brand">
+    <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
+  </div>
+  <div class="sidebar__actions">
+    <button class="btn btn--new btn--primary" aria-haspopup="menu"><svg class="icon icon--lg"><use href="assets/icons.svg#plus"/></svg>New</button>
+  </div>
+  <nav class="sidebar__nav">
+    <a class="nav-item" href="home.html"><svg class="icon"><use href="assets/icons.svg#house"/></svg><span class="label">Home</span></a>
+    <a class="nav-item" href="recent.html"><svg class="icon"><use href="assets/icons.svg#clock"/></svg><span class="label">Recent</span></a>
+    <a class="nav-item" href="starred.html"><svg class="icon"><use href="assets/icons.svg#star"/></svg><span class="label">Starred</span></a>
+    <a class="nav-item" href="shares.html"><svg class="icon"><use href="assets/icons.svg#link"/></svg><span class="label">Shared links</span></a>
+    <a class="nav-item" href="trash.html"><svg class="icon"><use href="assets/icons.svg#trash-2"/></svg><span class="label">Trash</span></a>
+    <div class="nav-label">Projects</div>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Riverside Clinic Expansion</span></a>
+    <a class="nav-item" href="files.html"><svg class="icon"><use href="assets/icons.svg#building-2"/></svg><span class="label">Harbor Annex Fit-Out</span></a>
+    <div class="nav-label">Harbor Health Group</div>
+    <a class="nav-item" href="team.html"><svg class="icon"><use href="assets/icons.svg#users"/></svg><span class="label">Team</span><span class="count">4</span></a>
+    <a class="nav-item" href="activity.html"><svg class="icon"><use href="assets/icons.svg#history"/></svg><span class="label">Activity</span></a>
+  </nav>
+  <div class="sidebar__foot">
+    <a class="nav-item" href="account-connect.html" style="margin: 0 calc(-1 * var(--space-2))"><svg class="icon"><use href="assets/icons.svg#hard-drive"/></svg><span class="label">Connect a drive or FTP app</span></a>
+  </div>
+</aside>
+<div class="main">
+<header class="topbar">
+  <label class="search">
+    <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
+    <input type="search" placeholder="Search in all your projects" aria-label="Search files">
+  </label>
+  <div class="topbar__spacer"></div>
+  <button class="icon-btn" aria-label="Help"><svg class="icon icon--lg"><use href="assets/icons.svg#circle-help"/></svg></button>
+  <button class="icon-btn" aria-label="Notifications, 2 unread"><svg class="icon icon--lg"><use href="assets/icons.svg#bell"/></svg><span class="pip"></span></button>
+  <button class="icon-btn" aria-label="Account: Dana Whitfield" style="width:auto;padding:0 4px"><span class="avatar">DW</span></button>
+</header>
+<div class="scroll">
+<main class="page">
+
+<div class="page-title"><div><h1>Profile and settings</h1><p>Your account at Northgate Construction's file portal</p></div></div>
+<div class="stack">
+<section class="panel" aria-labelledby="a1"><div class="panel__head"><h2 id="a1">Profile</h2></div><div class="panel__body"><div class="form-stack">
+ <div class="field"><label for="n">Full name</label><input class="input" id="n" value="Dana Whitfield"></div>
+ <div class="field"><label for="e">Email</label><input class="input" id="e" value="dana.whitfield@harborhealth.example" readonly><p class="help">Ask Northgate Construction to change your email.</p></div>
+ <div class="field"><label for="o">Organisation</label><input class="input" id="o" value="Harbor Health Group" readonly></div>
+ <div><button class="btn btn--primary" type="button">Save changes</button></div></div></div></section>
+
+<section class="panel" aria-labelledby="a2"><div class="panel__head"><h2 id="a2">Password</h2></div><div class="panel__body"><div class="form-stack">
+ <div class="field"><label for="cp">Current password</label><div class="input-wrap"><input class="input" id="cp" type="password" autocomplete="current-password"><button class="icon-btn icon-btn--sm input-wrap__btn" type="button" aria-label="Show current password"><svg class="icon"><use href="assets/icons.svg#eye"/></svg></button></div></div><div class="field"><label for="np">New password</label><div class="input-wrap"><input class="input" id="np" type="password" autocomplete="new-password"><button class="icon-btn icon-btn--sm input-wrap__btn" type="button" aria-label="Show new password"><svg class="icon"><use href="assets/icons.svg#eye"/></svg></button></div></div><div class="field"><label for="np2">Confirm new password</label><div class="input-wrap"><input class="input" id="np2" type="password" autocomplete="new-password"><button class="icon-btn icon-btn--sm input-wrap__btn" type="button" aria-label="Show confirm new password"><svg class="icon"><use href="assets/icons.svg#eye"/></svg></button></div></div>
+ <div class="banner banner--warning" role="note"><svg class="icon"><use href="assets/icons.svg#triangle-alert"/></svg><div>This password is also used for SFTP, FTPS and WebDAV. Changing it signs you out everywhere else, including connected apps.</div></div>
+ <div><button class="btn btn--primary" type="button">Change password</button></div></div></div></section>
+
+<section class="panel" aria-labelledby="a3"><div class="panel__head"><h2 id="a3">Appearance</h2></div><div class="panel__body"><fieldset class="fieldset" style="border:0;padding:0;margin:0"><legend class="visually-hidden">Theme</legend><div class="theme-grid">
+ <label class="radio-card theme-card"><input class="radio" type="radio" name="theme" id="t1"><span class="theme-card__body"><span class="theme-card__label"><svg class="icon"><use href="assets/icons.svg#sun"/></svg>Light</span><span class="theme-pv theme-pv--light" aria-hidden="true"><i></i><b></b><b></b></span></span></label><label class="radio-card theme-card"><input class="radio" type="radio" name="theme" id="t2"><span class="theme-card__body"><span class="theme-card__label"><svg class="icon"><use href="assets/icons.svg#moon"/></svg>Dark</span><span class="theme-pv theme-pv--dark" aria-hidden="true"><i></i><b></b><b></b></span></span></label><label class="radio-card theme-card is-on"><input class="radio" type="radio" name="theme" id="t3" checked><span class="theme-card__body"><span class="theme-card__label"><svg class="icon"><use href="assets/icons.svg#monitor"/></svg>Match my system</span><span class="theme-pv theme-pv--split" aria-hidden="true"><span class="theme-pv theme-pv--light"><i></i><b></b></span><span class="theme-pv theme-pv--dark"><i></i><b></b></span></span></span></label>
+</div></fieldset></div></section>
+
+<section class="panel" aria-labelledby="a4"><div class="panel__head"><h2 id="a4">Signed-in sessions</h2><button class="btn btn--sm" type="button">Sign out other sessions</button></div>
+<div class="panel__body--flush"><table class="table table--plain" aria-label="Signed-in sessions"><thead><tr><th>Session</th><th>Details</th><th style="width:150px"><span class="visually-hidden">Status</span></th></tr></thead><tbody>
+<tr><td><span class="cell-name"><svg class="icon"><use href="assets/icons.svg#laptop"/></svg><span class="name">Chrome on Windows</span></span></td><td>Portland, OR · active now</td><td><span class="badge badge--success"><svg class="icon"><use href="assets/icons.svg#circle-check"/></svg>This browser</span></td></tr>
+<tr><td><span class="cell-name"><svg class="icon"><use href="assets/icons.svg#terminal"/></svg><span class="name">WinSCP over SFTP</span></span></td><td>Active 12 min ago</td><td></td></tr>
+<tr><td><span class="cell-name"><svg class="icon"><use href="assets/icons.svg#hard-drive"/></svg><span class="name">Windows File Explorer over WebDAV</span></span></td><td>Active 2 hours ago</td><td></td></tr>
+</tbody></table></div></section>
+</div>
+</main>
+</div>
+</div>
+</div>
+</body>
+</html>

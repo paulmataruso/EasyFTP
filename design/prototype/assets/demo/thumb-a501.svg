@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Preview of A-501 Wall Types and Details (synthetic demo drawing)">
+  <rect width="400" height="300" fill="#ffffff"/>
+  <rect x="10" y="10" width="380" height="280" fill="none" stroke="#2b2f36" stroke-width="1.2"/>
+  <rect x="318" y="10" width="72" height="280" fill="none" stroke="#2b2f36" stroke-width="0.8"/>
+  <g stroke="#9aa3ad" stroke-width="0.5"><line x1="318" y1="200" x2="390" y2="200"/><line x1="318" y1="230" x2="390" y2="230"/><line x1="318" y1="255" x2="390" y2="255"/></g>
+  <g fill="#2b2f36" font-family="Inter, sans-serif"><text x="324" y="214" font-size="6">RIVERSIDE CLINIC</text><text x="324" y="244" font-size="6">WALL TYPES AND DETAILS</text><text x="324" y="276" font-size="13" font-weight="700">A-501</text></g>
+  <g fill="none" stroke="#2b2f36" stroke-width="1"><rect x="30" y="40" width="130" height="100"/><rect x="170" y="40" width="130" height="100"/><rect x="30" y="150" width="130" height="100"/><rect x="170" y="150" width="130" height="100"/></g>
+  <g fill="none" stroke="#2b2f36" stroke-width="1.6"><path d="M70 60v60M100 60v60M130 60v60M210 60v60M250 60v60M70 170v60M90 170v60M110 170v60M130 170v60M210 170v60M270 170v60"/></g>
+  <g stroke="#9aa3ad" stroke-width="0.6"><path d="M72 70l26 20M72 90l26 20M212 70l36 20M212 90l36 20M212 110l36 20"/></g>
+  <g font-family="Inter, sans-serif" font-size="6" fill="#2b2f36"><text x="34" y="50">W1 - STUD PARTITION</text><text x="174" y="50">W2 - EXTERIOR WALL</text><text x="34" y="160">W3 - SHAFT WALL</text><text x="174" y="160">W4 - FIRE RATED</text></g>
+</svg>

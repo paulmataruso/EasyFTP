@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Preview of A-102 Level 2 Floor Plan (synthetic demo drawing)">
+  <rect width="400" height="300" fill="#ffffff"/>
+  <rect x="10" y="10" width="380" height="280" fill="none" stroke="#2b2f36" stroke-width="1.2"/>
+  <rect x="318" y="10" width="72" height="280" fill="none" stroke="#2b2f36" stroke-width="0.8"/>
+  <g stroke="#9aa3ad" stroke-width="0.5"><line x1="318" y1="200" x2="390" y2="200"/><line x1="318" y1="230" x2="390" y2="230"/><line x1="318" y1="255" x2="390" y2="255"/></g>
+  <g fill="#2b2f36" font-family="Inter, sans-serif"><text x="324" y="214" font-size="6">RIVERSIDE CLINIC</text><text x="324" y="244" font-size="6">LEVEL 2 FLOOR PLAN</text><text x="324" y="276" font-size="13" font-weight="700">A-102</text></g>
+  <g fill="none" stroke="#2b2f36" stroke-width="2.2"><path d="M40 50h250v190H40z"/><path d="M40 110h90M130 50v60M130 110v60M130 170h160M200 50v120M40 170h60M100 170v70M240 170v70"/></g>
+  <g fill="none" stroke="#2b2f36" stroke-width="0.7"><path d="M130 96a14 14 0 0 1 14-14M200 150a14 14 0 0 0 14 14M100 200a14 14 0 0 1 14-14"/></g>
+  <g stroke="#c7ccd3" stroke-width="0.5" stroke-dasharray="3 3"><line x1="40" y1="30" x2="40" y2="262"/><line x1="130" y1="30" x2="130" y2="262"/><line x1="200" y1="30" x2="200" y2="262"/><line x1="290" y1="30" x2="290" y2="262"/></g>
+  <g font-family="Inter, sans-serif" font-size="6" fill="#2b2f36" text-anchor="middle"><text x="85" y="82">OFFICE</text><text x="165" y="82">EXAM 4</text><text x="245" y="82">EXAM 5</text><text x="85" y="145">LAB</text><text x="245" y="150">STAFF LOUNGE</text><text x="150" y="212">CORRIDOR</text></g>
+</svg>
