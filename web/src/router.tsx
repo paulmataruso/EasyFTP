@@ -1,40 +1,30 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
-import { Shell } from './components/Shell'
+import { createRoute, createRouter } from '@tanstack/react-router'
+import * as account from './features/account/routes'
+import * as admin from './features/admin/routes'
+import * as audit from './features/audit/routes'
+import * as auth from './features/auth/routes'
+import * as files from './features/files/routes'
+import * as sharing from './features/sharing/routes'
+import * as team from './features/team/routes'
 import { AboutPage } from './routes/About'
 import { HomePage } from './routes/Home'
 import { LoginPage } from './routes/Login'
-import { NotFoundPage } from './routes/NotFound'
-import { Placeholder } from './routes/Placeholder'
+import { rootRoute, shellRoute } from './routes/tree'
 
-const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage })
+// Each feature area owns its routes in src/features/<area>/routes.tsx; this file only assembles them.
+const areas = [auth, account, team, files, sharing, admin, audit]
 
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage })
-
-// Layout route for signed-in pages.
-// TODO(Phase 4): beforeLoad session check (GET /api/v1/auth/session); redirect to /login when signed out.
-const shellRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  id: 'shell',
-  component: Shell,
-  notFoundComponent: NotFoundPage,
-})
-const homeRoute = createRoute({ getParentRoute: () => shellRoute, path: '/', component: HomePage })
 const aboutRoute = createRoute({ getParentRoute: () => shellRoute, path: '/about', component: AboutPage })
+// The files area replaces this when it provides '/'.
+const hasHome = areas.some((a) => a.shellRoutes.some((r) => r.options && 'path' in r.options && r.options.path === '/'))
+const homeRoute = hasHome ? [] : [createRoute({ getParentRoute: () => shellRoute, path: '/', component: HomePage })]
 
-// Sidebar targets that later phases fill in.
-const placeholders = (
-  [
-    ['/recent', 'Recent'],
-    ['/starred', 'Starred'],
-    ['/shares', 'Shared links'],
-    ['/trash', 'Trash'],
-    ['/connect', 'Connect a drive or FTP app'],
-  ] as const
-).map(([path, title]) =>
-  createRoute({ getParentRoute: () => shellRoute, path, component: () => <Placeholder title={title} /> }),
-)
-
-const routeTree = rootRoute.addChildren([loginRoute, shellRoute.addChildren([homeRoute, aboutRoute, ...placeholders])])
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  ...areas.flatMap((a) => a.publicRoutes),
+  shellRoute.addChildren([...homeRoute, aboutRoute, ...areas.flatMap((a) => a.shellRoutes)]),
+])
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' })
 export { routeTree }

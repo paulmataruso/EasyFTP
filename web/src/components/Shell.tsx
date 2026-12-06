@@ -1,24 +1,30 @@
-import { Link, Outlet } from '@tanstack/react-router'
-import { useMeta } from '../api/endpoints'
+import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import type { ReactNode } from 'react'
+import { client, setCsrfToken } from '../api/client'
 import { useBranding } from '../branding'
+import { SidebarProjects } from '../features/files/SidebarProjects'
+import { NewMenu } from '../features/files/NewMenu'
+import { can, canTeam, isAdmin, isCompanySide, useSession, type Capability, type SessionInfo } from '../session'
+import { getThemePref, setThemePref, type ThemePref } from '../theme'
 import { Icon } from './Icon'
+import { Avatar, DropdownMenu, type MenuEntry } from './ui'
 
-const NAV = [
-  { to: '/', icon: 'house', label: 'Home' },
-  { to: '/recent', icon: 'clock', label: 'Recent' },
-  { to: '/starred', icon: 'star', label: 'Starred' },
-  { to: '/shares', icon: 'link', label: 'Shared links' },
-  { to: '/trash', icon: 'trash-2', label: 'Trash' },
-] as const
+interface NavDef {
+  to: string
+  icon: string
+  label: string
+  /** Match only the exact path (for "/" and section roots). */
+  exact?: boolean
+}
 
-function NavItem({ to, icon, label }: { to: string; icon: string; label: string }) {
+function NavItem({ to, icon, label, exact }: NavDef) {
   return (
-    // Targets other than "/" are placeholders until their phases.
     <Link
       to={to}
       className="nav-item"
       activeProps={{ className: 'nav-item is-active', 'aria-current': 'page' }}
-      activeOptions={{ exact: true }}
+      activeOptions={{ exact: exact ?? false }}
     >
       <Icon name={icon} />
       <span className="label">{label}</span>
@@ -26,23 +32,123 @@ function NavItem({ to, icon, label }: { to: string; icon: string; label: string 
   )
 }
 
+function NavGroup({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <div className="nav-label">{label}</div>
+      {children}
+    </>
+  )
+}
+
+/** Information architecture §2: the sidebar shows only what the signed-in user may use. */
+export function workspaceNav(s: SessionInfo): NavDef[] {
+  const items: NavDef[] = [
+    { to: '/', icon: 'house', label: 'Home', exact: true },
+    { to: '/recent', icon: 'clock', label: 'Recent' },
+    { to: '/starred', icon: 'star', label: 'Starred' },
+  ]
+  if (isCompanySide(s) || s.features.sharing_enabled) items.push({ to: '/shares', icon: 'link', label: 'Shared links' })
+  items.push({ to: '/trash', icon: 'trash-2', label: 'Trash' })
+  return items
+}
+
+export function clientNav(s: SessionInfo): NavDef[] {
+  if (s.user.kind !== 'client') return []
+  const items: NavDef[] = []
+  if (canTeam(s, 'team.manage') || canTeam(s, 'team.invite') || canTeam(s, 'team.access'))
+    items.push({ to: '/team', icon: 'users', label: 'Team' })
+  items.push({ to: '/activity', icon: 'activity', label: 'Activity' })
+  return items
+}
+
+const ADMIN_ITEMS: (NavDef & { need?: Capability[] })[] = [
+  { to: '/admin', icon: 'layout-dashboard', label: 'Dashboard', exact: true },
+  { to: '/admin/clients', icon: 'building-2', label: 'Clients', need: ['clients.view', 'clients.manage'] },
+  { to: '/admin/projects', icon: 'folder-kanban', label: 'Projects', need: ['projects.view_all', 'projects.manage'] },
+  { to: '/admin/people', icon: 'users', label: 'People', need: ['users.manage', 'staff.manage'] },
+  { to: '/admin/shares', icon: 'link', label: 'Shared links', need: ['shares.manage_all'] },
+  { to: '/admin/audit', icon: 'scroll-text', label: 'Audit log', need: ['audit.view'] },
+  { to: '/admin/settings', icon: 'settings', label: 'Settings', need: ['settings.manage', 'protocols.manage', 'security.manage'] },
+  { to: '/admin/branding', icon: 'palette', label: 'Branding', need: ['branding.manage'] },
+]
+
+export function adminNav(s: SessionInfo): NavDef[] {
+  if (!isCompanySide(s)) return []
+  const items = ADMIN_ITEMS.filter((i) => !i.need || i.need.some((c) => can(s, c)))
+  // The dashboard is useful only alongside at least one other admin page.
+  return items.length > 1 ? items : []
+}
+
 export function InsecureBanner() {
-  // TODO(Phase 4): show only to admins. For now, shown whenever the server reports insecure transport.
-  const { data } = useMeta()
-  if (!data?.insecure_transport) return null
+  const s = useSession()
+  // Only the portal admin can act on it; everyone else sees the login-page notice instead.
+  if (!s.features.insecure_transport || !isAdmin(s)) return null
   return (
     <div className="banner banner--bar banner--warning" role="note">
       <Icon name="triangle-alert" />
       <span>
-        <b>Encryption is off.</b> Passwords and files travel unencrypted on this network. Switch to HTTPS in Settings,
-        Protocols and transport.
+        <b>Encryption is off.</b> Passwords and files travel unencrypted on this network.{' '}
+        <Link to="/admin/settings">Switch to HTTPS in Settings, Protocols and transport.</Link>
       </span>
     </div>
   )
 }
 
+function AccountMenu({ s }: { s: SessionInfo }) {
+  const navigate = useNavigate()
+  const qc = useQueryClient()
+  const theme = getThemePref()
+  const themeItem = (pref: ThemePref, label: string): MenuEntry => ({
+    id: `theme-${pref}`,
+    label,
+    icon: theme === pref ? 'check' : undefined,
+    onSelect: () => setThemePref(pref),
+  })
+  const signOut = async () => {
+    try {
+      await client.POST('/auth/logout')
+    } finally {
+      setCsrfToken(null)
+      qc.clear()
+      await navigate({ to: '/login' })
+    }
+  }
+  const items: MenuEntry[] = [
+    { type: 'label', label: s.user.display_name },
+    { id: 'profile', label: 'Profile and password', icon: 'user', onSelect: () => void navigate({ to: '/account' }) },
+  ]
+  if (s.features.protocols_available.length > 0)
+    items.push({ id: 'connect', label: 'Connect a drive or FTP app', icon: 'hard-drive', onSelect: () => void navigate({ to: '/account/connect' }) })
+  items.push(
+    { type: 'separator' },
+    { type: 'label', label: 'Theme' },
+    themeItem('light', 'Light'),
+    themeItem('dark', 'Dark'),
+    themeItem('system', 'System'),
+    { type: 'separator' },
+    { id: 'about', label: 'About', icon: 'info', onSelect: () => void navigate({ to: '/about' }) },
+    { id: 'signout', label: 'Sign out', icon: 'log-out', onSelect: () => void signOut() },
+  )
+  return (
+    <DropdownMenu
+      label="Account"
+      align="end"
+      items={items}
+      trigger={(p) => (
+        <button {...p} className="icon-btn" type="button" aria-label="Account" style={{ width: 'auto', padding: '0 4px' }}>
+          <Avatar name={s.user.display_name} size="sm" />
+        </button>
+      )}
+    />
+  )
+}
+
 export function Shell() {
   const brand = useBranding()
+  const s = useSession()
+  const team = clientNav(s)
+  const admin = adminNav(s)
   return (
     <div className="app">
       <aside className="sidebar" aria-label="Main">
@@ -50,23 +156,36 @@ export function Shell() {
           <img className="logo" src={brand.logoUrl} alt={brand.companyName} />
         </div>
         <div className="sidebar__actions">
-          <button className="btn btn--new btn--primary" type="button" aria-haspopup="menu">
-            <Icon name="plus" size="lg" />
-            New
-          </button>
+          <NewMenu />
         </div>
         <nav className="sidebar__nav" aria-label="Workspace">
-          {NAV.map((n) => (
+          {workspaceNav(s).map((n) => (
             <NavItem key={n.to} {...n} />
           ))}
-          <div className="nav-label">Projects</div>
+          <SidebarProjects />
+          {team.length > 0 && (
+            <NavGroup label={s.user.client?.name ?? 'Your company'}>
+              {team.map((n) => (
+                <NavItem key={n.to} {...n} />
+              ))}
+            </NavGroup>
+          )}
+          {admin.length > 0 && (
+            <NavGroup label="Administration">
+              {admin.map((n) => (
+                <NavItem key={n.to} {...n} />
+              ))}
+            </NavGroup>
+          )}
         </nav>
-        <div className="sidebar__foot">
-          <Link to="/connect" className="nav-item" style={{ margin: '0 calc(-1 * var(--space-2))' }}>
-            <Icon name="hard-drive" />
-            <span className="label">Connect a drive or FTP app</span>
-          </Link>
-        </div>
+        {s.features.protocols_available.length > 0 && (
+          <div className="sidebar__foot">
+            <Link to="/account/connect" className="nav-item" style={{ margin: '0 calc(-1 * var(--space-2))' }}>
+              <Icon name="hard-drive" />
+              <span className="label">Connect a drive or FTP app</span>
+            </Link>
+          </div>
+        )}
       </aside>
       <div className="main">
         <InsecureBanner />
@@ -76,17 +195,10 @@ export function Shell() {
             <input type="search" placeholder="Search all my projects" aria-label="Search files" />
           </label>
           <div className="topbar__spacer" />
-          <button className="icon-btn" type="button" aria-label="Help">
+          <Link to="/about" className="icon-btn" aria-label="Help">
             <Icon name="circle-help" size="lg" />
-          </button>
-          <button className="icon-btn" type="button" aria-label="Notifications">
-            <Icon name="bell" size="lg" />
-          </button>
-          <button className="icon-btn" type="button" aria-label="Account" style={{ width: 'auto', padding: '0 4px' }}>
-            <span className="avatar avatar--neutral">
-              <Icon name="user" />
-            </span>
-          </button>
+          </Link>
+          <AccountMenu s={s} />
         </header>
         <div className="scroll">
           <Outlet />
