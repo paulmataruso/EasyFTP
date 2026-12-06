@@ -9,15 +9,15 @@ Sizes are rough relative effort (S < M < L < XL), not calendar estimates. Versio
 
 | Phase | Goal | Key deliverables | Depends on | Exit criteria (testable) | Size |
 |---|---|---|---|---|---|
-| 1 Architecture | Agree the design | Architecture docs, this plan, spike findings | none | Owner reviews docs; D1 and D2 answered or explicitly deferred | M |
+| 1 Architecture | Agree the design | Architecture docs, this plan, spike findings | none | Owner reviews docs; D1 to D3 resolved; remaining decisions answered or explicitly deferred | M |
 | 2 UX & visual design | Design before frontend code, using the Impeccable design skill workflow | Visual direction, information architecture, client portal, admin area, file manager, upload queue, audit viewer, branding UI, design tokens, component inventory | 1 | Every screen in the IA has a design; tokens exported as CSS variables; WCAG 2.2 AA contrast checked on tokens; owner signs off | M |
 | 3 Infrastructure | Runnable skeleton end to end | Compose stack, PostgreSQL 18, Go skeleton (`serve`, `worker`, `migrate`), SFTPGo integration skeleton (pinned image, hook listener), storage layout, config and secrets (`easyshare init`), health endpoints, migrations, CI pipeline | 1 (D1, D4, D6) | `docker compose up` on a clean host reaches `/readyz` green; migrations up/down clean; SFTPGo reaches the internal hook listener; CI gates (see Engineering workflow) pass; SFTPGo contract-test harness runs | L |
-| 4 Identity & permissions | Who can do what, enforced everywhere | Auth, sessions, TOTP MFA, roles, clients, projects, grants, `authz` package, SFTPGo external auth + user provisioning + propagation, protocol access policy | 3 (D2, D3) | Authz matrix tests green; suspension closes open sessions on all protocols within the configured bound; login over SFTP/FTPS/WebDAV works with the same credentials; no route lacks an authz check (route-enumeration test) | XL |
+| 4 Identity & permissions | Who can do what, enforced everywhere | Auth, sessions, company roles (single portal admin + company staff with capability roles), clients, client master + client team management, projects, grants, `authz` package, SFTPGo external auth + user provisioning + propagation, protocol access policy | 3 (D2, D3) | Authz matrix tests green; suspension closes open sessions on all protocols within the configured bound; login over SFTP/FTPS/WebDAV works with the same credentials; single-admin and one-master-per-client invariants hold (partial unique indexes); I8 isolation tests green; no route lacks an authz check (route-enumeration test) | XL |
 | 5 Audit foundation | Tamper-evident audit of every operation, **complete and tested before file management expands** | Writer, sealer, checkpoints, `audit verify` CLI, hook capture for SFTP/FTP/FTPS/WebDAV, log witness reconciler, transfer reconciler, kill switch, failure handling | 4 (D7) | Tamper tests fail verification at the exact seq; DB fault injection denies mutations and trips the kill switch; reconciler backfills a hook-less operation; all protocol capture tests green; "no new operation without an audit event type" test in CI | XL |
 | 6 File management | Core product value | File index + reconciler, browser API, tus uploads, downloads, previews, rename/move/copy/delete, trash, versions, ClamAV | 5 (D9, D10) | Multi-GB upload resumes after interruption; every file op emits audit events on web and protocols; index drift detected and repaired; isolation matrix green for all file operations | XL |
 | 7 Sharing & notifications | External sharing and email | Share links (hashed tokens, creator re-check), per-project enablement, email outbox, notification preferences | 6 (D8) | Revoked, expired, and out-of-scope links return 404 and an audit event; share access re-checks creator permissions; emails are sent via outbox with retry | M |
-| 8 Administration | Operate the system from the UI | Dashboard, client/project/user management UI, branding (logo pipeline), storage management, audit viewer, system config | 2, 6, 7 (D5) | Admin can onboard a client, project, and user end to end in the UI; audit viewer filters, verifies, and exports; logo pipeline rejects malicious SVG | L |
-| 9 Hardening & release | Prove it, document it, ship it | Security review, isolation tests, audit completeness suite, performance tests, backup/restore, deployment tests, docs review | 8 | ZAP baseline clean of high findings; k6 targets met (set in Phase 3); restore drill passes; all mandatory tests in [Testing strategy](#testing-strategy) green; release SBOM published | L |
+| 8 Administration | Operate the system from the UI | Dashboard, client/project/user management UI, branding (logo pipeline), staff and client-team management UI, About/legal page (AGPL notice, SFTPGo attribution, source links), storage management, audit viewer, system config | 2, 6, 7 (D5) | Admin can onboard a client, project, and user end to end in the UI; staff roles and client team members manageable in the UI; About page shows the AGPL and SFTPGo items (D1); audit viewer filters, verifies, and exports; logo pipeline rejects malicious SVG | L |
+| 9 Hardening & release | Prove it, document it, ship it | Security review, isolation tests, audit completeness suite, performance tests, backup/restore, deployment tests, docs review | 8 | ZAP baseline clean of high findings; k6 targets met (set in Phase 3); restore drill passes; license compliance items verified (LICENSE and SPDX headers, SFTPGo attribution, trademark line, source links, SBOM licences); all mandatory tests in [Testing strategy](#testing-strategy) green; release SBOM published | L |
 
 Phase 2 and Phase 3 run in parallel after Phase 1. Frontend implementation starts only after Phase 2 sign-off; backend work in Phases 3 to 5 needs no UI beyond a minimal login for testing.
 
@@ -45,24 +45,24 @@ Notes:
 
 ## Decisions needed from the owner
 
-| ID | Decision | Options | Recommendation | Blocks |
-|---|---|---|---|---|
-| D1 | Licensing path for SFTPGo (AGPL-3.0-only plus NOTICE terms), see [licensing](licensing.md) | A: license EasyShare under AGPL-3.0. B: stay proprietary and obtain written permission or a commercial licence from SFTPGo. C: build our own protocol gateway (pkg/sftp, ftpserverlib, x/net/webdav) | A if this is single-company self-use. B, then C as the fallback, if EasyShare becomes a commercial product | Phase 3 |
-| D2 | Client model | (a) A client is an organisation with one or more users (assumed throughout [permissions](permissions.md)). (b) Each client is a single user | (a). It also covers (b) as the one-user case | Phase 4 |
-| D3 | Protocol credentials when MFA is enabled | Same password everywhere (the stated requirement) vs app passwords required once MFA is on | Default to the same password; enforce app passwords for admins and staff | Phase 4 |
-| D4 | Plain (unencrypted) FTP | Disabled by default with an admin switch vs removed entirely | Keep disabled by default, admin may enable with a warning | Phase 3 |
-| D5 | Client activity visibility default | Off / own activity only / whole project | Own activity only | Phase 8 |
-| D6 | Deployment network | Public DNS with 80/443 for ACME vs provided certificates vs behind an existing reverse proxy. SFTP on host port 2222 vs 22 | Decide per site; default compose assumes ACME and 2222. Note a proxy in front changes client-IP handling (see uncertainties) | Phase 3 |
-| D7 | Audit retention and anchoring | Default 7 years retention with a 24-month online window. External anchoring sink: SIEM, email, S3 Object Lock, or RFC 3161 TSA | Defaults as stated; pick one sink the owner already operates | Phase 5 |
-| D8 | Sharing for clients | On for all vs off by default with per-project enablement | Off by default, admins enable per project | Phase 7 |
-| D9 | Hold-until-scanned for unscanned downloads | On vs off when ClamAV is enabled | On when ClamAV is enabled | Phase 6 |
-| D10 | Office document previews | Optional LibreOffice or Gotenberg container (heavy) vs PDF, image, and text previews only | Defer; PDF, image, and text only in v1 | Phase 6 |
+| ID | Decision | Options | Recommendation | Blocks | Status |
+|---|---|---|---|---|---|
+| D1 | Licensing path for SFTPGo (AGPL-3.0-only plus NOTICE terms), see [licensing](licensing.md) | A: license EasyShare under AGPL-3.0. B: stay proprietary and obtain written permission or a commercial licence from SFTPGo. C: build our own protocol gateway (pkg/sftp, ftpserverlib, x/net/webdav) | A if this is single-company self-use. B, then C as the fallback, if EasyShare becomes a commercial product | Phase 3 | ✅ Resolved 2026-12-06: license EasyShare under AGPL-3.0-only (option A). LICENSE file and SPDX headers from Phase 3; SFTPGo NOTICE §7 terms and the AGPL §13 source offer implemented in the Phase 8 About/legal page and verified in Phase 9. Options B and C not pursued. |
+| D2 | Client model | (a) A client is an organisation with one or more users (assumed throughout [permissions](permissions.md)). (b) Each client is a single user | (a). It also covers (b) as the one-user case | Phase 4 | ✅ Resolved 2026-12-06: company side has exactly one portal admin (non-delegable capabilities, transferable) plus any number of company staff with configurable roles (in scope for v1). A client is an organisation with exactly one client master and any number of client team members; the client's project grant is the permission ceiling; master manages the team within it (invariant I8). |
+| D3 | Protocol credentials when MFA is enabled | Same password everywhere (the stated requirement) vs app passwords required once MFA is on | Default to the same password; enforce app passwords for admins and staff | Phase 4 | ✅ Resolved 2026-12-06: no MFA and no app passwords in v1 (deferred, not dropped). One username and password works on web, SFTP, FTPS and WebDAV. Compensating controls listed under risk R16. |
+| D4 | Plain (unencrypted) FTP | Disabled by default with an admin switch vs removed entirely | Keep disabled by default, admin may enable with a warning | Phase 3 | Open |
+| D5 | Client activity visibility default | Off / own activity only / whole project | Members: own activity; client master: whole team within the client's projects (no IP/UA) | Phase 8 | ✅ Resolved by D2 (2026-12-06) |
+| D6 | Deployment network | Public DNS with 80/443 for ACME vs provided certificates vs behind an existing reverse proxy. SFTP on host port 2222 vs 22 | Decide per site; default compose assumes ACME and 2222. Note a proxy in front changes client-IP handling (see uncertainties) | Phase 3 | Open |
+| D7 | Audit retention and anchoring | Default 7 years retention with a 24-month online window. External anchoring sink: SIEM, email, S3 Object Lock, or RFC 3161 TSA | Defaults as stated; pick one sink the owner already operates | Phase 5 | Open |
+| D8 | Sharing for clients | On for all vs off by default with per-project enablement | Off by default, admins enable per project | Phase 7 | Open |
+| D9 | Hold-until-scanned for unscanned downloads | On vs off when ClamAV is enabled | On when ClamAV is enabled | Phase 6 | Open |
+| D10 | Office document previews | Optional LibreOffice or Gotenberg container (heavy) vs PDF, image, and text previews only | Defer; PDF, image, and text only in v1 | Phase 6 | Open |
 
 ## Risk register
 
 | # | Risk | Likelihood | Impact | Mitigation | Owner phase |
 |---|---|---|---|---|---|
-| R1 | AGPL derivative-work dispute over SFTPGo integration | Medium | High | Resolve D1 before Phase 3 code; keep NOTICE obligations checklist from [licensing](licensing.md); keep the gateway interface narrow so option C stays feasible | 3 |
+| R1 | AGPL derivative-work dispute over SFTPGo integration | Low (resolved by D1: AGPL-3.0-only) | Low | EasyShare is AGPL-3.0-only; follow the compliance plan in [licensing](licensing.md) (verified in Phase 9); keep the gateway interface narrow so option C stays a technical contingency | 3, 8, 9 |
 | R2 | SFTPGo hooks for rename, mkdir, and copy are post-only; they cannot be pre-empted | High (by design) | Medium | Permissions enforced at SFTPGo user/folder level so denied ops never occur; hook records outcome; log witness reconciler catches gaps; documented in [audit-system](audit-system.md) | 5 |
 | R3 | Synchronous hook latency degrades protocol UX | Medium | Medium | Internal listener on the same host, no external calls in hook path, indexed lookups, latency budget and k6 test; timeouts fail closed with clear client errors | 5, 9 |
 | R4 | SFTPGo upgrade changes hook payload or semantics | Medium | High | Pin the image by digest; contract tests in CI run against the pinned image and fail on payload or behaviour change; upgrades are a deliberate PR | 3 |
@@ -72,11 +72,12 @@ Notes:
 | R8 | Audit sealer stalls behind long-running transactions | Medium | High | Seal only below the snapshot xmin; alert on seal lag; statement and transaction timeouts for app roles; health page shows lag | 5 |
 | R9 | Large uploads fail through proxies or CDNs | Medium | Medium | tus chunking, Caddy body limits per [docker](../deployment/docker.md), documented CDN restrictions, toxiproxy resume tests | 6 |
 | R10 | Storage growth from trash and version copies (reflink shares blocks; full copy on ext4) | Medium | Medium | Quota accounting that counts retained trash and version bytes, purge jobs, disk-free refusal threshold, storage management UI | 6, 8 |
-| R11 | Scope creep (long feature list) | High | Medium | Phase exit criteria are the scope; new features need an owner decision; deferral list kept (D10, HA, staff roles beyond capabilities) | all |
+| R11 | Scope creep (long feature list) | High | Medium | Phase exit criteria are the scope; new features need an owner decision; deferral list kept (D10, HA, MFA and app passwords) | all |
 | R12 | Single host, no HA in v1 | Certain | Medium | State explicitly in docs; backup/restore drill; documented recovery time; stateless app containers simplify later HA | 9 |
 | R13 | Key-person dependency on audit and crypto code | Medium | High | Design docs, small well-tested package, independent `audit verify` CLI and format spec, mandatory second review for these paths | 5 |
 | R14 | Interrupted protocol overwrite loses the original (spike Q8) | Medium | High | Pre-upload reflink/copy into `versions/`; reconciler auto-restores the latest version; XFS/btrfs recommended; `protocol_copy_max_bytes` guard | 5, 6 |
 | R15 | FTP/FTPS partial uploads are indistinguishable from complete ones (spike Q8) | Medium | Medium | `metadata.completeness="unverifiable"`; overwrites protected by version copy; recommend SFTP/web for large files | 5 |
+| R16 | No MFA in v1 (D3): password compromise gives full account access | Medium | High | Password policy (min length 12, offline breached/common-password check); shared throttle, progressive delays and lockout across web and protocols plus SFTPGo defender; portal-admin protocol access off by default; optional IP allowlist for admin area and protocol access; email to the user on password change and login from a new IP (Phase 7); session idle/absolute timeouts; generic error messages; MFA and app passwords reserved for a later migration | 4, 7 |
 
 ## Technical uncertainties and spikes
 
@@ -120,7 +121,7 @@ Spike status refers to the empirical work in `research/sftpgo-spike/`. Results a
 | Integration | Real PostgreSQL 18 and the pinned SFTPGo image, app, worker | testcontainers-go; real protocol clients: `github.com/pkg/sftp`, `github.com/jlaffaye/ftp` (FTPS), `github.com/studio-b12/gowebdav` |
 | Contract | SFTPGo hook payloads and semantics, incl. never-200-empty auth (R7) and upload-hook deletion semantics (R4) | Integration tests tagged `contract`, run against the pinned image digest; fail CI on any change |
 | Fault injection | Interrupted transfers, DB failure, slow hooks | toxiproxy between clients and services; PG fault injection by revoking privileges, pausing the container, or lock contention |
-| E2E | Browser flows: login, MFA, browse, upload, share, admin | Playwright |
+| E2E | Browser flows: login, browse, upload, share, admin | Playwright |
 | Performance | Concurrent uploads and downloads, listing, hook latency | k6, targets fixed in Phase 3 from owner's sizing |
 | Security | Baseline scan of a running stack | OWASP ZAP baseline in CI; manual checks from [security §6](security.md) |
 | Backup/restore | Full restore into an empty host | Scripted drill, nightly in CI |
@@ -144,6 +145,9 @@ Principles:
 | Via FTP/FTPS | jlaffaye/ftp as A: same set; plain FTP covered only when enabled | 4, 6 |
 | Via WebDAV | gowebdav as A: PROPFIND, GET, PUT, MOVE, COPY, DELETE on B's paths | 4, 6 |
 | Via API | HTTP client as A against every route with B's identifiers; route enumeration guarantees full coverage | 4, 6 |
+| I8: client master confined to own client | As master of A, target B's users and projects by ID (invite, edit, suspend, remove, reset, set access, view activity, transfer master); expect 404 plus security event; no change to B | 4 |
+| I8: ceiling | Master of A cannot grant a member a project outside A's grants or a profile above A's grant; cannot change A's grants or folder rules; cannot demote or remove self without transfer | 4 |
+| Team visibility | Member sees own activity only; master sees whole team within A's projects incl. team account events and login success/failure; never IP or user agent, never other clients | 8 |
 
 **File permissions**
 
@@ -190,6 +194,7 @@ Principles:
 | Malicious filenames | Name-rule table tests and fuzzing: control chars, Windows reserved names, trailing dot or space, Unicode normalisation, length; applied on web and protocols | 3, 6 |
 | Unauthorized share links | Revoked, expired, wrong-scope, guessed token, and creator-lost-access cases | 7 |
 | Direct file access | Probe Caddy and SFTPGo for any path serving storage outside the API; check headers (nosniff, CSP sandbox) on user content | 6, 9 |
+| Single-admin and master invariants | Second portal admin and second active master per client rejected by the partial unique indexes; master/admin transfer is atomic and audited; `easyshare admin reset-master-password` is audited (source=cli) | 4 |
 | Privilege escalation | Role and capability tests for self-grant, client-to-admin, staff scope overreach; ZAP baseline | 4, 9 |
 
 **Additional**

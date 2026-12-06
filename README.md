@@ -8,7 +8,9 @@ The application name is configurable; "EasyShare" is the working name.
 
 **Phase 1 (research & architecture) is complete and awaiting owner review.** No application code exists yet, by design.
 
-Before Phase 3 can start, the owner needs to decide the items in [implementation plan § decisions](docs/architecture/implementation-plan.md). The most important is **D1, SFTPGo licensing** ([licensing.md](docs/architecture/licensing.md)).
+Owner decisions **D1** (AGPL-3.0-only, see [licensing.md](docs/architecture/licensing.md)), **D2** (account model: portal admin, company staff, client master, client team) and **D3** (no MFA in v1) are resolved. The remaining decisions D4–D10 are in [implementation plan § decisions](docs/architecture/implementation-plan.md).
+
+Licensed under GNU AGPL-3.0-only — see LICENSE.
 
 ## Architecture at a glance
 

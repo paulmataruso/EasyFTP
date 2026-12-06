@@ -1,7 +1,9 @@
 # Licensing Assessment
 
-Status: **Phase 1 proposal**, awaiting review. Decision pending with the product owner.
+Status: **D1 resolved** (owner decision, 2026-12-06). Counsel review of this document is still advised before any distribution.
 Related: [overview](overview.md) · [sftpgo-assessment](sftpgo-assessment.md) · [file-transfer](file-transfer.md) · [security](security.md) · [implementation-plan](implementation-plan.md)
+
+> **Decision D1 (resolved): EasyShare is licensed under AGPL-3.0-only (option A). Date: 2026-12-06.** The repository carries a `LICENSE` file (GNU AGPL v3 text) at its root and an `// SPDX-License-Identifier: AGPL-3.0-only` header in source files from Phase 3. Options B and C are not pursued (C is kept only as a technical contingency if SFTPGo ever becomes unsuitable). The derivative-work question is no longer a blocker: EasyShare is itself AGPL-3.0-only, which is compliant either way. The SFTPGo NOTICE terms below still apply and are implemented per section 4.
 
 > **Not legal advice.** This is an engineering reading of publicly posted licence texts as of 2026-12-06. Have qualified open-source/IP counsel review it before any distribution, sale, or hosting of EasyShare for third parties. Licence pages can change; re-check at the Phase 3 version pin.
 
@@ -15,7 +17,7 @@ Related: [overview](overview.md) · [sftpgo-assessment](sftpgo-assessment.md) ·
 | Is the proprietary SFTPGo theme a problem? | No. We disable WebAdmin/WebClient, so it is not used |
 | Is there a commercial licence for the OSS edition? | None stated. Enterprise is under a separate EULA; whether it covers embedding behind our own UI is unknown |
 | Any other copyleft concern? | ClamAV (GPL-2.0) runs as a separate daemon over clamd's socket protocol, no linking. River and resvg need verification (section 2) |
-| Recommendation | Single company, internal use, no plan to sell: **Option A** (publish EasyShare under AGPL-3.0). Commercial product: **contact SFTPGo first**; keep **Option C** as fallback |
+| Decision | **D1: Option A, AGPL-3.0-only** (resolved 2026-12-06). Options B and C not pursued |
 
 The architecture keeps a "transfer engine" boundary (section 6) so Option C remains possible without redesign.
 
@@ -100,28 +102,31 @@ Consequences: do not name the product with "SFTPGo"; do not use "Powered by SFTP
 
 Enterprise-only features (ICAP AV/DLP, PGP, WOPI editing, IMAP ingestion, Execute Before File Publish, share email auth and group delegation, share restrictions, role resource isolation, advanced EventManager logic, in-memory cloud streaming, advanced HA/SSO; tier-limited plugin count) are **not required by this design**. If we ever need them, they come under the EULA, which we have not reviewed in depth.
 
-## 4. Obligations checklist (if we proceed with SFTPGo)
+## 4. Compliance plan (D1: AGPL-3.0-only)
 
-| # | Obligation | Where | Owner |
-|---|---|---|---|
-| 1 | About/legal page naming SFTPGo and its authors | Web UI footer link, `/about` | Frontend |
-| 2 | Trademark line: "SFTPGo is a [registered] trademark of Nicola Murino" (choose the wording SFTPGo currently uses) | About page | Frontend |
-| 3 | Exact running SFTPGo version (v2.7.6 at time of writing), read from the pinned image, not hard-coded | About page, generated at build | Build |
-| 4 | Prominent link to that version's Corresponding Source in the SFTPGo repository (tag URL) | About page and a footer link; also in the protocol connection instructions shown to users | Frontend |
-| 5 | No endorsement or affiliation wording; no SFTPGo logo | All copy | Product |
-| 6 | Nominative attribution only; no "Powered by SFTPGo" product branding; product name must not contain SFTPGo | Branding config validation | Product |
-| 7 | Keep SFTPGo unmodified; if we ever patch it, publish the patched source and update the link | Build | Backend |
-| 8 | Do not charge for the unmodified SFTPGo binary itself | Pricing | Business |
-| 9 | Keep the NOTICE and LICENSE files shipped with the image; include them in release artefacts | Packaging | Build |
-| 10 | Ship third-party licence texts for all components (SBOM + notices file) | Packaging | Build |
-| 11 | Re-verify the SFTPGo version, source link and licence text on every SFTPGo upgrade | Upgrade runbook | Backend |
-| 12 | If EasyShare is treated as derivative or we choose Option A: publish EasyShare source under AGPL-3.0 and offer it to network users (section 5, Option A) | Footer/About | Business |
+Implemented in the UI in Phase 8 (About/legal page and footer link), verified in Phase 9. Repository items start in Phase 3.
 
-The version and source link should be a single build-time value so the UI cannot drift from the deployed image.
+| # | Item | Where | Phase | Owner |
+|---|---|---|---|---|
+| 1 | `LICENSE` file (GNU AGPL v3 text) present at the repository root; also shipped in images and release artefacts | Repo root, packaging | 3 | Build |
+| 2 | `// SPDX-License-Identifier: AGPL-3.0-only` header in every source file; CI check fails on a missing header | Source, CI | 3 | Backend, Frontend |
+| 3 | Attribution to the SFTPGo project and authors | About/legal page (`/about`) | 8 | Frontend |
+| 4 | No implied endorsement or affiliation; no SFTPGo logo | All copy | 8 | Product |
+| 5 | Prominent link, for all remote users, to the Corresponding Source of the exact SFTPGo version in use (tag URL; version read from the pinned image at build time, not hard-coded) | About page, footer link, protocol connection instructions | 8 | Frontend, Build |
+| 6 | Trademark line: "SFTPGo is a trademark of Nicola Murino" (confirm current wording at Phase 3 pin); the product name never contains "SFTPGo", no "Powered by SFTPGo" branding | About page, branding config validation | 8 | Frontend, Product |
+| 7 | AGPL section 13 offer: "Source code" link (footer and About) to the source of the exact running EasyShare version; version and commit shown on the About page; deployments that modify the code keep the link accurate | Footer, About page, build-time value | 8 | Frontend, Build |
+| 8 | Keep SFTPGo unmodified; if ever patched, publish the patched source and update the link; do not charge for the unmodified SFTPGo binary | Build | ongoing | Backend |
+| 9 | Keep SFTPGo's NOTICE and LICENSE files in the image and release artefacts; ship third-party licence texts (SBOM + notices file) | Packaging | 3, 9 | Build |
+| 10 | Re-verify the SFTPGo version, source link and licence text on every SFTPGo upgrade | Upgrade runbook | ongoing | Backend |
+| 11 | Phase 9 verification: all items above checked against the release build, including the SBOM licence scan | Release checklist | 9 | Build |
+
+The EasyShare version, commit and the SFTPGo version and source link are single build-time values so the UI cannot drift from the deployed images.
 
 ## 5. Decision options
 
-| | A. License EasyShare under AGPL-3.0 | B. Stay proprietary, get SFTPGo's permission | C. Replace SFTPGo with an in-house gateway |
+Resolved by D1: **Option A** is adopted; **B and C are not pursued** (C remains only a technical contingency). The comparison is kept for the record.
+
+| | A. License EasyShare under AGPL-3.0 (**chosen, D1**) | B. Stay proprietary, get SFTPGo's permission (not pursued) | C. Replace SFTPGo with an in-house gateway (not pursued) |
 |---|---|---|---|
 | Idea | Publish all EasyShare source under AGPL-3.0-only | Ask the SFTPGo team for written permission or a commercial agreement | Build the protocol gateway on pkg/sftp, ftpserverlib and x/net/webdav (the permissive libraries SFTPGo itself uses) |
 | Compliance | Compliant regardless of how the derivative-work question resolves | Depends on the agreement; cost and time unknown | No AGPL component; compliant |
@@ -133,7 +138,7 @@ The version and source link should be a single build-time value so the UI cannot
 | Brief conformance | Matches (SFTPGo mandated) | Matches | Deviates from the brief's mandated SFTPGo; needs sign-off |
 | Main risk | Closes off sale as proprietary software; contributors and customers must accept AGPL | Request may be refused or priced beyond value; Enterprise EULA may not cover embedding behind our own UI (to ask) | Schedule, protocol bugs, interoperability with client tools (FileZilla, WinSCP, Windows WebDAV) |
 
-### Questions to put to SFTPGo (Option B)
+### Questions to put to SFTPGo (Option B, not pursued)
 
 Contact support@sftpgo.com; get answers in writing.
 
@@ -154,11 +159,13 @@ Contact support@sftpgo.com; get answers in writing.
 
 For a single construction company running its own deployment, A costs almost nothing: users of its portal receive a link to source they will never use. It blocks only selling EasyShare as closed software.
 
-## 6. Recommendation
+## 6. Recommendation (superseded by D1)
+
+D1 selected the first row. The rest is kept for the record.
 
 | Situation | Path |
 |---|---|
-| One company, internal use, no plan to sell or distribute | **A.** Publish under AGPL-3.0, meet the section 4 checklist |
+| One company, internal use, no plan to sell or distribute | **A.** Publish under AGPL-3.0, meet the section 4 compliance plan |
 | Product may be sold, licensed, or hosted for others | **Contact SFTPGo first (B).** Start the conversation before Phase 3 so the answer informs the plan. Keep **C** as the fallback if permission is refused or too costly |
 | Undecided | Proceed with Phases 1-2 using SFTPGo behind the boundary below; decide before the first distribution |
 
@@ -175,9 +182,9 @@ The design isolates SFTPGo behind a **transfer engine** boundary:
 
 | Item | Needed by | Owner |
 |---|---|---|
-| Decide: sell/distribute EasyShare or not | Before Phase 3 | Product owner |
+| ~~Decide: sell/distribute EasyShare or not~~ Resolved by D1 (AGPL-3.0-only) | Done | Product owner |
 | Counsel review of this document | Before any distribution | Product owner |
-| Email SFTPGo (questions in section 5) if commercial | Before Phase 3 | Product owner |
+| ~~Email SFTPGo (Option B questions)~~ Not pursued | n/a | Product owner |
 | Verify River and resvg licences | Phase 3 pin | Backend |
 | Licence scan of full dependency tree, SBOM, notices file | Phase 3 | Build |
 | Confirm the exact trademark wording SFTPGo currently requires | Phase 3 | Frontend |

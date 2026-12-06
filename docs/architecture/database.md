@@ -79,36 +79,30 @@ CREATE TABLE app.users (
   must_change_password  boolean NOT NULL DEFAULT false,
   allowed_protocols     text[] NOT NULL DEFAULT '{}' -- subset of {sftp,ftps,ftp,webdav}; web is always allowed
                           CHECK (allowed_protocols <@ ARRAY['sftp','ftps','ftp','webdav']),
-  protocol_auth_mode    text NOT NULL DEFAULT 'account_password'
-                          CHECK (protocol_auth_mode IN ('account_password','app_password_only')),
+  client_role           text CHECK (client_role IN ('master','member')),  -- required iff kind='client'
+  member_access_mode    text CHECK (member_access_mode IN ('all_client_projects','selected')),  -- members only
   failed_login_count    integer NOT NULL DEFAULT 0,
   locked_until          timestamptz,
   last_login_at         timestamptz,
-  security_stamp        uuid NOT NULL,               -- rotated on password/MFA/suspension change; invalidates caches
+  security_stamp        uuid NOT NULL,               -- rotated on password/suspension change; invalidates caches
   created_at            timestamptz NOT NULL DEFAULT now(),
   created_by            uuid,
   updated_at            timestamptz NOT NULL DEFAULT now(),
   CHECK ((kind = 'client') = (client_id IS NOT NULL)),
-  CHECK (kind <> 'staff' OR staff_role_id IS NOT NULL)
+  CHECK (kind <> 'staff' OR staff_role_id IS NOT NULL),
+  CHECK ((kind = 'client') = (client_role IS NOT NULL)),
+  CHECK (member_access_mode IS NULL OR client_role = 'member')
 );
 CREATE INDEX ON app.users (client_id) WHERE client_id IS NOT NULL;
+-- exactly one portal admin; exactly one master per client (deactivated users do not count)
+CREATE UNIQUE INDEX one_portal_admin ON app.users ((true)) WHERE kind = 'admin' AND status <> 'deactivated';
+CREATE UNIQUE INDEX one_master_per_client ON app.users (client_id)
+  WHERE client_role = 'master' AND status <> 'deactivated';
 
-CREATE TABLE app.user_totp (
-  user_id         uuid PRIMARY KEY REFERENCES app.users(id) ON DELETE CASCADE,
-  secret_enc      bytea NOT NULL,                    -- AES-256-GCM with key from secrets file, key_id prefixed
-  confirmed_at    timestamptz,
-  last_used_step  bigint                             -- replay protection
-);
-CREATE TABLE app.user_recovery_codes (
-  id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES app.users(id) ON DELETE CASCADE,
-  code_hash bytea NOT NULL, used_at timestamptz
-);
-CREATE TABLE app.app_passwords (                     -- protocol-only credentials (MFA users, automation)
-  id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES app.users(id) ON DELETE CASCADE,
-  label text NOT NULL, secret_hash text NOT NULL,    -- argon2id
-  protocols text[] NOT NULL, expires_at timestamptz, last_used_at timestamptz,
-  revoked_at timestamptz, created_at timestamptz NOT NULL DEFAULT now()
-);
+-- per-member project access chosen by the client master (member_access_mode='selected');
+-- always bounded by the client's own grant (ceiling), enforced in internal/authz
+
+-- deferred: MFA + app passwords (owner decision D3) — added by a later migration
 -- reserved for later phases: app.webauthn_credentials, app.ssh_public_keys
 
 CREATE TABLE app.sessions (
@@ -117,7 +111,6 @@ CREATE TABLE app.sessions (
   token_hash           bytea NOT NULL UNIQUE,        -- SHA-256 of a 256-bit random cookie value
   csrf_secret          bytea NOT NULL,
   security_stamp       uuid NOT NULL,                -- must equal users.security_stamp to be valid
-  mfa_verified_at      timestamptz,
   created_at           timestamptz NOT NULL DEFAULT now(),
   last_seen_at         timestamptz NOT NULL DEFAULT now(),
   idle_expires_at      timestamptz NOT NULL,
@@ -176,6 +169,17 @@ CREATE TABLE app.project_grants (
 CREATE UNIQUE INDEX project_grants_one_active
   ON app.project_grants (project_id, principal_type, principal_id) WHERE revoked_at IS NULL;
 CREATE INDEX ON app.project_grants (principal_type, principal_id) WHERE revoked_at IS NULL;
+
+CREATE TABLE app.client_member_access (
+  user_id      uuid NOT NULL REFERENCES app.users(id) ON DELETE CASCADE,
+  project_id   uuid NOT NULL REFERENCES app.projects(id),
+  profile      text NOT NULL CHECK (profile IN ('full','contributor','read_only','upload_only','custom')),
+  permissions  text[],                               -- only for profile='custom'
+  created_by   uuid NOT NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  revoked_at   timestamptz,
+  PRIMARY KEY (user_id, project_id)
+);
 
 CREATE TABLE app.folder_rules (
   id           uuid PRIMARY KEY,

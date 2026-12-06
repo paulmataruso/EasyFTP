@@ -1,11 +1,11 @@
 # Architecture Overview
 
-Status: **Phase 1 proposal**, awaiting owner review (decisions D1–D10 in the [implementation plan](implementation-plan.md)).
+Status: **Phase 1 proposal**, awaiting owner review. Owner decisions D1 (AGPL-3.0-only), D2 (account model) and D3 (no MFA in v1) are resolved; remaining decisions D4–D10 are in the [implementation plan](implementation-plan.md).
 Date: 2026-12-06
 
 ## 1. What we are building
 
-EasyShare is a self-hosted file portal that **one construction company** runs for its **own clients**. Admins see and control everything. Each client sees only the projects granted to it, and inside those projects has a complete file manager over the web, SFTP, FTPS and WebDAV, all with the same credentials. Every operation on every channel produces a durable, tamper-evident audit record.
+EasyShare is a self-hosted file portal that **one construction company** runs for its **own clients**. The company side is one **portal admin** plus any number of **company staff** with configurable roles; each client organisation has one **client master** who manages the **client team members** within the client's granted projects. The portal admin sees and controls everything. Each client sees only the projects granted to it, and inside those projects has a complete file manager over the web, SFTP, FTPS and WebDAV, all with the same credentials. Every operation on every channel produces a durable, tamper-evident audit record.
 
 It is a single-organisation product, not multi-tenant SaaS. Isolation is between clients and projects within one company ([permissions](permissions.md)).
 
@@ -65,7 +65,7 @@ flowchart TB
 | Container | Owns | Must never |
 |---|---|---|
 | **web** (Caddy) | TLS, static SPA, routing `/api` `/uploads` → app and `/dav` → SFTPGo, security headers | Route anything to the hook listener (:8081) or the SFTPGo REST API |
-| **app** (Go) | Authentication, sessions, MFA, authorisation (`internal/authz`), all business APIs, web file operations via `os.Root`, tus uploads, downloads and previews, share links, SFTPGo hook endpoints, SFTPGo provisioning, writing audit events | Hold the audit checkpoint signing key; run DDL |
+| **app** (Go) | Authentication, sessions (no MFA in v1, deferred by D3), authorisation (`internal/authz`), all business APIs, web file operations via `os.Root`, tus uploads, downloads and previews, share links, SFTPGo hook endpoints, SFTPGo provisioning, writing audit events | Hold the audit checkpoint signing key; run DDL |
 | **worker** (same binary) | Audit sealing, checkpoints, verification, archival; transfer, log and filesystem reconcilers; AV scans; thumbnails; trash, version and retention purges; email outbox; SFTPGo drift detection; kill-switch monitor | Serve user traffic |
 | **sftpgo** | Protocol endpoints (SFTP, FTP/FTPS, WebDAV), protocol-level confinement to virtual folders, brute-force defender | Verify passwords itself, expose its WebAdmin/WebClient, or be reachable on its REST API from outside |
 | **postgres** | `easyshare` DB (single source of truth, including audit); `sftpgo` DB (derived, disposable) | Be reachable outside the `db` network |
@@ -82,7 +82,7 @@ One Go module and one binary: `easyshare serve | worker | migrate | audit verify
 cmd/easyshare/            CLI entry points
 internal/
   platform/               config, db (pgx), logging (slog + redaction), http server, jobs (PG queue), clock
-  authn/                  passwords (argon2id), sessions, MFA/TOTP, app passwords, throttling, invitations/resets
+  authn/                  passwords (argon2id), sessions, throttling, invitations/resets (MFA/TOTP and app passwords deferred, D3)
   authz/                  capabilities, grants, folder rules, effective-permission evaluation (single source)
   audit/                  event catalogue, writer (validate/redact/JCS/hash), sealer, checkpoints, verify, export, archive
   accounts/ clients/ projects/   domain services (Pattern A: mutation + audit in one tx)
@@ -142,7 +142,7 @@ Admin removes a grant or suspends a user → one transaction (mutation + audit +
 | DB access | pgx v5 + sqlc | Typed SQL with no ORM magic; explicit transactions for the audit coupling. |
 | Database | **PostgreSQL 18.x** | Current stable line. PG 19.0 shipped 2026-11-19; we adopt it after a few minor releases. |
 | Jobs | PostgreSQL-native queue (River, license to verify) | Enqueue in the same transaction as the change. No extra broker. |
-| Protocol engine | **SFTPGo 2.7.6** (OSS, AGPL-3.0 + terms) | Required by the brief. Covers SFTP, FTP/FTPS and WebDAV with mature hooks. Licensing caveat: **D1**. |
+| Protocol engine | **SFTPGo 2.7.6** (OSS, AGPL-3.0 + terms) | Required by the brief. Covers SFTP, FTP/FTPS and WebDAV with mature hooks. Licensing: EasyShare is AGPL-3.0-only (**D1** resolved). MFA is deferred (**D3**). |
 | Resumable uploads | **tusd v2** (Go library, embedded) + tus-js-client | Open protocol, pause/resume/retry, no full-file buffering, runs in-process with our authz and audit. |
 | Reverse proxy / TLS | **Caddy 2.11.x** | Automatic ACME, streaming proxy, simple config. Optional if the operator already runs a proxy. |
 | Frontend | **React 19.2**, **TypeScript** (7.0 native compiler; 6.0 where tooling needs the TS API), **Vite 8.x** | Required by the brief. Vite 8 uses Rolldown. |
@@ -155,7 +155,7 @@ Exact patch versions and image digests are pinned in Phase 3. CI tracks updates.
 
 | # | Decision | Alternatives rejected | Doc |
 |---|---|---|---|
-| AD-1 | Single organisation. Access = project **grants** to a client (organisation) or a user. Optional folder rules can only narrow. | Multi-tenant company model (out of scope); per-file ACLs (complex, unneeded) | [permissions](permissions.md) |
+| AD-1 | Single organisation with one portal admin and company staff (configurable capability roles). A client is an organisation with one client master and any number of client team members. Access = project **grants** to a client (the permission ceiling) or a user; the client master allocates access to team members within that ceiling. Optional folder rules can only narrow. | Multi-tenant company model (out of scope); per-file ACLs (complex, unneeded) | [permissions](permissions.md) |
 | AD-2 | SFTPGo **external-auth hook**: EasyShare is the only place passwords and permissions live; SFTPGo users are compiled projections. Caveat (spike Q1): SFTPGo stores a bcrypt hash of the last accepted password; mitigated by DB isolation and DELETE-on-change ([security T30](security.md)). | Syncing password hashes into SFTPGo (two copies); SFTPGo groups as the source of truth (split brain) | [file-transfer](file-transfer.md) |
 | AD-3 | The web path accesses storage **directly** (`os.Root`), not through SFTPGo. | Proxying through SFTPGo's user API (needs user credentials; no atomic audit; no tus) | [file-transfer](file-transfer.md) |
 | AD-4 | Audit lives in the **same PostgreSQL**, written in the **same transaction** as each mutation. A post-commit sealer builds a SHA-256 hash chain, with Ed25519-signed checkpoints and optional external anchoring. | Separate audit DB or service (loses atomicity); hashing at insert time (serialises all writers) | [audit-system](audit-system.md) |
@@ -175,7 +175,7 @@ Exact patch versions and image digests are pinned in Phase 3. CI tracks updates.
 | §2 Business and permission model, client isolation, staff | [permissions](permissions.md) |
 | §3 Architecture, SFTPGo research, databases, storage | this doc · [sftpgo-assessment](sftpgo-assessment.md) · [database](database.md) · [storage](storage.md) |
 | §4 Audit system (structure, operations, integrity, failure handling, UI) | [audit-system](audit-system.md) |
-| §5 Protocols, unified credentials, Windows WebDAV, FTP security | [file-transfer](file-transfer.md) · [security §4.4](security.md#44-mfa-and-protocol-credentials) |
+| §5 Protocols, unified credentials, Windows WebDAV, FTP security | [file-transfer](file-transfer.md) · [security §4.4](security.md#44-mfa-and-protocol-credentials) (MFA deferred, D3) |
 | §6–7 Client portal, file browser, upload system | [file-transfer §7](file-transfer.md) (upload engine); UX in Phase 2 |
 | §8–10 Projects, sharing, administration | [permissions](permissions.md) · [security §4.12](security.md#412-sharing) · [implementation plan](implementation-plan.md) |
 | §11 Branding, logo pipeline | [implementation plan](implementation-plan.md) (Phase 8); tokens in Phase 2 |
@@ -190,7 +190,7 @@ Exact patch versions and image digests are pinned in Phase 3. CI tracks updates.
 | Doc | Purpose |
 |---|---|
 | [sftpgo-assessment.md](sftpgo-assessment.md) | SFTPGo research: version, capabilities, OSS vs Enterprise, hooks, verified behaviour, limitations and mitigations |
-| [licensing.md](licensing.md) | Licence assessment and options (decision D1) |
+| [licensing.md](licensing.md) | Licence assessment and compliance plan (D1 resolved: AGPL-3.0-only) |
 | [permissions.md](permissions.md) | Clients, projects, grants, capabilities, isolation invariants, propagation |
 | [database.md](database.md) | Database ownership, roles, schema (DDL), indexes |
 | [audit-system.md](audit-system.md) | Audit guarantees, event catalogue, capture channels, integrity, protocol-by-protocol plan |
