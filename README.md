@@ -12,7 +12,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-only" src="https://img.shields.io/badge/license-AGPL--3.0--only-0c2230"></a>
-  <img alt="Status: design phase" src="https://img.shields.io/badge/status-design%20phase-00a9d6">
+  <img alt="Status: in development" src="https://img.shields.io/badge/status-in%20development-00a9d6">
 </p>
 
 ---
@@ -33,15 +33,16 @@ Each company brands the portal as its own (name, logo, colours, sign-in page, em
 
 ## Status
 
-EasyFTP is being designed in the open. No application code exists yet, by design.
+EasyFTP is under active development. It is not ready for production use.
 
 | Phase | State |
 |---|---|
 | 1. Research and architecture | ✅ Complete: [architecture docs](docs/architecture/overview.md) |
-| 2. UX and visual design | 🛠 In progress: [design system and clickable prototype](design/README.md) |
-| 3–9. Build: protocol integration, accounts, audit, file manager, sharing, admin, hardening | Planned: [implementation plan](docs/architecture/implementation-plan.md) |
+| 2. UX and visual design | ✅ Complete: [DESIGN.md](DESIGN.md), [clickable prototype](design/README.md) |
+| 3. Infrastructure skeleton | 🛠 In progress |
+| 4–9. Accounts, audit, file manager, sharing, admin, hardening | Planned: [implementation plan](docs/architecture/implementation-plan.md) |
 
-Owner decisions D1–D3, D5 and D6 are resolved: AGPL-3.0-only; the account model; no MFA in v1; the client activity default; and HTTPS modes. D4 and D7–D10 are open; see the [implementation plan](docs/architecture/implementation-plan.md#decisions-needed-from-the-owner).
+Owner decisions D1–D6 and D8–D10 are resolved. Only D7 (audit retention and anchoring) is open; see the [implementation plan](docs/architecture/implementation-plan.md#decisions-needed-from-the-owner).
 
 ## Architecture at a glance
 

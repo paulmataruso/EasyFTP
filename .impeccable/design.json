@@ -1,0 +1,327 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-06T00:00:00Z",
+  "title": "Design System: EasyFTP",
+  "extensions": {
+    "colorMeta": {
+      "brand-fill": {
+        "role": "primary",
+        "displayName": "Brand Fill (default blue)",
+        "canonical": "#2563eb",
+        "tonalRamp": [
+          "#0f1c3a",
+          "#17264a",
+          "#1d4fd0",
+          "#2563eb",
+          "#7fa8ff",
+          "#9dbaf7",
+          "#dde8fe",
+          "#ebf2ff"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Cool Ink",
+        "canonical": "#171a20",
+        "tonalRamp": [
+          "#0e1114",
+          "#171a20",
+          "#262b33",
+          "#3a414c",
+          "#5f6774",
+          "#858d99",
+          "#d5dae0",
+          "#f4f6f8"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "White Canvas",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#858d99",
+          "#b9c0c9",
+          "#d5dae0",
+          "#e3e7eb",
+          "#edf0f3",
+          "#f4f6f8",
+          "#fafbfc",
+          "#ffffff"
+        ]
+      },
+      "success": {
+        "role": "state",
+        "displayName": "State Green",
+        "canonical": "#147843",
+        "tonalRamp": [
+          "#0f2a1c",
+          "#126a3c",
+          "#147843",
+          "#17804a",
+          "#47b67b",
+          "#6fd19a",
+          "#e8f6ed",
+          "#f4fbf7"
+        ]
+      },
+      "warning": {
+        "role": "state",
+        "displayName": "State Amber",
+        "canonical": "#a65b00",
+        "tonalRamp": [
+          "#2e1f06",
+          "#8a4b00",
+          "#a65b00",
+          "#b87400",
+          "#e09a1a",
+          "#f5b94d",
+          "#fff4dc",
+          "#fffaee"
+        ]
+      },
+      "danger": {
+        "role": "state",
+        "displayName": "State Red",
+        "canonical": "#c4291f",
+        "tonalRamp": [
+          "#33100e",
+          "#a3221a",
+          "#c4291f",
+          "#d63a2f",
+          "#e04a3f",
+          "#ff8f86",
+          "#fdeceb",
+          "#fff6f5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Page head h1 and breadcrumb, 20/28 600."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default text and table cells, 14/20."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, table headers, meta, 13/18 500."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Counts, hints, badge text, 12/16."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-sm",
+        "value": "0 1px 2px rgba(16,24,40,0.06)",
+        "purpose": "Default button, active segmented option."
+      },
+      {
+        "name": "shadow-menu",
+        "value": "0 6px 16px -4px rgba(16,24,40,0.14), 0 2px 4px -2px rgba(16,24,40,0.08)",
+        "purpose": "Menus, focused search, sticky save bar."
+      },
+      {
+        "name": "shadow-panel",
+        "value": "0 18px 40px -10px rgba(16,24,40,0.24), 0 4px 10px -4px rgba(16,24,40,0.10)",
+        "purpose": "Dialogs, upload panel, toasts, overlay details panel."
+      },
+      {
+        "name": "shadow-border",
+        "value": "0 0 0 1px rgba(16,24,40,0.06)",
+        "purpose": "Hairline edge on menus and segmented options."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default easing for all transitions."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Declared; reserved."
+      },
+      {
+        "name": "dur-fast",
+        "value": "120ms",
+        "purpose": "Hover and press."
+      },
+      {
+        "name": "dur-med",
+        "value": "180ms",
+        "purpose": "Menus and panels."
+      },
+      {
+        "name": "dur-slow",
+        "value": "240ms",
+        "purpose": "Progress and drawers."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "min-window",
+        "value": "1024px"
+      },
+      {
+        "name": "narrow-laptop",
+        "value": "1100px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Neutral bordered action.",
+      "html": "<button class=\"ds-btn\">Download</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:6px;border:1px solid var(--border-strong,#d5dae0);background:var(--bg-canvas,#fff);color:var(--text,#171a20);font:500 14px/20px Inter,system-ui,sans-serif;box-shadow:0 1px 2px rgba(16,24,40,.06);cursor:pointer;transition:background-color 120ms cubic-bezier(.16,1,.3,1)}.ds-btn:hover{background:var(--bg-hover,rgba(23,26,32,.045))}.ds-btn:focus-visible{outline:2px solid var(--focus-ring,#1f5ad6);outline-offset:2px}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Brand-filled primary action; one per region.",
+      "html": "<button class=\"ds-btn-primary\">Share</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:6px;border:1px solid transparent;background:var(--accent-bg,#2563eb);color:var(--accent-on,#fff);font:500 14px/20px Inter,system-ui,sans-serif;cursor:pointer;transition:background-color 120ms cubic-bezier(.16,1,.3,1)}.ds-btn-primary:hover{background:var(--accent-bg-hover,#1d4fd0)}.ds-btn-primary:focus-visible{outline:2px solid var(--focus-ring,#1f5ad6);outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive action in solid state red.",
+      "html": "<button class=\"ds-btn-danger\">Delete forever</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border-radius:6px;border:1px solid transparent;background:var(--danger-solid,#c4291f);color:#fff;font:500 14px/20px Inter,system-ui,sans-serif;cursor:pointer}.ds-btn-danger:hover{background:var(--danger-bg-hover,#a3221a)}.ds-btn-danger:focus-visible{outline:2px solid var(--focus-ring,#1f5ad6);outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "40px field with 3:1 border and brand focus ring.",
+      "html": "<label class=\"ds-label\" for=\"ds-i\">Email or username</label><input class=\"ds-input\" id=\"ds-i\" type=\"text\" value=\"dana@example.com\">",
+      "css": ".ds-input{width:100%;height:40px;padding:0 12px;border:1px solid var(--border-input,#858d99);border-radius:6px;background:var(--input-bg,#fff);color:var(--text,#171a20);font:400 14px/20px Inter,system-ui,sans-serif}.ds-input:hover{border-color:var(--text-tertiary,#5f6774)}.ds-input:focus{outline:none;border-color:var(--focus-ring,#1f5ad6);box-shadow:0 0 0 1px var(--focus-ring,#1f5ad6)}.ds-label{display:block;margin-bottom:6px;font:500 13px/18px Inter,system-ui,sans-serif}"
+    },
+    {
+      "name": "Sidebar Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "32px item; active uses brand subtle fill and brand-text ink.",
+      "html": "<a class=\"ds-nav\" href=\"#\">Shared</a><a class=\"ds-nav is-active\" href=\"#\">Harbor Health Clinic</a>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:6px;color:var(--sidebar-item-fg,#4e5663);font:500 14px/20px Inter,system-ui,sans-serif;text-decoration:none}.ds-nav:hover{background:var(--bg-hover,rgba(23,26,32,.045));color:var(--text,#171a20)}.ds-nav.is-active{background:var(--sidebar-item-active-bg,#ebf2ff);color:var(--sidebar-item-active-fg,#1f5ad6)}.ds-nav:focus-visible{outline:2px solid var(--focus-ring,#1f5ad6);outline-offset:2px}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Bordered filter; on-state uses brand subtle.",
+      "html": "<span class=\"ds-chip\">PDF</span> <span class=\"ds-chip is-on\">Drawings</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px solid var(--border-strong,#d5dae0);border-radius:6px;background:var(--bg-canvas,#fff);color:var(--text-secondary,#4e5663);font:500 13px/18px Inter,system-ui,sans-serif;cursor:pointer}.ds-chip:hover{background:var(--bg-hover,rgba(23,26,32,.045))}.ds-chip.is-on{background:var(--accent-subtle,#ebf2ff);border-color:var(--accent-border,#9dbaf7);color:var(--accent-fg,#1f5ad6)}"
+    },
+    {
+      "name": "State Badges",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Pills for state only, always with text.",
+      "html": "<span class=\"ds-badge ds-badge--ok\">Verified</span> <span class=\"ds-badge ds-badge--warn\">Scanning</span> <span class=\"ds-badge ds-badge--bad\">Quarantined</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font:500 12px/16px Inter,system-ui,sans-serif}.ds-badge--ok{background:var(--success-bg,#e8f6ed);color:var(--success-fg,#147843)}.ds-badge--warn{background:var(--warning-bg,#fff4dc);color:var(--warning-fg,#a65b00)}.ds-badge--bad{background:var(--danger-bg,#fdeceb);color:var(--danger-fg,#c4291f)}"
+    },
+    {
+      "name": "File Table Rows",
+      "kind": "custom",
+      "refersTo": "table-row-selected",
+      "description": "40px rows; selected row takes brand subtle.",
+      "html": "<div class=\"ds-row\"><span></span><b>A-101 Floor Plan.pdf</b><span>Dec 4</span><i>12.4 MB</i></div><div class=\"ds-row is-selected\"><span></span><b>A-102 Elevations.pdf</b><span>Dec 4</span><i>8.1 MB</i></div>",
+      "css": ".ds-row{display:grid;grid-template-columns:20px 1fr 90px 70px;align-items:center;gap:12px;height:40px;padding:0 8px;border-bottom:1px solid var(--border,#e3e7eb);border-radius:6px;font:400 14px/20px Inter,system-ui,sans-serif;color:var(--text-secondary,#4e5663)}.ds-row:hover{background:var(--table-row-hover,rgba(23,26,32,.045))}.ds-row.is-selected{background:var(--table-row-selected,#ebf2ff)}.ds-row b{font-weight:500;color:var(--text,#171a20)}.ds-row i{font-style:normal;font-variant-numeric:tabular-nums;text-align:right}"
+    },
+    {
+      "name": "Context Menu",
+      "kind": "custom",
+      "refersTo": "menu",
+      "description": "Floating layer with menu shadow.",
+      "html": "<div class=\"ds-menu\"><a href=\"#\">Rename</a><a href=\"#\">Move to...</a><a class=\"danger\" href=\"#\">Move to trash</a></div>",
+      "css": ".ds-menu{min-width:220px;padding:4px;background:var(--bg-elevated,#fff);border-radius:8px;box-shadow:0 6px 16px -4px rgba(16,24,40,.14),0 2px 4px -2px rgba(16,24,40,.08),0 0 0 1px rgba(16,24,40,.06)}.ds-menu a{display:flex;align-items:center;height:32px;padding:0 8px;border-radius:4px;color:var(--text,#171a20);font:400 14px/20px Inter,system-ui,sans-serif;text-decoration:none}.ds-menu a:hover{background:var(--bg-hover,rgba(23,26,32,.045))}.ds-menu a.danger{color:var(--danger-fg,#c4291f)}"
+    },
+    {
+      "name": "Upload Panel Item",
+      "kind": "custom",
+      "refersTo": "upload-panel",
+      "description": "Signature docked upload queue entry with progress, speed and ETA.",
+      "html": "<div class=\"ds-up\"><div class=\"n\">Site-photos-Nov.zip</div><div class=\"p\"><span></span></div><div class=\"l\">2.1 of 3.4 GB &middot; 18 MB/s &middot; 1 min left</div></div>",
+      "css": ".ds-up{width:400px;background:var(--bg-elevated,#fff);border-radius:12px 12px 0 0;box-shadow:0 18px 40px -10px rgba(16,24,40,.24),0 4px 10px -4px rgba(16,24,40,.10);font:400 14px/20px Inter,system-ui,sans-serif;color:var(--text,#171a20);padding:12px 16px}.ds-up .n{font-weight:500}.ds-up .l{font-size:12px;line-height:16px;color:var(--text-tertiary,#5f6774);font-variant-numeric:tabular-nums}.ds-up .p{height:4px;margin:6px 0 2px;border-radius:999px;background:var(--progress-track,#edf0f3);overflow:hidden}.ds-up .p span{display:block;width:62%;height:100%;background:var(--progress-fill,#1f5ad6)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Neutral Shell",
+    "overview": "The interface is a quiet, cool-grey file manager built to the craft of Google Drive, Egnyte and Dropbox on the web, and it is deliberately the category standard. It is a shell that belongs to whichever construction company deploys it: the company's logo and one brand colour own the identity, and everything else steps back. A client opens it to find the latest drawing within seconds, so density, legibility and predictable rows matter more than character.\n\nGround is white, structure is 1px cool-grey rules, ink is near-black. There is one accent, the brand colour, and it appears only on primary actions, selection and focus. Green, amber and red exist only to report state. Depth appears only on layers that float. Light is the default theme (office desktops in daylight, white-page documents); the dark theme is built from the same tokens.\n\nThe product is desktop and laptop only, with a 1024px minimum window and no phone or tablet layout. The product name \"EasyFTP\" never appears in the shell; the company logo and name do. The name appears only on the About/licence page (and the prototype's own screen index).",
+    "keyCharacteristics": [
+      "Cool-neutral greys (hue about 255) for every surface and rule; no decorative colour.",
+      "One brand accent, server-derived per company, limited to primary action, selection and focus.",
+      "Inter (self-hosted, optical sizing) at a 14/20 base with tabular numerals on numeric columns.",
+      "6-8px control radius; 12px on dialogs and the upload panel.",
+      "Flat at rest; soft shadows only on menus, dialogs, the upload panel and toasts.",
+      "Lucide line icons at 1.75 stroke, inline SVG sprite, always `currentColor`.",
+      "Three token layers: primitives, semantic (light/dark), component. Application CSS holds no raw colours."
+    ],
+    "rules": [
+      {
+        "name": "The Three-Jobs Rule",
+        "body": "The brand accent does exactly three jobs: primary action, selection, focus. It never decorates headings, icons, cards or backgrounds.",
+        "section": "colors"
+      },
+      {
+        "name": "The State-Only Rule",
+        "body": "Green, amber and red mean state and nothing else. A brand that is itself green or red still keeps state colours separate in role.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token-Only Rule",
+        "body": "Application CSS uses semantic and component tokens; it never contains a raw colour or a primitive.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number column and counter uses tabular figures (`.num`).",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence-Case Rule",
+        "body": "Labels, headers and nav groups use sentence case at normal tracking; no uppercase transforms.",
+        "section": "typography"
+      },
+      {
+        "name": "The Login Rule",
+        "body": "Sign-in is the company logo centred at form width (form is 380px; logo max height 120px), then the form, then a support footer. There is no visible heading and no marketing copy; an off-screen h1 names the page for assistive tech.",
+        "section": "layout"
+      },
+      {
+        "name": "The Floating-Only Rule",
+        "body": "If a surface does not float above the page, it has no shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** let the company logo and brand colour own the shell; use the company name, never the product name, in titles and copy.",
+      "**Do** use brand tokens only for primary actions, selection and focus; use brand-text (not brand fill) for coloured text and small graphics.",
+      "**Do** read colour, radius, space and type from the semantic and component tokens in `tokens.css`.",
+      "**Do** pair every state colour and file-type tint with text or an icon.",
+      "**Do** keep every pair at AA (4.5:1 text, 3:1 boundaries and icons) in both themes and under every derived brand.",
+      "**Do** give floating layers (menus, dialogs, upload panel, toasts) the shadow vocabulary above, and nothing else.",
+      "**Do** use tabular figures on numbers and 40px rows by default."
+    ],
+    "donts": [
+      "**Don't** use the brand accent decoratively (headings, icon tints, card backgrounds, illustration).",
+      "**Don't** use green, amber or red for anything but state.",
+      "**Don't** build dashboard card grids or any \"construction\" costume (hard hats, hazard stripes, blueprint textures).",
+      "**Don't** put a heading, tagline or marketing copy on the login screen.",
+      "**Don't** design a phone or tablet layout; the floor is a 1024px window.",
+      "**Don't** add shadows to surfaces that do not float.",
+      "**Don't** hard-code the product name or a raw colour in application CSS.",
+      "**Don't** pull in CDN fonts or icons; Inter and Lucide are self-hosted."
+    ]
+  }
+}

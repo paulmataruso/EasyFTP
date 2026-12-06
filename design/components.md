@@ -76,7 +76,6 @@ Styles live in [`prototype/assets/app.css`](prototype/assets/app.css) and use [t
 | `.form-stack` | Vertical form layout with consistent gaps | login, invite, account, account-connect |
 | `.input-wrap` `__btn` | Password input with show/hide button | login, invite, account, shares, share-public |
 | `.reqs` `__item` | Password requirements checklist | invite |
-| `.auth__tagline` | Tagline text on the auth brand panel | login, invite |
 | `.public` `__head` `__main` `__card` `__foot` | Standalone public share page shell | share-public |
 | `.gate` `__form` | Password gate before a protected share opens | share-public |
 | `.switch-stack` `.switch-row` | Switch rows inside dialogs | shares |
