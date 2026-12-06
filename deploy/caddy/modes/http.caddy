@@ -1,0 +1,16 @@
+# Plain HTTP on :80. Cleartext transport: trusted LAN or VPN only. No HSTS, no redirect.
+{
+	auto_https off
+	servers {
+		timeouts {
+			read_header 30s
+			idle 5m
+		}
+	}
+}
+
+import /etc/caddy/common.caddy
+
+http://:80 {
+	import routes
+}

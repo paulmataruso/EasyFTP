@@ -1,0 +1,18 @@
+# Public DNS name, ports 80/443 open: automatic Let's Encrypt via Caddy.
+# EASYFTP_ACME_EMAIL is required in this mode (Caddy fails to parse an empty email).
+{
+	email {$EASYFTP_ACME_EMAIL}
+	servers {
+		timeouts {
+			read_header 30s
+			idle 5m
+		}
+	}
+}
+
+import /etc/caddy/common.caddy
+
+{$EASYFTP_PUBLIC_HOSTNAME} {
+	import hsts
+	import routes
+}

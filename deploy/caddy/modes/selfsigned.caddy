@@ -1,0 +1,23 @@
+# Caddy internal CA for EASYFTP_PUBLIC_HOSTNAME (a name or a bare IP) on :443; :80 only redirects.
+{
+	auto_https disable_redirects
+	default_sni {$EASYFTP_PUBLIC_HOSTNAME:localhost}
+	servers {
+		timeouts {
+			read_header 30s
+			idle 5m
+		}
+	}
+}
+
+import /etc/caddy/common.caddy
+
+https://{$EASYFTP_PUBLIC_HOSTNAME:localhost}:443 {
+	tls internal
+	import hsts
+	import routes
+}
+
+http://:80 {
+	redir https://{http.request.host}:{$EASYFTP_HTTPS_PORT:443}{uri} permanent
+}

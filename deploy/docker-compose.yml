@@ -1,0 +1,289 @@
+# EasyFTP stack. Run with the .env written by `easyftp init`:
+#   docker compose --env-file /srv/easyftp/.env -f deploy/docker-compose.yml up -d
+# (or `make up`, which also adds docker-compose.tls.yml / docker-compose.ftp.yml as needed).
+# Images are pinned by tag and digest; change them only in a reviewed change.
+name: easyftp
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-easyftp-env: &easyftp-env
+  EASYFTP_PUBLIC_HOSTNAME: ${EASYFTP_PUBLIC_HOSTNAME:-}
+  EASYFTP_PUBLIC_URL: ${EASYFTP_PUBLIC_URL:-}
+  EASYFTP_TLS_MODE: ${EASYFTP_TLS_MODE:-acme}
+  EASYFTP_ALLOW_INSECURE_HTTP: ${EASYFTP_ALLOW_INSECURE_HTTP:-false}
+  EASYFTP_TRUSTED_PROXIES: ${EASYFTP_TRUSTED_PROXIES:-}
+  EASYFTP_DB_HOST: ${EASYFTP_DB_HOST:-postgres}
+  EASYFTP_DB_PORT: ${EASYFTP_DB_PORT:-5432}
+  EASYFTP_DB_NAME: ${EASYFTP_DB_NAME:-easyftp}
+  EASYFTP_SFTPGO_DB_NAME: ${EASYFTP_SFTPGO_DB_NAME:-sftpgo}
+  EASYFTP_DB_SSLMODE: ${EASYFTP_DB_SSLMODE:-disable}
+  EASYFTP_FTP_ENABLED: ${EASYFTP_FTP_ENABLED:-false}
+  EASYFTP_FTP_PASSIVE_MIN: ${EASYFTP_FTP_PASSIVE_MIN:-50000}
+  EASYFTP_FTP_PASSIVE_MAX: ${EASYFTP_FTP_PASSIVE_MAX:-50049}
+  EASYFTP_FTP_PASSIVE_IP: ${EASYFTP_FTP_PASSIVE_IP:-}
+  EASYFTP_FTP_PASSIVE_IP_LAN: ${EASYFTP_FTP_PASSIVE_IP_LAN:-}
+  EASYFTP_CLAMAV_ENABLED: ${EASYFTP_CLAMAV_ENABLED:-false}
+  EASYFTP_CLAMAV_ADDR: ${EASYFTP_CLAMAV_ADDR:-clamav:3310}
+  EASYFTP_SMTP_HOST: ${EASYFTP_SMTP_HOST:-}
+  EASYFTP_SMTP_PORT: ${EASYFTP_SMTP_PORT:-}
+  EASYFTP_SMTP_USER: ${EASYFTP_SMTP_USER:-}
+  EASYFTP_SMTP_FROM: ${EASYFTP_SMTP_FROM:-}
+  EASYFTP_SMTP_TLS: ${EASYFTP_SMTP_TLS:-}
+  EASYFTP_MAX_UPLOAD_BYTES: ${EASYFTP_MAX_UPLOAD_BYTES:-}
+  EASYFTP_TUS_CHUNK_BYTES: ${EASYFTP_TUS_CHUNK_BYTES:-67108864}
+  EASYFTP_MIN_FREE_BYTES: ${EASYFTP_MIN_FREE_BYTES:-}
+  # Container-side paths (the host paths in .env are used only for the bind mounts below).
+  EASYFTP_DATA_ROOT: /data
+  EASYFTP_CONFIG_DIR: /config
+  EASYFTP_SECRETS_DIR: /config/secrets
+
+x-app-image: &app-image easyftp:dev
+
+networks:
+  edge: {}
+  backend: {}
+  db:
+    internal: true
+
+# Postgres first-boot secrets (db_* files only). Copied to a tmpfs owned by the postgres user
+# by the entrypoint wrapper below, because the image reads them as an unprivileged user.
+secrets:
+  db_postgres_password:
+    file: ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_postgres_password
+  db_owner_password:
+    file: ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_owner_password
+  db_app_password:
+    file: ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_app_password
+  db_worker_password:
+    file: ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_worker_password
+  db_readonly_password:
+    file: ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_readonly_password
+  db_sftpgo_password:
+    file: ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_sftpgo_password
+
+volumes:
+  caddy_data: {}
+  caddy_config: {}
+  clamav_db: {}
+
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    restart: unless-stopped
+    read_only: true
+    # The entrypoint needs to chown the data dir and drop to the postgres user.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, FOWNER, DAC_OVERRIDE, SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    # Copy the db_* secrets (0440 root:GID on the host) to a postgres-owned tmpfs, then hand over
+    # to the stock entrypoint. Passwords never appear in env vars.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        for f in /run/secrets/db_*; do
+          install -m 0400 -o postgres -g postgres "$$f" "/run/pgsecrets/$$(basename "$$f")"
+        done
+        exec docker-entrypoint.sh "$$@"
+      - --
+    command: ["postgres"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/pgsecrets/db_postgres_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --data-checksums"
+    secrets:
+      - db_postgres_password
+      - db_owner_password
+      - db_app_password
+      - db_worker_password
+      - db_readonly_password
+      - db_sftpgo_password
+    volumes:
+      - ${EASYFTP_POSTGRES_DIR:-/srv/easyftp/postgres}:/var/lib/postgresql
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /tmp
+      - /run/postgresql
+      - /run/pgsecrets:uid=70,gid=70,mode=0700
+    healthcheck:
+      # -h 127.0.0.1: the bootstrap server used while running initdb scripts has no TCP listener,
+      # so this stays unhealthy until the real server is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d easyftp"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    networks: [db]
+
+  migrate:
+    image: *app-image
+    pull_policy: never
+    command: ["migrate", "up"]
+    user: "${EASYFTP_UID:-1000}:${EASYFTP_GID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+    mem_limit: 256m
+    environment:
+      <<: *easyftp-env
+    volumes:
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_owner_password:/config/secrets/db_owner_password:ro
+    tmpfs: [/tmp]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [db]
+
+  app:
+    <<: *hardening
+    image: *app-image
+    pull_policy: never
+    command: ["serve"]
+    user: "${EASYFTP_UID:-1000}:${EASYFTP_GID:-1000}"
+    mem_limit: 512m
+    environment:
+      <<: *easyftp-env
+    volumes:
+      - ${EASYFTP_DATA_ROOT:-/srv/easyftp/data}:/data
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_app_password:/config/secrets/db_app_password:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/sftpgo_api_key:/config/secrets/sftpgo_api_key:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/hook_shared_secret:/config/secrets/hook_shared_secret:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/session_key:/config/secrets/session_key:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/csrf_key:/config/secrets/csrf_key:ro
+    tmpfs: [/tmp]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # Liveness only. /readyz needs sftpgo, which itself waits for this check (hooks).
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    networks: [backend, db]
+
+  worker:
+    <<: *hardening
+    image: *app-image
+    pull_policy: never
+    command: ["worker"]
+    user: "${EASYFTP_UID:-1000}:${EASYFTP_GID:-1000}"
+    mem_limit: 512m
+    environment:
+      <<: *easyftp-env
+    volumes:
+      - ${EASYFTP_DATA_ROOT:-/srv/easyftp/data}:/data
+      - ${EASYFTP_LOG_DIR:-/srv/easyftp/logs}/sftpgo:/srv/logs:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_worker_password:/config/secrets/db_worker_password:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/sftpgo_api_key:/config/secrets/sftpgo_api_key:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/audit_signing_key:/config/secrets/audit_signing_key:ro
+    tmpfs: [/tmp]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "easyftp", "worker", "--healthcheck"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 20s
+    networks: [backend, db]
+
+  sftpgo:
+    <<: *hardening
+    image: ghcr.io/drakkan/sftpgo:v2.7.6-alpine@sha256:484f430b2115ec8e015644b1a5e54a5f5b8568f883cb5146e9043885f691d8f7
+    # Config (sftpgo.json, host keys, TLS cert) is rendered by `easyftp init`; nothing is edited by hand.
+    command: ["sftpgo", "serve", "--config-dir", "/config/sftpgo"]
+    user: "${EASYFTP_UID:-1000}:${EASYFTP_GID:-1000}"
+    mem_limit: 384m
+    volumes:
+      - ${EASYFTP_DATA_ROOT:-/srv/easyftp/data}:/data
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/sftpgo:/config/sftpgo:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/tls:/config/tls:ro
+      - ${EASYFTP_LOG_DIR:-/srv/easyftp/logs}/sftpgo:/srv/logs
+    tmpfs:
+      - /tmp
+      # SFTPGo working dir (default backups/credentials dirs); state itself lives in Postgres.
+      - /var/lib/sftpgo:uid=${EASYFTP_UID:-1000},gid=${EASYFTP_GID:-1000},mode=0700
+    ports:
+      - "${EASYFTP_BIND_ADDR:-0.0.0.0}:${EASYFTP_SFTP_PORT:-2222}:2022"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    networks: [edge, backend, db]
+
+  web:
+    image: easyftp-web:dev
+    pull_policy: never
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    environment:
+      EASYFTP_TLS_MODE: ${EASYFTP_TLS_MODE:-acme}
+      EASYFTP_PUBLIC_HOSTNAME: ${EASYFTP_PUBLIC_HOSTNAME:-localhost}
+      EASYFTP_ACME_EMAIL: ${EASYFTP_ACME_EMAIL:-}
+      EASYFTP_TRUSTED_PROXIES: ${EASYFTP_TRUSTED_PROXIES:-}
+      EASYFTP_HTTPS_PORT: ${EASYFTP_HTTPS_PORT:-443}
+    volumes:
+      # Caddy state (ACME account/certs, internal CA); not a user-data path.
+      - caddy_data:/data
+      - caddy_config:/config
+    tmpfs: [/tmp]
+    # Web port: 80 in acme/selfsigned/http/external. HTTPS (443) is added by
+    # docker-compose.tls.yml for acme and selfsigned only; never published in http mode.
+    ports:
+      - "${EASYFTP_BIND_ADDR:-0.0.0.0}:${EASYFTP_HTTP_PORT:-80}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 10s
+    networks: [edge, backend]
+
+  clamav:
+    image: clamav/clamav:1.5@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56
+    profiles: ["av"]
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 3g
+    volumes:
+      - clamav_db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 5m
+    networks: [backend]

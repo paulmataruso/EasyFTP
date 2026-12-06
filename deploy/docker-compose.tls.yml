@@ -1,0 +1,6 @@
+# Publishes HTTPS. Add this file for TLS modes acme and selfsigned only (NOT for http or external):
+#   docker compose --env-file .env -f deploy/docker-compose.yml -f deploy/docker-compose.tls.yml up -d
+services:
+  web:
+    ports:
+      - "${EASYFTP_BIND_ADDR:-0.0.0.0}:${EASYFTP_HTTPS_PORT:-443}:443"

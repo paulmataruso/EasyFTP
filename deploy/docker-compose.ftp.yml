@@ -1,0 +1,7 @@
+# Publishes FTP control + the passive range. Add this file only when EASYFTP_FTP_ENABLED=true.
+# The passive range must equal EASYFTP_FTP_PASSIVE_MIN/MAX (Docker does not remap passive ports).
+services:
+  sftpgo:
+    ports:
+      - "${EASYFTP_BIND_ADDR:-0.0.0.0}:${EASYFTP_FTP_PORT:-21}:21"
+      - "${EASYFTP_BIND_ADDR:-0.0.0.0}:${EASYFTP_FTP_PASSIVE_MIN:-50000}-${EASYFTP_FTP_PASSIVE_MAX:-50049}:${EASYFTP_FTP_PASSIVE_MIN:-50000}-${EASYFTP_FTP_PASSIVE_MAX:-50049}"

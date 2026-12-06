@@ -1,0 +1,73 @@
+# Shared snippets, imported by every mode file.
+
+(security_headers) {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cross-Origin-Opener-Policy same-origin
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+}
+
+# Not imported in http mode: HSTS over plain HTTP is meaningless and must stay off.
+(hsts) {
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+(routes) {
+	import security_headers
+
+	# Small JSON API
+	handle /api/* {
+		request_body {
+			max_size 10MB
+		}
+		reverse_proxy app:8080
+	}
+
+	# tus uploads and large transfers: no body limit, no buffering, long timeouts.
+	@uploads path /uploads /uploads/*
+	handle @uploads {
+		reverse_proxy app:8080 {
+			flush_interval -1
+			request_buffers 0
+			response_buffers 0
+			transport http {
+				read_timeout 30m
+				write_timeout 30m
+				response_header_timeout 30m
+			}
+		}
+	}
+
+	# WebDAV: original Host preserved (COPY/MOVE Destination), nothing buffered.
+	@dav path /dav /dav/*
+	handle @dav {
+		reverse_proxy sftpgo:8090 {
+			header_up Host {http.request.hostport}
+			flush_interval -1
+			request_buffers 0
+			response_buffers 0
+			transport http {
+				read_timeout 30m
+				write_timeout 30m
+				response_header_timeout 30m
+			}
+		}
+	}
+
+	# SPA with history fallback
+	handle {
+		root * /srv/www
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@shell path / /index.html
+		header @shell Cache-Control "no-cache"
+		try_files {path} /index.html
+		encode zstd gzip
+		file_server
+	}
+}

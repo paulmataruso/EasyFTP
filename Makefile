@@ -1,0 +1,70 @@
+# EasyFTP developer and operator shortcuts.
+DIR      ?= /srv/easyftp
+VERSION  ?= dev
+COMMIT   ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+ENVFILE  := $(DIR)/.env
+# Read a KEY from $(DIR)/.env (empty if the file or key is missing).
+envval    = $(shell sed -n 's/^$(1)=//p' $(ENVFILE) 2>/dev/null | tail -n1 | tr -d "\"'")
+TLS_MODE := $(call envval,EASYFTP_TLS_MODE)
+FTP_ON   := $(call envval,EASYFTP_FTP_ENABLED)
+# HTTPS is published for acme and selfsigned only; FTP ports only when FTP is enabled.
+COMPOSE_FILES := -f deploy/docker-compose.yml
+ifneq ($(filter acme selfsigned,$(or $(TLS_MODE),acme)),)
+COMPOSE_FILES += -f deploy/docker-compose.tls.yml
+endif
+ifeq ($(FTP_ON),true)
+COMPOSE_FILES += -f deploy/docker-compose.ftp.yml
+endif
+COMPOSE := docker compose --env-file $(ENVFILE) $(COMPOSE_FILES)
+
+PG_IMAGE := postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+MIGRATE_PORT ?= 55433
+
+.PHONY: build test web images init up down logs ps migrate-check
+
+build:
+	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/paulmataruso/easyftp/internal/version.Version=$(VERSION) -X github.com/paulmataruso/easyftp/internal/version.Commit=$(COMMIT)" -o bin/easyftp ./cmd/easyftp
+
+test:
+	go test -race ./...
+
+web:
+	cd web && npm ci && npm run build
+
+images:
+	docker build -t easyftp:dev --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) .
+	docker build -t easyftp-web:dev -f deploy/web/Dockerfile .
+
+init: build
+	./bin/easyftp init --dir $(DIR) $(INIT_ARGS)
+
+up:
+	$(COMPOSE) up -d
+
+down:
+	$(COMPOSE) down
+
+logs:
+	$(COMPOSE) logs -f --tail=200
+
+ps:
+	$(COMPOSE) ps
+
+# Apply migrations up, down, up against a throwaway postgres:18 (needs bin/easyftp: make build).
+migrate-check: build
+	@set -e; \
+	name=easyftp-migrate-check; \
+	docker rm -f $$name >/dev/null 2>&1 || true; \
+	trap 'docker rm -f $$name >/dev/null 2>&1' EXIT; \
+	docker run -d --name $$name -e POSTGRES_PASSWORD=check -p 127.0.0.1:$(MIGRATE_PORT):5432 $(PG_IMAGE) >/dev/null; \
+	until docker exec $$name pg_isready -h 127.0.0.1 -q; do sleep 1; done; \
+	docker exec -e PGPASSWORD=check $$name psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -q \
+	  -c "CREATE ROLE easyftp_owner LOGIN PASSWORD 'check'" -c "CREATE ROLE easyftp_app LOGIN" \
+	  -c "CREATE ROLE easyftp_worker LOGIN" -c "CREATE ROLE easyftp_readonly LOGIN" -c "CREATE ROLE sftpgo LOGIN" \
+	  -c "CREATE DATABASE easyftp OWNER easyftp_owner"; \
+	docker exec -e PGPASSWORD=check $$name psql -h 127.0.0.1 -U postgres -d easyftp -v ON_ERROR_STOP=1 -q \
+	  -c "CREATE EXTENSION citext" -c "CREATE EXTENSION pg_trgm" -c "CREATE EXTENSION btree_gist"; \
+	mkdir -p bin/.migrate-check && printf check > bin/.migrate-check/db_owner_password; \
+	export EASYFTP_DB_HOST=127.0.0.1 EASYFTP_DB_PORT=$(MIGRATE_PORT) EASYFTP_DB_SSLMODE=disable EASYFTP_SECRETS_DIR=$$PWD/bin/.migrate-check; \
+	./bin/easyftp migrate up && ./bin/easyftp migrate down --all && ./bin/easyftp migrate up && ./bin/easyftp migrate status; \
+	rm -rf bin/.migrate-check

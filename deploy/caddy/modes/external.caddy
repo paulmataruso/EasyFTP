@@ -1,0 +1,18 @@
+# Plain HTTP on :80 behind an existing TLS-terminating proxy. X-Forwarded-* is trusted
+# only from EASYFTP_TRUSTED_PROXIES (space-separated CIDRs; default: loopback only).
+{
+	auto_https off
+	servers {
+		trusted_proxies static {$EASYFTP_TRUSTED_PROXIES:127.0.0.1/32}
+		timeouts {
+			read_header 30s
+			idle 5m
+		}
+	}
+}
+
+import /etc/caddy/common.caddy
+
+http://:80 {
+	import routes
+}

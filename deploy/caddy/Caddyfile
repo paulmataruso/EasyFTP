@@ -1,0 +1,3 @@
+# EasyFTP edge. The site block (and global options) come from a mode file chosen by
+# EASYFTP_TLS_MODE: acme | selfsigned | http | external. Hooks (:8081) are never routed.
+import /etc/caddy/modes/{$EASYFTP_TLS_MODE:acme}.caddy
