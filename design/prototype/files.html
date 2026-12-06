@@ -13,7 +13,7 @@
 <body>
 <!-- Screen: C3 File manager (client master, list view, one file selected, uploads running). Demo data is fictional. -->
 <div class="app">
-  <aside class="sidebar" id="sidebar" aria-label="Main">
+  <aside class="sidebar" aria-label="Main">
     <div class="sidebar__brand">
       <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
     </div>
@@ -40,8 +40,7 @@
 
   <div class="main">
     <header class="topbar">
-      <button class="icon-btn topbar__menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg class="icon icon--lg"><use href="assets/icons.svg#menu"/></svg></button>
-  <label class="search">
+      <label class="search">
         <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
         <input type="search" placeholder="Search in Riverside Clinic Expansion" aria-label="Search files">
         <span class="scope"><svg class="icon icon--sm"><use href="assets/icons.svg#building-2"/></svg>This project<svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></span>
@@ -65,7 +64,7 @@
               <button aria-pressed="true" aria-label="List view"><svg class="icon"><use href="assets/icons.svg#list"/></svg></button>
               <button aria-pressed="false" aria-label="Grid view"><svg class="icon"><use href="assets/icons.svg#layout-grid"/></svg></button>
             </div>
-            <button class="icon-btn is-active" aria-label="Hide details" aria-pressed="true"><svg class="icon icon--lg"><use href="assets/icons.svg#panel-right"/></svg></button>
+            <button class="icon-btn is-active" id="details-toggle" aria-label="Details" aria-controls="details-panel" aria-expanded="true" aria-pressed="true"><svg class="icon icon--lg"><use href="assets/icons.svg#panel-right"/></svg></button>
           </div>
         </div>
 
@@ -132,11 +131,11 @@
         </div>
       </section>
 
-      <aside class="details" aria-label="Details for A-101 Ground Floor Plan.pdf">
+      <aside class="details" id="details-panel" aria-label="Details for A-101 Ground Floor Plan.pdf">
         <div class="details__head">
           <svg class="icon icon--lg ft-pdf" style="margin-top:2px"><use href="assets/icons.svg#file-text"/></svg>
           <h2>A-101 Ground Floor Plan.pdf</h2>
-          <button class="icon-btn icon-btn--sm" aria-label="Close details"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button>
+          <button class="icon-btn icon-btn--sm" data-details-close aria-label="Close details"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button>
         </div>
         <div class="details__preview"><img src="assets/demo/thumb-a101.svg" alt="" style="width:100%;height:100%;object-fit:contain"></div>
         <div style="display:flex;gap:var(--space-2);padding:var(--space-3) var(--space-4) 0">

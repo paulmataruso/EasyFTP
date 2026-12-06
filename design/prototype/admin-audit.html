@@ -13,7 +13,7 @@
 <body>
 <!-- Screen: A7 Audit log: filters, integrity status, event detail. Demo data is fictional. -->
 <div class="app">
-  <aside class="sidebar" id="sidebar" aria-label="Main">
+  <aside class="sidebar" aria-label="Main">
     <div class="sidebar__brand">
       <img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction">
     </div>
@@ -43,8 +43,7 @@
 
   <div class="main">
     <header class="topbar">
-      <button class="icon-btn topbar__menu" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><svg class="icon icon--lg"><use href="assets/icons.svg#menu"/></svg></button>
-  <label class="search">
+      <label class="search">
         <svg class="icon icon--lg"><use href="assets/icons.svg#search"/></svg>
         <input type="search" placeholder="Search files, clients and people" aria-label="Search">
       </label>
@@ -73,89 +72,89 @@
         </div>
         <div class="table-wrap" style="padding:0 var(--space-2) var(--space-6)">
           <table class="table table--compact table--audit" aria-label="Audit events">
-            <thead><tr><th style="width:80px">Time</th><th style="width:132px">Actor</th><th style="width:164px">Event</th><th>Target</th><th style="width:80px">Channel</th><th style="width:108px">IP</th><th style="width:96px">Outcome</th></tr></thead>
+            <thead><tr><th style="width:72px">Time</th><th style="width:120px">Actor</th><th style="width:128px">Event</th><th>Target</th><th style="width:84px">Channel</th><th style="width:120px" class="col-ip">IP</th><th style="width:108px">Outcome</th></tr></thead>
             <tbody>
               <tr><td class="num time">10:19:41</td>
                 <td class=""><span class="cell-2"><span class="top">Dana Whitfield</span><span class="sub">Harbor Health Group</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">Member invited</span><span class="sub code">account.team.member.invited</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Member invited</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">grace.kim@harborhealth.example</span><span class="sub">Harbor Annex Fit-Out</span></span></td>
                 <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">203.0.113.42</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">10:18:03</td>
                 <td class=""><span class="cell-2"><span class="top">Jordan Price</span><span class="sub">Northgate</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">Settings changed</span><span class="sub code">admin.settings.changed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Settings changed</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">Protocols: FTPS passive ports</span><span class="sub">No project</span></span></td>
                 <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">192.168.10.24</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">10:16:27</td>
                 <td class=""><span class="cell-2"><span class="top">tom.reyes</span><span class="sub">Harbor Health Group</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">Sign-in failed</span><span class="sub code">auth.login.failed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Sign-in failed</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">Account is suspended</span><span class="sub">No project</span></span></td>
                 <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">203.0.113.77</span></td>
                 <td class=""><span class="badge badge--danger">Failed</span></td></tr>
               <tr class="is-selected" aria-selected="true"><td class="num time">10:14:08</td>
                 <td class=""><span class="cell-2"><span class="top">Omar Haddad</span><span class="sub">Harbor Health Group</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">File uploaded</span><span class="sub code">file.upload.completed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File uploaded</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">RCX_Structural_Submittal_03.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
                 <td class=""><span class="channel">SFTP</span></td><td class=""><span class="mono">203.0.113.58</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">10:12:50</td>
                 <td class=""><span class="cell-2"><span class="top">Leah Park</span><span class="sub">Park Structural Engineers</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">File downloaded</span><span class="sub code">file.download.completed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File downloaded</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">S-201 Foundation Plan.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
                 <td class=""><span class="channel">WebDAV</span></td><td class=""><span class="mono">198.51.100.19</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">10:11:19</td>
                 <td class=""><span class="cell-2"><span class="top">Luis Ortega</span><span class="sub">Ridgeway School District</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">Access denied</span><span class="sub code">security.access.denied</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Access denied</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">02 Drawings</span><span class="sub">Westgate Distribution Center Phase 2</span></span></td>
                 <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">198.51.100.84</span></td>
                 <td class=""><span class="badge badge--danger">Denied</span></td></tr>
               <tr><td class="num time tall">10:09:36</td>
                 <td class="tall"><span class="cell-2"><span class="top">Marcus Lee</span><span class="sub">Northgate</span></span></td>
-                <td class="tall"><span class="cell-2"><span class="top">File uploaded</span><span class="sub code">file.upload.completed</span></span></td>
+                <td class="tall"><span class="cell-2"><span class="top">File uploaded</span></span></td>
                 <td class="tall"><span class="cell-2"><span class="top">A-102 Level 2 Floor Plan.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
                 <td class="tall"><span class="channel">FTPS</span></td><td class="tall"><span class="mono">192.168.10.31</span></td>
                 <td class="tall is-open"><span class="badge badge--success">Success</span><div class="caveat"><svg class="icon"><use href="assets/icons.svg#triangle-alert"/></svg><span>Completeness unverifiable</span></div></td></tr>
               <tr><td class="num time">10:07:12</td>
                 <td class=""><span class="cell-2"><span class="top">Dana Whitfield</span><span class="sub">Harbor Health Group</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">Share link created</span><span class="sub code">share.link.created</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Share link created</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">A-101 Ground Floor Plan.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
                 <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">203.0.113.42</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">10:04:55</td>
                 <td class=""><span class="cell-2"><span class="top">Sofia Alvarez</span><span class="sub">Northgate</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">File deleted to trash</span><span class="sub code">file.deleted</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File deleted to trash</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">Draft_RFI_017_markup.docx</span><span class="sub">Harbor Annex Fit-Out</span></span></td>
                 <td class=""><span class="channel">SFTP</span></td><td class=""><span class="mono">192.168.10.40</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">10:02:31</td>
                 <td class=""><span class="cell-2"><span class="top">Omar Haddad</span><span class="sub">Harbor Health Group</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">File downloaded</span><span class="sub code">file.download.completed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File downloaded</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">A-501 Wall Types and Details.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
                 <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">203.0.113.58</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">09:58:14</td>
                 <td class=""><span class="cell-2"><span class="top">Priya Natarajan</span><span class="sub">Ridgeway School District</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">Signed in</span><span class="sub code">auth.login.succeeded</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Signed in</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">Web session</span><span class="sub">No project</span></span></td>
                 <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">198.51.100.84</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">09:55:07</td>
                 <td class=""><span class="cell-2"><span class="top">Jordan Price</span><span class="sub">Northgate</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">Audit log exported</span><span class="sub code">audit.exported</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Audit log exported</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">CSV, Dec 1 to Dec 3, 2026</span><span class="sub">No project</span></span></td>
                 <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">192.168.10.24</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">09:48:40</td>
                 <td class=""><span class="cell-2"><span class="top">Marcus Lee</span><span class="sub">Northgate</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">Folder created</span><span class="sub code">folder.created</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">Folder created</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">05 RFIs / RFI-018</span><span class="sub">Riverside Clinic Expansion</span></span></td>
                 <td class=""><span class="channel">Web</span></td><td class=""><span class="mono">192.168.10.31</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
               <tr><td class="num time">09:42:19</td>
                 <td class=""><span class="cell-2"><span class="top">Marcus Lee</span><span class="sub">Northgate</span></span></td>
-                <td class=""><span class="cell-2"><span class="top">File uploaded</span><span class="sub code">file.upload.completed</span></span></td>
+                <td class=""><span class="cell-2"><span class="top">File uploaded</span></span></td>
                 <td class=""><span class="cell-2"><span class="top">A-101 Ground Floor Plan.pdf</span><span class="sub">Riverside Clinic Expansion</span></span></td>
                 <td class=""><span class="channel">SFTP</span></td><td class=""><span class="mono">192.168.10.31</span></td>
                 <td class=""><span class="badge badge--success">Success</span></td></tr>
@@ -165,7 +164,7 @@
         </div>
       </section>
 
-      <aside class="details" aria-label="Event details" style="width:320px">
+      <aside class="details" aria-label="Event details">
         <div class="details__head">
           <div style="flex:1;min-width:0">
             <h2>File uploaded</h2>
@@ -185,7 +184,7 @@
             <dt>Source IP</dt><dd><span class="mono">203.0.113.58</span></dd>
             <dt>User agent</dt><dd>WinSCP 6.3.5</dd>
             <dt>Project</dt><dd>Riverside Clinic Expansion</dd>
-            <dt>Path</dt><dd><span class="mono">/04 Submittals/Structural/RCX_Structural_Submittal_03.pdf</span></dd>
+            <dt>Path</dt><dd><span class="mono path">/<wbr>04 Submittals/<wbr>Structural/<wbr>RCX_<wbr>Structural_<wbr>Submittal_<wbr>03.pdf</span></dd>
             <dt>Size</dt><dd class="num">24.7 MB</dd>
             <dt>File SHA-256</dt><dd><div class="hash"><span class="mono" title="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">e3b0c44298…7852b855</span><button class="icon-btn icon-btn--sm" aria-label="Copy file SHA-256"><svg class="icon"><use href="assets/icons.svg#copy"/></svg></button></div></dd>
             <dt>Outcome</dt><dd>Success · created, version 1</dd>

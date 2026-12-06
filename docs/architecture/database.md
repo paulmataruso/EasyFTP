@@ -147,7 +147,7 @@ CREATE TABLE app.projects (
   archived_mode      text NOT NULL DEFAULT 'read_only' CHECK (archived_mode IN ('read_only','hidden')),
   description        text, site_address text,
   quota_bytes        bigint CHECK (quota_bytes IS NULL OR quota_bytes > 0),
-  sharing_enabled    boolean NOT NULL DEFAULT false,
+  sharing_enabled    boolean NOT NULL DEFAULT true,   -- admin per-project off switch; sharing is on by default (D8)
   storage_key        uuid NOT NULL UNIQUE,            -- directory name on disk; never derived from the display name
   created_at         timestamptz NOT NULL DEFAULT now(), created_by uuid,
   updated_at         timestamptz NOT NULL DEFAULT now(),
@@ -161,7 +161,7 @@ CREATE TABLE app.project_grants (
   principal_id    uuid NOT NULL,
   profile         text NOT NULL CHECK (profile IN ('full','contributor','read_only','upload_only','custom')),
   permissions     text[],                              -- only for profile='custom'
-  can_share       boolean NOT NULL DEFAULT false,
+  can_share       boolean NOT NULL DEFAULT true,    -- D8: on with any profile that includes download; admin may withhold per grant
   expires_at      timestamptz,
   created_at      timestamptz NOT NULL DEFAULT now(), created_by uuid NOT NULL,
   revoked_at      timestamptz, revoked_by uuid
@@ -321,7 +321,7 @@ CREATE TABLE app.email_outbox (                     -- transactional outbox; wor
 );
 
 CREATE TABLE app.settings (                         -- typed settings documents, one row per section
-  section     text PRIMARY KEY,                     -- 'protocols','security','retention','upload','email','branding',...
+  section     text PRIMARY KEY,                     -- 'protocols','security','retention','upload','email','branding','sharing' (global on/off switch, on by default per D8),...
   value       jsonb NOT NULL,                       -- validated by Go structs; secrets never stored here
   version     integer NOT NULL,
   updated_at  timestamptz NOT NULL, updated_by uuid

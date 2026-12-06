@@ -17,7 +17,7 @@ Status: **Phase 2 proposal**. Visual direction: the category standard (owner dec
 | **New** button (upload files, upload folder, new folder) | if the project allows | if the project allows | ✓ | ✓ |
 | Home | ✓ | ✓ | ✓ | ✓ |
 | Recent · Starred | ✓ | ✓ | ✓ | ✓ |
-| Shared links | if sharing is enabled for the client | same | ✓ | ✓ |
+| Shared links | unless an admin turned sharing off | same | ✓ | ✓ |
 | Trash | ✓ (own deletions in their projects) | ✓ | ✓ | ✓ |
 | **Projects** group: the user's projects | granted via member access | the client's projects | granted, or **Browse all projects** with `files.access_all` | Browse all projects |
 | **Client name** group: Team, Activity | Activity (own) | Team, Activity (team) | – | – |

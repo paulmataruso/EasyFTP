@@ -14,8 +14,8 @@
 <!-- Screen: P2 Accept invitation and set password. Demo data is fictional. -->
 <div class="auth">
   <div class="auth__panel">
-    <div><img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction"></div>
     <main class="auth__form">
+      <div class="auth__logo"><img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction"></div>
       <div><h1>Create your account</h1><p class="muted" style="margin-top:4px">Dana Whitfield invited you to work with Harbor Health Group on Northgate Construction's file portal.</p></div>
       <form class="form-stack" style="max-width:none" onsubmit="return false">
         <div class="field"><label for="email">Email</label><input class="input" id="email" type="email" value="grace.kim@harborhealth.example" readonly></div>
@@ -30,18 +30,13 @@
         <button class="btn btn--primary btn--lg btn--block" type="submit">Create account</button>
         <p class="help" style="margin:0">You'll use this password in the browser and in apps such as WinSCP or Windows File Explorer.</p>
       </form>
+      <p class="help auth__note">Your access follows what Harbor Health Group has shared with you. If an invitation looks wrong, ask Dana Whitfield or contact support before continuing.</p>
     </main>
     <footer class="auth__foot" aria-label="Support">
       <span>Need help? <a href="mailto:support@northgate.example">support@northgate.example</a> · (503) 555-0142</span>
       <a href="about.html" style="margin-left:auto">About and source code</a>
     </footer>
   </div>
-  <aside class="auth__aside" aria-label="About this portal">
-    <div class="auth__tagline">
-      <p class="auth__tagline-main">Project files for Northgate clients and partners</p>
-      <p class="auth__tagline-sub">Your access follows what Harbor Health Group has shared with you. If an invitation looks wrong, ask Dana Whitfield or contact support before continuing.</p>
-    </div>
-  </aside>
 </div>
 </body>
 </html>

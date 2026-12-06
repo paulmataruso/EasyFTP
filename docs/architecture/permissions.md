@@ -106,7 +106,7 @@ These are EasyFTP's permissions. They are chosen to map one-to-one onto SFTPGo's
 | `rename` | Rename or move files and folders within the project | `rename_files`, `rename_dirs` |
 | `delete` | Delete files and folders (to trash) | `delete_files`, `delete_dirs` |
 | `copy` | Server-side copy | `copy` |
-| `share` | Create share links / upload requests (only if sharing is enabled for the project) | *(web only)* |
+| `share` | Create share links / upload requests (unless an admin has turned sharing off for the project or globally) | *(web only)* |
 
 These are **never** granted on protocols: `create_symlinks`, `chmod`, `chown`, `chtimes`. SFTPGo is configured with `setstat_mode: 1`, which silently ignores attribute changes so that clients like WinSCP don't error. The SSH command and SCP surface is disabled.
 
@@ -122,7 +122,7 @@ A grant carries a **profile**. A profile expands to a permission set; `custom` s
 | `upload_only` | upload, create_dirs (no list or download) | Drop-box style submission |
 | `custom` | explicit subset | Edge cases |
 
-`share` is added on top of a profile and only takes effect when sharing is enabled globally **and** for the project ([sharing policy](security.md#412-sharing)).
+`share` comes with any profile that includes `download` (owner decision D8, on for all clients). An admin can withhold it on a grant (`can_share = false`) or turn sharing off for a project or globally ([sharing policy](security.md#412-sharing)).
 
 ### 3.3 Folder rules (optional narrowing)
 

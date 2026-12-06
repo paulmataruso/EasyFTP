@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="176" height="28" viewBox="0 0 176 28" role="img" aria-label="Northgate Construction (fictional demo logo)">
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="28" viewBox="0 0 120 28" role="img" aria-label="Northgate Construction (fictional demo logo)">
   <rect x="0" y="2" width="24" height="24" rx="5" fill="#e8ebef"/>
   <path d="M7 20V8l10 12V8" fill="none" stroke="#131619" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="32" y="15" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#e8ebef" letter-spacing="0.2">NORTHGATE</text>
-  <text x="32" y="25" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="500" fill="#949daa" letter-spacing="1.6">CONSTRUCTION</text>
+  <text x="32" y="15" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="700" fill="#e8ebef" letter-spacing="0.2" textLength="86" lengthAdjust="spacing">NORTHGATE</text>
+  <text x="32" y="25" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="500" fill="#949daa" letter-spacing="1.6" textLength="86" lengthAdjust="spacing">CONSTRUCTION</text>
 </svg>

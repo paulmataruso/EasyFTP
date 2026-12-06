@@ -11,7 +11,7 @@ Scope: every screen of the web SPA (client portal, file manager, upload queue, p
 
 Audience and job: professional client users (desktop, office) find, upload and organise project files; company staff administer clients, projects and the audit trail. See PRODUCT.md.
 
-Constraints: white-label (company logo + brand colour own the shell; never hard-code the product name); light and dark themes; WCAG 2.2 AA including under customer brand colours; self-hosted fonts and icons (no CDNs).
+Constraints: desktop and laptop only, minimum window 1024px, no phone layout (owner decision 2026-12-06); white-label (company logo + brand colour own the shell; never hard-code the product name); light and dark themes; WCAG 2.2 AA including under customer brand colours; self-hosted fonts and icons (no CDNs).
 
 ## Direction contract
 

@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Status: **Phase 1 proposal**, awaiting owner review. Owner decisions D1 (AGPL-3.0-only), D2 (account model), D3 (no MFA in v1) and D6 (TLS modes) are resolved; open decisions D4 and D7–D10 are in the [implementation plan](implementation-plan.md).
+Status: **Phase 1 proposal**, awaiting owner review. Owner decisions D1 (AGPL-3.0-only), D2 (account model), D3 (no MFA in v1), D4 (plain FTP off by default), D6 (TLS modes), D8 (sharing on for clients), D9 (hold-until-scanned) and D10 (no Office previews in v1) are resolved; open decision D7 is in the [implementation plan](implementation-plan.md).
 Date: 2026-12-06
 
 ## 1. What we are building

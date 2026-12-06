@@ -14,9 +14,9 @@
 <!-- Screen: P1 Sign in (branded). Demo data is fictional. -->
 <div class="auth">
   <div class="auth__panel">
-    <div><img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction"></div>
     <main class="auth__form">
-      <div><h1>Sign in</h1><p class="muted" style="margin-top:4px">Northgate Construction file portal</p></div>
+      <div class="auth__logo"><img class="logo" src="assets/demo/logo-northgate.svg" data-dark-src="assets/demo/logo-northgate-dark.svg" alt="Northgate Construction"></div>
+      <h1 class="visually-hidden">Sign in to Northgate Construction</h1>
       <form class="form-stack" style="max-width:none" onsubmit="return false">
         <div class="field"><label for="user">Email or username</label><input class="input" id="user" type="text" autocomplete="username" value="dana.whitfield@harborhealth.example"></div>
         <div class="field"><label for="pw">Password</label><div class="input-wrap"><input class="input" id="pw" type="password" autocomplete="current-password"><button class="icon-btn icon-btn--sm input-wrap__btn" type="button" aria-label="Show password"><svg class="icon"><use href="assets/icons.svg#eye"/></svg></button></div></div>
@@ -29,12 +29,6 @@
       <a href="about.html" style="margin-left:auto">About and source code</a>
     </footer>
   </div>
-  <aside class="auth__aside" aria-label="About this portal">
-    <div class="auth__tagline">
-      <p class="auth__tagline-main">Project files for Northgate clients and partners</p>
-      <p class="auth__tagline-sub">Drawings, submittals and documents for your projects, in the browser or in your own file tools. Trouble signing in? Contact your Northgate project manager or the support address on the left.</p>
-    </div>
-  </aside>
 </div>
 </body>
 </html>

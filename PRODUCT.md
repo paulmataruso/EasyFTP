@@ -14,7 +14,7 @@ React + TypeScript + Vite single-page app, specified in the owner's brief. It is
 
 - **Company side (the operator).** One construction company runs the portal. It has exactly **one portal admin** and any number of **company staff** (project managers, document controllers, office administrators) with configurable capabilities. They set up clients and projects, push drawings and documents out, collect files coming in, and answer for what happened to every file.
 - **Client side.** Each client is an organisation with **one client master** and their **team members**. Client users are **professionals**: developers, owners' representatives, architects, engineers and facility managers. They are comfortable with file tools, and many also use WinSCP, FileZilla or a mapped network drive alongside the browser.
-- **Usage scene.** Mostly **desktop and laptop** in an office: large drawing sets, document packages and long folder trees, often on Windows. Phones and tablets are occasional and secondary.
+- **Usage scene.** Mostly **desktop and laptop** in an office: large drawing sets, document packages and long folder trees, often on Windows. Desktop and laptop only: no phone or tablet layout (owner decision 2026-12-06). The minimum supported window is 1024px wide.
 - **External recipients** (optional): people outside any client who receive a share link or an upload-request link.
 
 ## Product Purpose
@@ -45,7 +45,7 @@ Success means:
 
 - Roles: portal admin (single), company staff (capability roles), client master, client team member. Clients have full file management inside granted projects: upload, download, create folders, rename, move, copy, delete to trash, restore.
 - Large-file uploads are resumable (tus): pause, resume, retry, cancel, concurrency, speed and ETA, and a queue that persists while navigating.
-- Trash and version history. Antivirus scanning with quarantine (optional). Share links and upload requests (off by default for clients).
+- Trash and version history. Antivirus scanning with quarantine (optional). Share links and upload requests (on by default for clients; admins can turn sharing off per project or globally).
 - Audit viewer with search and filters, CSV/JSON export, integrity status, and user, project and client timelines. Client masters see their own team's activity only.
 - Full white-label branding: name, logo of any aspect ratio, favicon, colours, light and dark themes, typography from a curated set, login page, email branding, footer, support contact. Delivered through a central design-token system; no hard-coded colours.
 - Previews: PDF, images and text. Office formats are deferred. CAD formats are download-only.

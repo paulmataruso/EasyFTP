@@ -51,9 +51,8 @@ Styles live in [`prototype/assets/app.css`](prototype/assets/app.css) and use [t
 | Stack | `.stack` | Vertical flex column with `--space-5` gap | about, account, account-connect, admin-client, admin-project |
 | Person | `.person` `__text` `__name` `__sub` | Avatar plus truncating name and secondary line | admin-people, admin-clients, admin-client, admin-dashboard, team |
 | Disabled switch | `.switch[disabled]` | Dimmed, not-allowed state for a locked setting | admin-settings, admin-client, shares |
-| Menu button | `.topbar__menu` | Hamburger in the top bar, shown at 860px and below; `proto.js` toggles `.is-open` on the sidebar | every signed-in page with a top bar (23 pages) |
 | Indeterminate progress | `.progress--indeterminate` | Moving bar for work with no known length | files-upload |
-| Responsive block | `@media` 1100px and 860px | Drawer sidebar, overlay details panel, stacked auth and form rows (see below) | all pages |
+| Window-size block | `body` min-width, `@media` 1100px | 1024px minimum window width; details panel overlays in narrow laptop windows | all pages |
 
 ### Screen patterns (screens.css)
 
@@ -125,13 +124,11 @@ Styles live in [`prototype/assets/app.css`](prototype/assets/app.css) and use [t
 | `.logo-slot` `.color-field` `.swatch` `.tones` | Logo upload, color entry and derived tone strip | admin-branding |
 | `.preview-col` `.preview-frame` `.mini` | Live mini-app preview of the branding | admin-branding |
 
-### Responsive behaviour
+### Window sizes
 
-- Desktop and laptop are the primary target. Phone is a supported fallback, not a separate design.
-- 1100px and below: the details panel becomes a fixed overlay; page padding reduces; `.split`, settings and branding layouts become one column; the viewer side column is hidden; the status strip drops to three columns.
-- 860px and below: the sidebar becomes an off-canvas drawer opened by `.topbar__menu`; the search drops its scope and shortcut hint; toolbars wrap; tiles use a 150px minimum; the upload panel spans the width; form rows stack; the auth brand panel is hidden; dialogs align to the bottom.
-- 720px and below: status strip, TLS grid and theme grid become one column; connection rows stack.
-- Tables scroll horizontally inside their panel instead of reflowing.
+- Desktop and laptop only (owner decision 2026-12-06). There is no phone or tablet layout, and none is planned.
+- The minimum supported window width is 1024px (`body { min-width: 1024px }`). Narrower windows scroll sideways instead of reflowing.
+- At 1100px and below (narrow laptop windows): the details panel becomes a fixed overlay; page padding reduces; `.split`, settings and branding layouts become one column; the viewer side column is hidden; the status strip drops to three columns.
 
 ### Conventions
 
