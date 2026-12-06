@@ -12,12 +12,13 @@ export const shellRoute = createRoute({
   id: 'shell',
   component: Shell,
   notFoundComponent: NotFoundPage,
-  beforeLoad: async () => {
-    try {
-      await queryClient.ensureQueryData(sessionQuery)
-    } catch (e) {
+  beforeLoad: async ({ location }) => {
+    const session = await queryClient.ensureQueryData(sessionQuery).catch((e: unknown) => {
       if (isUnauthenticated(e)) throw redirect({ to: '/login' })
       throw e
-    }
+    })
+    // An admin-set or expired password must be changed before anything else.
+    if (session.user.must_change_password && location.pathname !== '/account/password-required')
+      throw redirect({ to: '/account/password-required' })
   },
 })

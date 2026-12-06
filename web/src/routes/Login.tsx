@@ -36,8 +36,8 @@ export function LoginPage() {
     if (next.username || next.password) return
     setBusy(true)
     try {
-      await login({ username: username.trim(), password })
-      await navigate({ to: '/' })
+      const info = await login({ username: username.trim(), password })
+      await navigate({ to: info.user?.must_change_password ? '/account/password-required' : '/' })
     } catch (err) {
       setFormError(loginErrorMessage(err))
     } finally {
@@ -114,8 +114,7 @@ export function LoginPage() {
               )}
             </div>
             <div>
-              {/* TODO(Phase 4): password reset flow */}
-              <a href="#forgot">Forgot password?</a>
+              <Link to="/forgot">Forgot password?</Link>
             </div>
             <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy}>
               Sign in
