@@ -135,6 +135,34 @@ CREATE TABLE app.auth_throttle (                     -- shared brute-force count
 );
 ```
 
+**Per-client switches, theme, pins, notification preferences (migrations 00012, 00013) (added Phase 4)**
+
+```sql
+ALTER TABLE app.clients
+  ADD COLUMN allowed_protocols text[] NOT NULL DEFAULT '{}' CHECK (allowed_protocols <@ ARRAY['sftp','ftps','ftp','webdav']),
+  ADD COLUMN sharing_enabled boolean NOT NULL DEFAULT true,
+  ADD COLUMN upload_requests_enabled boolean NOT NULL DEFAULT true;   -- allowed_protocols bounds users.allowed_protocols
+ALTER TABLE app.users ADD COLUMN theme_preference text NOT NULL DEFAULT 'system' CHECK (theme_preference IN ('light','dark','system'));
+CREATE TABLE app.pinned_projects (
+  user_id uuid NOT NULL REFERENCES app.users(id) ON DELETE CASCADE,
+  project_id uuid NOT NULL REFERENCES app.projects(id) ON DELETE CASCADE,
+  position smallint NOT NULL CHECK (position BETWEEN 0 AND 7),        -- at most 8 pins
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, project_id), UNIQUE (user_id, position) DEFERRABLE INITIALLY DEFERRED
+);
+CREATE TABLE app.notification_preferences (
+  user_id uuid PRIMARY KEY REFERENCES app.users(id) ON DELETE CASCADE,
+  email_on_share_download boolean NOT NULL DEFAULT true,
+  email_on_upload_request_received boolean NOT NULL DEFAULT true,
+  email_on_new_ip_login boolean NOT NULL DEFAULT true CHECK (email_on_new_ip_login),   -- locked on
+  email_on_quota_warning boolean NOT NULL DEFAULT true,
+  email_on_malware_detected boolean NOT NULL DEFAULT true,
+  email_on_audit_mismatch boolean NOT NULL DEFAULT true CHECK (email_on_audit_mismatch), -- locked on
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now()
+);
+-- DML for easyftp_app and easyftp_worker, SELECT for easyftp_readonly (section 2), granted explicitly.
+```
+
 ### 4.2 Projects and access
 
 ```sql
@@ -193,6 +221,8 @@ CREATE TABLE app.folder_rules (
 );
 ```
 
+**Folder-rule audience (added Phase 4, migration 00011):** the CHECK becomes `audience IN ('clients','client_members','non_admins','principal')`; `client_members` means client members, not the master.
+
 The principal FK is polymorphic (`client` or `user`). Integrity is enforced by a trigger plus the service layer. This is the one deliberate exception to declarative FKs; the alternative was two nullable FK columns with a CHECK, and either is acceptable.
 
 ### 4.3 File index
@@ -249,6 +279,15 @@ CREATE TABLE app.stars (user_id uuid, node_id uuid, created_at timestamptz NOT N
 CREATE TABLE app.recent_items (user_id uuid, node_id uuid, action text, at timestamptz,
                                PRIMARY KEY (user_id, node_id));
 ```
+
+**Trash grouping (migration 00015) (added Phase 4)**
+
+```sql
+ALTER TABLE app.trash_items ADD COLUMN correlation_id uuid;   -- groups items deleted together
+CREATE INDEX ON app.trash_items (correlation_id) WHERE correlation_id IS NOT NULL;
+```
+
+Per-file version numbers are derived by `created_at` order, not stored.
 
 ### 4.4 Transfers and file-operation intents
 
@@ -344,6 +383,35 @@ CREATE TABLE app.ip_rules (
   id uuid PRIMARY KEY, cidr cidr NOT NULL, action text NOT NULL CHECK (action IN ('allow','deny')),
   scope text NOT NULL,                              -- web|protocols|all|admin_web
   note text, created_at timestamptz NOT NULL DEFAULT now(), created_by uuid
+);
+```
+
+**Share notification, branding state, jobs (migrations 00012, 00014, 00015) (added Phase 4)**
+
+```sql
+ALTER TABLE app.share_links ADD COLUMN notify_on_download boolean NOT NULL DEFAULT false;
+
+CREATE TABLE app.branding_state (                   -- one row per state; publish copies draft to published
+  state text PRIMARY KEY CHECK (state IN ('draft','published')),
+  company_name text NOT NULL, tagline text, support_email citext, support_phone text, email_footer text,
+  brand_color text NOT NULL CHECK (brand_color ~ '^#[0-9A-Fa-f]{6}$'),
+  logo_asset_id uuid REFERENCES app.branding_assets(id),
+  logo_dark_asset_id uuid REFERENCES app.branding_assets(id),
+  favicon_asset_id uuid REFERENCES app.branding_assets(id),
+  version integer NOT NULL DEFAULT 1,
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), updated_by uuid
+);
+
+CREATE TABLE app.jobs (                             -- the API Job; River runs it, this row is progress and result
+  id uuid PRIMARY KEY,
+  kind text NOT NULL CHECK (kind IN ('copy','move','delete','restore','zip_prepare','purge')),
+  state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued','running','succeeded','failed','cancelled')),
+  owner_id uuid NOT NULL, project_id uuid,
+  items_done integer NOT NULL DEFAULT 0, items_total integer NOT NULL DEFAULT 0,
+  bytes_done bigint, bytes_total bigint,
+  error text, result jsonb, correlation_id uuid, river_job_id bigint, cancel_requested_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(), started_at timestamptz, finished_at timestamptz,
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 ```
 
