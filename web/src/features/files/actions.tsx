@@ -1,0 +1,151 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
+import type { MenuEntry } from '../../components/ui'
+import { client } from '../../api/client'
+import { errorMessage, keys, messageForCode, nodeApi, summarize } from './api'
+import { allows, allowsAll, canDownload, contentUrl, type Node } from './format'
+import { DeleteDialog, FolderPickerDialog, RenameDialog } from './NodeDialogs'
+import { useNotify } from './useNotify'
+
+type Dialog = { type: 'rename'; node: Node } | { type: 'move' | 'copy'; nodes: Node[]; projectName: string } | { type: 'delete'; nodes: Node[] }
+
+function saveBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+export function downloadFile(node: Pick<Node, 'id' | 'name'>) {
+  const a = document.createElement('a')
+  a.href = contentUrl(node.id)
+  a.download = node.name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+}
+
+export interface NodeActions {
+  /** Render once near the page root: the open dialog, if any. */
+  dialogs: ReactNode
+  /** Menu entries for a selection. `open` is shown for a single node. */
+  menuFor: (nodes: Node[], opts?: { projectName?: string; onOpen?: (n: Node) => void; onShowInFolder?: (n: Node) => void }) => MenuEntry[]
+  rename: (n: Node) => void
+  move: (nodes: Node[], projectName: string) => void
+  copy: (nodes: Node[], projectName: string) => void
+  remove: (nodes: Node[]) => void
+  zip: (nodes: Node[]) => Promise<void>
+  toggleStar: (n: Node) => void
+  busy: boolean
+}
+
+export function useNodeActions(): NodeActions {
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const [zipping, setZipping] = useState(false)
+  const notify = useNotify()
+  const qc = useQueryClient()
+
+  const refresh = (projectId?: string) => {
+    if (projectId) void qc.invalidateQueries({ queryKey: keys.nodesAll(projectId) })
+    void qc.invalidateQueries({ queryKey: ['recent'] })
+    void qc.invalidateQueries({ queryKey: ['starred'] })
+  }
+
+  const star = useMutation({
+    mutationFn: (n: Node) => nodeApi.star(n.id, !n.starred),
+    onSuccess: (_d, n) => {
+      refresh(n.project_id)
+      notify.show({ message: n.starred ? `Removed ${n.name} from Starred.` : `Starred ${n.name}.` })
+    },
+    onError: (e) => notify.show({ message: errorMessage(e), icon: 'triangle-alert' }),
+  })
+
+  async function zip(nodes: Node[]) {
+    const first = nodes[0]
+    if (!first || zipping) return
+    setZipping(true)
+    try {
+      const res = await client.POST('/projects/{project_id}/downloads', {
+        params: { path: { project_id: first.project_id } },
+        body: { node_ids: nodes.map((n) => n.id), name: nodes.length === 1 ? first.name : 'Download' },
+        parseAs: 'blob',
+      })
+      if (!res.response.ok) {
+        const body = (await res.response.clone().json().catch(() => null)) as { code?: string; detail?: string } | null
+        throw new Error(messageForCode(body?.code, body?.detail ?? 'The download could not be prepared.'))
+      }
+      saveBlob(res.data as Blob, `${nodes.length === 1 ? first.name : 'Download'}.zip`)
+    } catch (e) {
+      notify.show({ message: e instanceof Error ? e.message : errorMessage(e), icon: 'triangle-alert' })
+    } finally {
+      setZipping(false)
+    }
+  }
+
+  const transfer = (kind: 'move' | 'copy', nodes: Node[]) => async (folderId: string | null) => {
+    const ids = nodes.map((n) => n.id)
+    const r = kind === 'move' ? await nodeApi.move(ids, folderId) : await nodeApi.copy(ids, folderId)
+    const s = summarize(r, kind === 'move' ? 'Moved' : 'Copied', ids.length)
+    refresh(nodes[0]?.project_id)
+    notify.show({ message: s.message, icon: s.failed > 0 ? 'triangle-alert' : 'circle-check' })
+    if (s.ok === 0 && s.failed > 0) throw new Error(s.message)
+  }
+
+  const dialogs = dialog ? (
+    dialog.type === 'rename' ? (
+      <RenameDialog node={dialog.node} onClose={() => setDialog(null)} />
+    ) : dialog.type === 'delete' ? (
+      <DeleteDialog nodes={dialog.nodes} onClose={() => setDialog(null)} />
+    ) : (
+      <FolderPickerDialog
+        projectId={dialog.nodes[0]!.project_id}
+        projectName={dialog.projectName}
+        title={`${dialog.type === 'move' ? 'Move' : 'Copy'} ${dialog.nodes.length === 1 ? dialog.nodes[0]!.name : `${dialog.nodes.length} items`}`}
+        confirmLabel={dialog.type === 'move' ? 'Move' : 'Copy'}
+        excludeIds={new Set(dialog.nodes.filter((n) => n.kind === 'dir').map((n) => n.id))}
+        onClose={() => setDialog(null)}
+        onPick={transfer(dialog.type, dialog.nodes)}
+      />
+    )
+  ) : null
+
+  function menuFor(nodes: Node[], opts: { projectName?: string; onOpen?: (n: Node) => void; onShowInFolder?: (n: Node) => void } = {}): MenuEntry[] {
+    const one = nodes.length === 1 ? nodes[0]! : null
+    const out: MenuEntry[] = []
+    if (one && opts.onOpen) out.push({ id: 'open', label: one.kind === 'dir' ? 'Open folder' : 'Open', icon: one.kind === 'dir' ? 'folder-open' : 'eye', onSelect: () => opts.onOpen!(one) })
+    if (one && opts.onShowInFolder) out.push({ id: 'show', label: 'Show in folder', icon: 'folder-open', onSelect: () => opts.onShowInFolder!(one) })
+    if (one && one.kind === 'file' && canDownload(one)) out.push({ id: 'download', label: 'Download', icon: 'download', onSelect: () => downloadFile(one) })
+    else if (nodes.length > 0 && allowsAll(nodes, 'download') && (nodes.length > 1 || one?.kind === 'dir'))
+      out.push({ id: 'zip', label: 'Download as zip', icon: 'file-down', disabled: zipping, onSelect: () => void zip(nodes) })
+    if (one && allows(one, 'list')) out.push({ id: 'star', label: one.starred ? 'Remove star' : 'Star', icon: 'star', onSelect: () => star.mutate(one) })
+    const edit: MenuEntry[] = []
+    if (one && allows(one, 'rename')) edit.push({ id: 'rename', label: 'Rename', icon: 'pencil', onSelect: () => setDialog({ type: 'rename', node: one }) })
+    if (allowsAll(nodes, 'rename') && opts.projectName)
+      edit.push({ id: 'move', label: 'Move', icon: 'folder-input', onSelect: () => setDialog({ type: 'move', nodes, projectName: opts.projectName! }) })
+    if (allowsAll(nodes, 'copy') && opts.projectName)
+      edit.push({ id: 'copy', label: 'Copy', icon: 'copy', onSelect: () => setDialog({ type: 'copy', nodes, projectName: opts.projectName! }) })
+    if (edit.length > 0 && out.length > 0) out.push({ type: 'separator', id: 'sep-edit' })
+    out.push(...edit)
+    if (allowsAll(nodes, 'delete')) {
+      if (out.length > 0) out.push({ type: 'separator', id: 'sep-del' })
+      out.push({ id: 'delete', label: 'Delete', icon: 'trash-2', danger: true, onSelect: () => setDialog({ type: 'delete', nodes }) })
+    }
+    return out
+  }
+
+  return {
+    dialogs,
+    menuFor,
+    rename: (node) => setDialog({ type: 'rename', node }),
+    move: (nodes, projectName) => setDialog({ type: 'move', nodes, projectName }),
+    copy: (nodes, projectName) => setDialog({ type: 'copy', nodes, projectName }),
+    remove: (nodes) => setDialog({ type: 'delete', nodes }),
+    zip,
+    toggleStar: (n) => star.mutate(n),
+    busy: zipping || star.isPending,
+  }
+}

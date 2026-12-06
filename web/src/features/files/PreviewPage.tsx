@@ -1,0 +1,136 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, Navigate, useParams } from '@tanstack/react-router'
+import { useState } from 'react'
+import { ApiError } from '../../api/client'
+import { Icon } from '../../components/Icon'
+import { Banner, Button, EmptyState, IconButton, Skeleton } from '../../components/ui'
+import { NotFoundPage } from '../../routes/NotFound'
+import { downloadFile } from './actions'
+import { fetchNodeByPath } from './api'
+import { canDownload, filesLink, iconFor, parentPath, previewUrl, scanState, type Node } from './format'
+import { pathFromSplat } from './hooks'
+import { QueryError, ScanBanner } from './parts'
+import { Toasts } from './useNotify'
+import { VersionsList } from './Versions'
+
+function TextPreview({ id }: { id: string }) {
+  const q = useQuery({
+    queryKey: ['preview-text', id],
+    queryFn: async () => {
+      const res = await fetch(previewUrl(id), { credentials: 'include' })
+      if (!res.ok) throw new ApiError(res.status, 'The preview could not be loaded.')
+      return res.text()
+    },
+  })
+  if (q.isPending) return <Skeleton height={240} width={560} />
+  if (q.isError) return <QueryError error={q.error} onRetry={() => void q.refetch()} />
+  return (
+    <pre className="viewer__text" tabIndex={0} aria-label="File contents">
+      {q.data}
+    </pre>
+  )
+}
+
+function Stage({ node }: { node: Node }) {
+  const blocked = scanState(node) !== 'clean' || !allowsPreview(node)
+  if (blocked && scanState(node) !== 'clean') return <ScanBanner node={node} />
+  switch (node.preview_kind) {
+    case 'pdf':
+      return <iframe className="viewer__frame" title={`Preview of ${node.name}`} src={previewUrl(node.id)} />
+    case 'image':
+      return (
+        <div className="paper">
+          <img src={previewUrl(node.id)} alt={node.name} />
+        </div>
+      )
+    case 'text':
+      return <TextPreview id={node.id} />
+    default:
+      return (
+        <EmptyState
+          icon="file"
+          title="No preview"
+          actions={
+            canDownload(node) ? (
+              <Button variant="primary" icon="download" onClick={() => downloadFile(node)}>
+                Download
+              </Button>
+            ) : undefined
+          }
+        >
+          This file type can{'’'}t be previewed in the browser. Download it to open it.
+        </EmptyState>
+      )
+  }
+}
+
+const allowsPreview = (n: Node) => n.permissions.includes('download')
+
+function Viewer({ projectId, path }: { projectId: string; path: string }) {
+  const [side, setSide] = useState(true)
+  const q = useQuery({ queryKey: ['file-node', projectId, path], queryFn: () => fetchNodeByPath(projectId, path) })
+  if (q.isPending)
+    return (
+      <div className="page">
+        <Skeleton height={32} width={320} />
+        <Skeleton height={320} style={{ marginTop: 16 }} />
+      </div>
+    )
+  if (q.isError) {
+    if (q.error instanceof ApiError && q.error.status === 404) return <NotFoundPage />
+    return (
+      <div className="page">
+        <QueryError error={q.error} onRetry={() => void q.refetch()} />
+      </div>
+    )
+  }
+  const node = q.data
+  if (node.kind === 'dir') return <Navigate {...filesLink(projectId, node.path)} replace />
+  const ic = iconFor(node)
+  const parent = parentPath(node.path)
+  const parentName = node.breadcrumbs[node.breadcrumbs.length - 1]?.name ?? node.project.name
+  return (
+    <div className="viewer viewer--shell">
+      <header className="viewer__bar" aria-label="Viewer toolbar">
+        <Link className="icon-btn" {...filesLink(projectId, parent)} aria-label={`Back to ${parentName}`}>
+          <Icon name="chevron-left" size="lg" />
+        </Link>
+        <div className="viewer__title">
+          <Icon name={ic.icon} size="lg" className={ic.className} />
+          <span className="name">{node.name}</span>
+          {(node.version_count ?? 0) > 1 && <span className="badge badge--outline tag">v{node.version_count}</span>}
+        </div>
+        <div className="viewer__actions" style={{ marginLeft: 'auto' }}>
+          {canDownload(node) && (
+            <Button icon="download" onClick={() => downloadFile(node)}>
+              Download
+            </Button>
+          )}
+          <IconButton icon="panel-right" aria-label={side ? 'Hide versions' : 'Show versions'} aria-pressed={side} active={side} onClick={() => setSide((v) => !v)} />
+        </div>
+      </header>
+      <div className="viewer__body">
+        <main className="viewer__stage" aria-label="Document">
+          <Stage node={node} />
+        </main>
+        {side && (
+          <aside className="viewer__side" aria-label="Versions">
+            <h2>Versions</h2>
+            {node.permissions.includes('download') ? <VersionsList node={node} /> : <Banner tone="info">You don{'’'}t have access to earlier versions.</Banner>}
+          </aside>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export function PreviewRoute() {
+  const params = useParams({ strict: false }) as { projectId?: string; _splat?: string }
+  const path = pathFromSplat(params._splat)
+  if (!params.projectId || !path) return <NotFoundPage />
+  return (
+    <Toasts>
+      <Viewer key={`${params.projectId}:${path}`} projectId={params.projectId} path={path} />
+    </Toasts>
+  )
+}

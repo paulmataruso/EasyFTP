@@ -1,0 +1,56 @@
+import { Upload, type HttpRequest } from 'tus-js-client'
+import { queryClient } from '../../queryClient'
+import { sessionQuery } from '../../session'
+import { messageForCode } from './api'
+import { uploads, type DriverFactory } from './uploadStore'
+
+const ENDPOINT = '/uploads/'
+
+function problemMessage(body: string | undefined): string | undefined {
+  if (!body) return undefined
+  try {
+    const p = JSON.parse(body) as { code?: string; detail?: string; title?: string }
+    return messageForCode(p.code, p.detail ?? p.title)
+  } catch {
+    return undefined
+  }
+}
+
+/** tus 1.0 uploads to /uploads/ with the session cookie and X-CSRF-Token (api.md section 3). */
+export const tusDriver: DriverFactory = (item, file, cb) => {
+  const cfg = queryClient.getQueryData<{ chunk_size_bytes?: number; tus_endpoint?: string }>(['upload-config'])
+  const metadata: Record<string, string> = {
+    project_id: item.dest.projectId,
+    parent_node_id: item.dest.parentId ?? '',
+    filename: item.name,
+    conflict: item.conflict,
+  }
+  if (item.relativePath) metadata.relative_path = item.relativePath
+  if (file.lastModified) metadata.client_mtime = new Date(file.lastModified).toISOString()
+
+  const upload = new Upload(file, {
+    endpoint: cfg?.tus_endpoint ?? ENDPOINT,
+    chunkSize: cfg?.chunk_size_bytes && cfg.chunk_size_bytes > 0 ? cfg.chunk_size_bytes : 32 * 1024 * 1024,
+    retryDelays: [0, 1000, 3000, 5000],
+    removeFingerprintOnSuccess: true,
+    metadata,
+    onBeforeRequest: (req: HttpRequest) => {
+      const csrf = queryClient.getQueryData(sessionQuery.queryKey)?.csrf_token
+      if (csrf) req.setHeader('X-CSRF-Token', csrf)
+    },
+    onProgress: (loaded) => cb.onProgress(loaded),
+    onSuccess: () => cb.onSuccess(),
+    onError: (err) => {
+      const res = (err as { originalResponse?: { getBody(): string } | null }).originalResponse
+      if (!res) return cb.onError('The connection was lost.', true)
+      cb.onError(problemMessage(res.getBody()) ?? 'The upload failed.', false)
+    },
+  })
+  return {
+    start: () => upload.start(),
+    pause: () => void upload.abort(),
+    cancel: () => void upload.abort(true).catch(() => undefined),
+  }
+}
+
+uploads.setDriverFactory(tusDriver)
