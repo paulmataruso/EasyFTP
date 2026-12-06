@@ -29,3 +29,7 @@ research/sftpgo-spike/data/
 research/sftpgo-spike/testfiles/
 research/sftpgo-spike/state/
 research/sftpgo-spike/certs/
+
+# Impeccable design-review artifacts (screenshots, decision mocks)
+.impeccable/review/
+.impeccable/mocks/

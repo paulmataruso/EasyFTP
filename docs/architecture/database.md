@@ -9,23 +9,23 @@ One PostgreSQL 18 server hosts two databases with separate roles. Neither applic
 
 | Database | Owner / writer | Authoritative for | Notes |
 |---|---|---|---|
-| `easyshare` | EasyShare (`app`, `worker`, `migrate` roles) | **Everything business-related**: users, credentials, clients, projects, grants, folder rules, file index, transfers, shares, notifications, settings, branding, **audit** | Single source of truth. |
-| `sftpgo` | SFTPGo (its own role) | SFTPGo operational state only: the *derived* user records written by external auth, virtual-folder objects, the single service admin + API key, defender state, quota counters | **Derived and disposable.** Every user row can be regenerated from `easyshare`. EasyShare never reads this DB directly; it uses the SFTPGo REST API. |
+| `easyftp` | EasyFTP (`app`, `worker`, `migrate` roles) | **Everything business-related**: users, credentials, clients, projects, grants, folder rules, file index, transfers, shares, notifications, settings, branding, **audit** | Single source of truth. |
+| `sftpgo` | SFTPGo (its own role) | SFTPGo operational state only: the *derived* user records written by external auth, virtual-folder objects, the single service admin + API key, defender state, quota counters | **Derived and disposable.** Every user row can be regenerated from `easyftp`. EasyFTP never reads this DB directly; it uses the SFTPGo REST API. |
 
 Why this avoids conflicting copies:
 
-- **Passwords are stored only in `easyshare`.** SFTPGo uses the **external authentication hook**; EasyShare verifies the password. **Caveat (verified, [spike Q1](../../research/sftpgo-spike/FINDINGS.md)):** SFTPGo persists a **bcrypt hash of the last password it accepted** in its own DB and validates locally within the `external_auth_cache_time` (300 s) window. This is a derived credential copy, mitigated by: `sftpgo` DB isolated (own role, internal `db` network, never exposed); every password change, suspension or deactivation **DELETEs** the SFTPGo user, wiping the hash (sessions drop immediately, spike Q10); and a Phase 3 test of returning a random `password` in the user JSON so the client's password is never stored.
-- **Authorisation is computed only from `easyshare`** (`internal/authz`). The SFTPGo user record is a compiled, cacheable projection.
-- A drift detector (worker job) compares SFTPGo users and folders to what EasyShare would generate by **periodic comparison**, and deletes or re-syncs any difference (SFTPGo provider actions do not fire for external-auth user create/update, [spike Q13](../../research/sftpgo-spike/FINDINGS.md), so they cover only REST/admin-made changes). Virtual **folder objects are not auto-created** and login fails without them ([spike Q1](../../research/sftpgo-spike/FINDINGS.md)): they are created synchronously at project creation (`POST /api/v2/folders`) and ensured by the resync job. SFTPGo provider-action hooks flag any change made by anyone other than the EasyShare service admin as a security event.
+- **Passwords are stored only in `easyftp`.** SFTPGo uses the **external authentication hook**; EasyFTP verifies the password. **Caveat (verified, [spike Q1](../../research/sftpgo-spike/FINDINGS.md)):** SFTPGo persists a **bcrypt hash of the last password it accepted** in its own DB and validates locally within the `external_auth_cache_time` (300 s) window. This is a derived credential copy, mitigated by: `sftpgo` DB isolated (own role, internal `db` network, never exposed); every password change, suspension or deactivation **DELETEs** the SFTPGo user, wiping the hash (sessions drop immediately, spike Q10); and a Phase 3 test of returning a random `password` in the user JSON so the client's password is never stored.
+- **Authorisation is computed only from `easyftp`** (`internal/authz`). The SFTPGo user record is a compiled, cacheable projection.
+- A drift detector (worker job) compares SFTPGo users and folders to what EasyFTP would generate by **periodic comparison**, and deletes or re-syncs any difference (SFTPGo provider actions do not fire for external-auth user create/update, [spike Q13](../../research/sftpgo-spike/FINDINGS.md), so they cover only REST/admin-made changes). Virtual **folder objects are not auto-created** and login fails without them ([spike Q1](../../research/sftpgo-spike/FINDINGS.md)): they are created synchronously at project creation (`POST /api/v2/folders`) and ensured by the resync job. SFTPGo provider-action hooks flag any change made by anyone other than the EasyFTP service admin as a security event.
 
-## 2. Roles and privileges (`easyshare` DB)
+## 2. Roles and privileges (`easyftp` DB)
 
 | Role | Used by | Privileges |
 |---|---|---|
-| `easyshare_owner` | `migrate` one-shot container only | Owns all schemas and tables, and runs DDL. Its credential is not mounted into long-running containers. |
-| `easyshare_app` | API server | DML on `app.*`. On `audit.events`: **INSERT** (non-chain columns only) and **SELECT**. No UPDATE, DELETE or TRUNCATE anywhere in `audit`. |
-| `easyshare_worker` | worker | Same as `app`, plus EXECUTE on `audit.seal_batch()` and `audit.drop_archived_partition()` (SECURITY DEFINER functions with strict internal checks). |
-| `easyshare_readonly` | optional reporting / backup verification | SELECT only. |
+| `easyftp_owner` | `migrate` one-shot container only | Owns all schemas and tables, and runs DDL. Its credential is not mounted into long-running containers. |
+| `easyftp_app` | API server | DML on `app.*`. On `audit.events`: **INSERT** (non-chain columns only) and **SELECT**. No UPDATE, DELETE or TRUNCATE anywhere in `audit`. |
+| `easyftp_worker` | worker | Same as `app`, plus EXECUTE on `audit.seal_batch()` and `audit.drop_archived_partition()` (SECURITY DEFINER functions with strict internal checks). |
+| `easyftp_readonly` | optional reporting / backup verification | SELECT only. |
 
 Triggers on `audit.*` reject UPDATE, DELETE and TRUNCATE outright, **including for the owner role**, except inside the two SECURITY DEFINER functions, which set and check a transaction-local flag. See [audit-system §5](audit-system.md#5-integrity-append-only--hash-chain--signed-checkpoints).
 
@@ -273,7 +273,7 @@ CREATE TABLE app.transfers (
 CREATE INDEX transfers_open ON app.transfers (state, started_at) WHERE state IN ('started','in_progress','finalizing');
 CREATE INDEX transfers_external ON app.transfers (external_ref, path);
 
--- Write-ahead intent for non-transactional filesystem mutations made by EasyShare itself
+-- Write-ahead intent for non-transactional filesystem mutations made by EasyFTP itself
 -- (web/API/worker). See audit-system §4.2.
 CREATE TABLE app.fs_intents (
   id           uuid PRIMARY KEY,
@@ -334,7 +334,7 @@ CREATE TABLE app.branding_assets (
   active boolean NOT NULL DEFAULT false
 );
 
-CREATE TABLE app.sftpgo_sync (                      -- what EasyShare last pushed to SFTPGo, per user
+CREATE TABLE app.sftpgo_sync (                      -- what EasyFTP last pushed to SFTPGo, per user
   user_id uuid PRIMARY KEY, definition_hash bytea, synced_at timestamptz, last_error text
 );
 CREATE TABLE app.ingest_checkpoints (               -- SFTPGo log tailing position etc.

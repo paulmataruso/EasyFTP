@@ -3,17 +3,17 @@
 Status: **D1 resolved** (owner decision, 2026-12-06). Counsel review of this document is still advised before any distribution.
 Related: [overview](overview.md) · [sftpgo-assessment](sftpgo-assessment.md) · [file-transfer](file-transfer.md) · [security](security.md) · [implementation-plan](implementation-plan.md)
 
-> **Decision D1 (resolved): EasyShare is licensed under AGPL-3.0-only (option A). Date: 2026-12-06.** The repository carries a `LICENSE` file (GNU AGPL v3 text) at its root and an `// SPDX-License-Identifier: AGPL-3.0-only` header in source files from Phase 3. Options B and C are not pursued (C is kept only as a technical contingency if SFTPGo ever becomes unsuitable). The derivative-work question is no longer a blocker: EasyShare is itself AGPL-3.0-only, which is compliant either way. The SFTPGo NOTICE terms below still apply and are implemented per section 4.
+> **Decision D1 (resolved): EasyFTP is licensed under AGPL-3.0-only (option A). Date: 2026-12-06.** The repository carries a `LICENSE` file (GNU AGPL v3 text) at its root and an `// SPDX-License-Identifier: AGPL-3.0-only` header in source files from Phase 3. Options B and C are not pursued (C is kept only as a technical contingency if SFTPGo ever becomes unsuitable). The derivative-work question is no longer a blocker: EasyFTP is itself AGPL-3.0-only, which is compliant either way. The SFTPGo NOTICE terms below still apply and are implemented per section 4.
 
-> **Not legal advice.** This is an engineering reading of publicly posted licence texts as of 2026-12-06. Have qualified open-source/IP counsel review it before any distribution, sale, or hosting of EasyShare for third parties. Licence pages can change; re-check at the Phase 3 version pin.
+> **Not legal advice.** This is an engineering reading of publicly posted licence texts as of 2026-12-06. Have qualified open-source/IP counsel review it before any distribution, sale, or hosting of EasyFTP for third parties. Licence pages can change; re-check at the Phase 3 version pin.
 
 ## 1. Summary verdict
 
 | Question | Answer |
 |---|---|
 | Can we run SFTPGo v2.7.6 (OSS) as the protocol engine? | Yes, but it brings AGPL-3.0-only plus additional terms (NOTICE, AGPL s7.3(b)/13.1) |
-| Is EasyShare's NOTICE trigger condition met? | **Yes.** SFTPGo is offered over the network and is configured through our frontend (REST API + hooks), even though unmodified |
-| Is EasyShare a derivative work of SFTPGo? | **Uncertain.** SFTPGo's authors say tightly coupled integrations may be; many lawyers say arm's-length network communication with a separate unmodified program is not. Practical risk is a dispute with the licensor |
+| Is EasyFTP's NOTICE trigger condition met? | **Yes.** SFTPGo is offered over the network and is configured through our frontend (REST API + hooks), even though unmodified |
+| Is EasyFTP a derivative work of SFTPGo? | **Uncertain.** SFTPGo's authors say tightly coupled integrations may be; many lawyers say arm's-length network communication with a separate unmodified program is not. Practical risk is a dispute with the licensor |
 | Is the proprietary SFTPGo theme a problem? | No. We disable WebAdmin/WebClient, so it is not used |
 | Is there a commercial licence for the OSS edition? | None stated. Enterprise is under a separate EULA; whether it covers embedding behind our own UI is unknown |
 | Any other copyleft concern? | ClamAV (GPL-2.0) runs as a separate daemon over clamd's socket protocol, no linking. River and resvg need verification (section 2) |
@@ -65,7 +65,7 @@ The OSS edition is "GNU AGPL-3.0-only with additional terms". The NOTICE ("Addit
 
 Then you must:
 
-| # | Term | Meaning for EasyShare |
+| # | Term | Meaning for EasyFTP |
 |---|---|---|
 | a | Reasonable but clear attribution to the SFTPGo project and authors | About/legal page entry |
 | b | Do not imply endorsement or affiliation | No SFTPGo logos or "official" wording |
@@ -73,20 +73,20 @@ Then you must:
 
 The page states these terms "cannot be removed without our written permission".
 
-EasyShare meets condition 1 (users connect to SFTPGo directly over SFTP/FTP/FTPS/WebDAV) and condition 2 (the app creates users, folders and permissions through the REST API and decides every login and operation through hooks). We should assume the terms apply.
+EasyFTP meets condition 1 (users connect to SFTPGo directly over SFTP/FTP/FTPS/WebDAV) and condition 2 (the app creates users, folders and permissions through the REST API and decides every login and operation through hooks). We should assume the terms apply.
 
 ### 3.2 The derivative-work question
 
 | Position | Source | Consequence |
 |---|---|---|
-| Arm's-length network communication (HTTP hooks, REST) between separate programs, one unmodified, does not create a combined work | Common view among many lawyers; FSF-style analysis is more cautious for intimate data exchange | EasyShare stays outside the AGPL; only NOTICE terms apply |
-| Tight coupling via REST makes the integrator's SaaS a derivative work, "unchanged by the involvement of containers"; a managed file transfer product "essentially only an interface around SFTPGo" will most likely be a derivative work | SFTPGo licensing page | EasyShare itself would need to be AGPL-3.0 with source offered to network users |
+| Arm's-length network communication (HTTP hooks, REST) between separate programs, one unmodified, does not create a combined work | Common view among many lawyers; FSF-style analysis is more cautious for intimate data exchange | EasyFTP stays outside the AGPL; only NOTICE terms apply |
+| Tight coupling via REST makes the integrator's SaaS a derivative work, "unchanged by the involvement of containers"; a managed file transfer product "essentially only an interface around SFTPGo" will most likely be a derivative work | SFTPGo licensing page | EasyFTP itself would need to be AGPL-3.0 with source offered to network users |
 | Unmodified use where users clearly know SFTPGo is used has "basically no obligations" beyond attribution and source availability for the exact version | SFTPGo licensing page | The best case for us |
 
-Where EasyShare sits:
+Where EasyFTP sits:
 
 - **Against us:** protocol access (SFTP/FTP/FTPS/WebDAV) is delivered by SFTPGo; we configure it through REST and gate every login and operation by hook. Part of our audit design depends on its event stream. A reviewer could call this tightly coupled.
-- **For us:** EasyShare is far more than a SFTPGo interface (web UI, project/client model, audit chain, tus uploads, previews, sharing, AV). SFTPGo is replaceable behind a boundary and is used unmodified in its own container. The web data path does not touch SFTPGo.
+- **For us:** EasyFTP is far more than a SFTPGo interface (web UI, project/client model, audit chain, tus uploads, previews, sharing, AV). SFTPGo is replaceable behind a boundary and is used unmodified in its own container. The web data path does not touch SFTPGo.
 
 **Uncertainty:** no court has settled this for SFTPGo's additional terms, and the licensor has published a contrary interpretation. The realistic risk is not litigation over the law but a dispute or takedown request from the licensor against a commercial product. For a company self-hosting for its own use, with source published (Option A), the risk is negligible.
 
@@ -114,21 +114,21 @@ Implemented in the UI in Phase 8 (About/legal page and footer link), verified in
 | 4 | No implied endorsement or affiliation; no SFTPGo logo | All copy | 8 | Product |
 | 5 | Prominent link, for all remote users, to the Corresponding Source of the exact SFTPGo version in use (tag URL; version read from the pinned image at build time, not hard-coded) | About page, footer link, protocol connection instructions | 8 | Frontend, Build |
 | 6 | Trademark line: "SFTPGo is a trademark of Nicola Murino" (confirm current wording at Phase 3 pin); the product name never contains "SFTPGo", no "Powered by SFTPGo" branding | About page, branding config validation | 8 | Frontend, Product |
-| 7 | AGPL section 13 offer: "Source code" link (footer and About) to the source of the exact running EasyShare version; version and commit shown on the About page; deployments that modify the code keep the link accurate | Footer, About page, build-time value | 8 | Frontend, Build |
+| 7 | AGPL section 13 offer: "Source code" link (footer and About) to the source of the exact running EasyFTP version; version and commit shown on the About page; deployments that modify the code keep the link accurate | Footer, About page, build-time value | 8 | Frontend, Build |
 | 8 | Keep SFTPGo unmodified; if ever patched, publish the patched source and update the link; do not charge for the unmodified SFTPGo binary | Build | ongoing | Backend |
 | 9 | Keep SFTPGo's NOTICE and LICENSE files in the image and release artefacts; ship third-party licence texts (SBOM + notices file) | Packaging | 3, 9 | Build |
 | 10 | Re-verify the SFTPGo version, source link and licence text on every SFTPGo upgrade | Upgrade runbook | ongoing | Backend |
 | 11 | Phase 9 verification: all items above checked against the release build, including the SBOM licence scan | Release checklist | 9 | Build |
 
-The EasyShare version, commit and the SFTPGo version and source link are single build-time values so the UI cannot drift from the deployed images.
+The EasyFTP version, commit and the SFTPGo version and source link are single build-time values so the UI cannot drift from the deployed images.
 
 ## 5. Decision options
 
 Resolved by D1: **Option A** is adopted; **B and C are not pursued** (C remains only a technical contingency). The comparison is kept for the record.
 
-| | A. License EasyShare under AGPL-3.0 (**chosen, D1**) | B. Stay proprietary, get SFTPGo's permission (not pursued) | C. Replace SFTPGo with an in-house gateway (not pursued) |
+| | A. License EasyFTP under AGPL-3.0 (**chosen, D1**) | B. Stay proprietary, get SFTPGo's permission (not pursued) | C. Replace SFTPGo with an in-house gateway (not pursued) |
 |---|---|---|---|
-| Idea | Publish all EasyShare source under AGPL-3.0-only | Ask the SFTPGo team for written permission or a commercial agreement | Build the protocol gateway on pkg/sftp, ftpserverlib and x/net/webdav (the permissive libraries SFTPGo itself uses) |
+| Idea | Publish all EasyFTP source under AGPL-3.0-only | Ask the SFTPGo team for written permission or a commercial agreement | Build the protocol gateway on pkg/sftp, ftpserverlib and x/net/webdav (the permissive libraries SFTPGo itself uses) |
 | Compliance | Compliant regardless of how the derivative-work question resolves | Depends on the agreement; cost and time unknown | No AGPL component; compliant |
 | Cost | Lowest | Unknown (licence fee, negotiation time) | About 6-10 extra engineering weeks, plus ongoing maintenance |
 | Fit with a company self-hosting for itself | Good; AGPL allows internal use, and source is offered to its own users | Good | Good |
@@ -142,7 +142,7 @@ Resolved by D1: **Option A** is adopted; **B and C are not pursued** (C remains 
 
 Contact support@sftpgo.com; get answers in writing.
 
-1. Does EasyShare's architecture (own UI, SFTPGo unmodified in its own container, configured via REST and hooks) fall under the NOTICE terms only, or is it a derivative work in your view?
+1. Does EasyFTP's architecture (own UI, SFTPGo unmodified in its own container, configured via REST and hooks) fall under the NOTICE terms only, or is it a derivative work in your view?
 2. Is there a commercial licence or AGPL exception for the OSS edition?
 3. Does the Enterprise EULA permit embedding behind our own UI, and under what terms?
 4. May a commercial product carry a nominative attribution to SFTPGo on its About page?
@@ -157,7 +157,7 @@ Contact support@sftpgo.com; get answers in writing.
 | Compatible dependencies | All permissive dependencies above are AGPL-compatible (Apache-2.0 is compatible with GPLv3/AGPLv3). The GPL-2.0-only ClamAV is a separate program, not combined |
 | Contributions | Add a contributor licence statement (DCO or CLA) if outside contributors are expected |
 
-For a single construction company running its own deployment, A costs almost nothing: users of its portal receive a link to source they will never use. It blocks only selling EasyShare as closed software.
+For a single construction company running its own deployment, A costs almost nothing: users of its portal receive a link to source they will never use. It blocks only selling EasyFTP as closed software.
 
 ## 6. Recommendation (superseded by D1)
 
@@ -182,7 +182,7 @@ The design isolates SFTPGo behind a **transfer engine** boundary:
 
 | Item | Needed by | Owner |
 |---|---|---|
-| ~~Decide: sell/distribute EasyShare or not~~ Resolved by D1 (AGPL-3.0-only) | Done | Product owner |
+| ~~Decide: sell/distribute EasyFTP or not~~ Resolved by D1 (AGPL-3.0-only) | Done | Product owner |
 | Counsel review of this document | Before any distribution | Product owner |
 | ~~Email SFTPGo (Option B questions)~~ Not pursued | n/a | Product owner |
 | Verify River and resvg licences | Phase 3 pin | Backend |

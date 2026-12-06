@@ -7,8 +7,8 @@ Related: [database §5](database.md#5-schema-audit) · [file-transfer](file-tran
 
 | # | Guarantee | Scope |
 |---|---|---|
-| G1 | **No unaudited mutation through EasyShare.** Every state change made by the web UI, the API, share links or the worker commits *together with* its audit event, or not at all. | Web, API, share, worker |
-| G2 | **No unaudited data access through EasyShare.** File content is not served until a `*.started` event is durably committed. | Web download, preview, share download |
+| G1 | **No unaudited mutation through EasyFTP.** Every state change made by the web UI, the API, share links or the worker commits *together with* its audit event, or not at all. | Web, API, share, worker |
+| G2 | **No unaudited data access through EasyFTP.** File content is not served until a `*.started` event is durably committed. | Web download, preview, share download |
 | G3 | **Protocol operations are recorded synchronously** while the audit store is healthy. Transfers and deletions are **denied** when it isn't (fail closed). | SFTP, FTP/FTPS, WebDAV |
 | G4 | **Protocol operations that can't be pre-empted** (rename, mkdir, rmdir, copy) are recorded synchronously when healthy, and **eventually** from SFTPGo's own log when not. The kill switch bounds that exposure to sessions already open. | SFTP, FTP/FTPS, WebDAV |
 | G5 | **Every transfer reaches a terminal state:** completed, failed, cancelled, interrupted, or unknown with a reason, even if a process dies mid-transfer. "Completed" is never inferred from a request alone. Protocol downloads count as completed only if the server sent every byte, and FTP upload completions are flagged *unverifiable* ([sftpgo-assessment L17–L18](sftpgo-assessment.md#5-limitations-and-mitigations)). | All channels |
@@ -66,7 +66,7 @@ flowchart TB
     WK[Worker jobs]
     SG[SFTPGo: SFTP · FTP/FTPS · WebDAV]
   end
-  subgraph App["EasyShare app (Go)"]
+  subgraph App["EasyFTP app (Go)"]
     SVC[Domain services]
     AW["audit.Writer<br/>(validate · redact · canonicalise · content_hash)"]
     HK["Hook endpoints (internal listener)<br/>external-auth · actions · connect/disconnect · provider"]
@@ -124,7 +124,7 @@ err := db.InTx(ctx, func(tx pgx.Tx) error {
 
 ### 4.2 Pattern B: filesystem mutation through a write-ahead intent
 
-Files aren't transactional, so EasyShare-initiated file operations go through `app.fs_intents`:
+Files aren't transactional, so EasyFTP-initiated file operations go through `app.fs_intents`:
 
 1. **Tx 1:** insert intent `pending` (op, from, to, actor). Commit. *If this fails, nothing happens and the user gets an error: fail closed.*
 2. **Perform** the filesystem operation (rename into trash, move, mkdir, finalize upload) through `os.Root`.
@@ -132,7 +132,7 @@ Files aren't transactional, so EasyShare-initiated file operations go through `a
 4. If step 2 fails, Tx 2 records outcome `failure` and marks the intent `failed`.
 5. **Crash recovery:** at startup and every minute, the worker examines intents still `pending` after a grace period. It checks the disk to decide whether the operation took effect, writes the audit event with `metadata.recovered=true`, and marks the intent `recovered`.
 
-So EasyShare never makes a filesystem change without a durable record of the attempt, and every attempt reaches a recorded outcome.
+So EasyFTP never makes a filesystem change without a durable record of the attempt, and every attempt reaches a recorded outcome.
 
 ### 4.3 Pattern C: reads and transfers (state machine)
 
@@ -186,14 +186,14 @@ The exposure window for un-preventable protocol mutations is therefore the time 
 
 ### 4.5 Durability settings
 
-- `synchronous_commit = on` (the default) is **required** for the `easyshare` database. `easyshare doctor` and the app's startup check refuse to run otherwise.
+- `synchronous_commit = on` (the default) is **required** for the `easyftp` database. `easyftp doctor` and the app's startup check refuse to run otherwise.
 - A DEFAULT partition catches inserts if a monthly partition is missing. The worker creates partitions three months ahead and raises an alert whenever the DEFAULT partition is non-empty. Inserts therefore never fail because of partition maintenance.
 
 ## 5. Integrity: append-only + hash chain + signed checkpoints
 
 ### 5.1 Append-only enforcement (database level)
 
-- **Privileges.** The `easyshare_app` and `easyshare_worker` roles have `INSERT` on content columns only, plus `SELECT`. They have no `UPDATE`, `DELETE` or `TRUNCATE` on any `audit.*` table.
+- **Privileges.** The `easyftp_app` and `easyftp_worker` roles have `INSERT` on content columns only, plus `SELECT`. They have no `UPDATE`, `DELETE` or `TRUNCATE` on any `audit.*` table.
 - **Triggers.** `BEFORE UPDATE` raises unless the transaction-local flag `audit.sealing` is set (only `audit.seal_batch()` sets it) *and* only chain columns change from NULL to non-NULL. `BEFORE DELETE` and `BEFORE TRUNCATE` always raise, except inside `audit.drop_archived_partition()`, and partition drops go through that function's checks.
 - **No application code path** exists to edit or delete events. The API has no such endpoint, and the repository layer for `audit` exposes `Insert` and query methods only.
 
@@ -205,7 +205,7 @@ Concurrent transactions commit out of order, so events are **chained by a single
 content_hash_i = SHA-256( JCS(content fields of event i) )            -- computed by the writer in Go
 chain_hash_i   = SHA-256( chain_hash_{i-1} ‖ content_hash_i ‖ int64be(seq_i)
                           ‖ int64be(recorded_at_i µs) ‖ uuid_bytes(id_i) )
-genesis        = SHA-256("easyshare-audit-genesis-v1" ‖ installation_id)
+genesis        = SHA-256("easyftp-audit-genesis-v1" ‖ installation_id)
 ```
 
 `audit.seal_batch(max)` is a SECURITY DEFINER PL/pgSQL function. It runs in the singleton worker every 250 ms and:
@@ -229,7 +229,7 @@ Only committed rows are visible, so rolled-back events never enter the chain. A 
 
 ### 5.4 Verification
 
-`easyshare audit verify [--from SEQ] [--full] [--bundle FILE]` and a scheduled worker job (incremental hourly, full weekly) check that:
+`easyftp audit verify [--from SEQ] [--full] [--bundle FILE]` and a scheduled worker job (incremental hourly, full weekly) check that:
 
 1. every row's `content_hash` matches its recomputed canonical content (detects edited fields);
 2. the chain links with no gaps in `chain_seq` (detects deletion, insertion and reordering);
@@ -294,7 +294,7 @@ Each hook handler resolves `username → user`, `virtual path → (project, proj
 
 - **Admin viewer** (`audit.view`): filters for every field the requirement names (username, client, project, filename/path with trigram search, folder prefix, event type and category, source, outcome, IP/CIDR, date range). Keyset pagination, a detail drawer showing the full record with chain position and seal status, and links to "same transfer", "same session" and "same correlation".
 - **Timelines:** the user activity timeline is `actor_user_id`; the project timeline is `project_id`; the client timeline is `client_id`. These are the same query with different predicates, so there's no separate store.
-- **Exports** (`audit.export`): streaming CSV and JSONL, chunked and never buffered in memory. Each export is itself audited, with its filter. A **verifiable bundle** (JSONL + chain segment + checkpoints) can be checked offline with `easyshare audit verify --bundle`.
+- **Exports** (`audit.export`): streaming CSV and JSONL, chunked and never buffered in memory. Each export is itself audited, with its filter. A **verifiable bundle** (JSONL + chain segment + checkpoints) can be checked offline with `easyftp audit verify --bundle`.
 - **Client activity** (served from a separate endpoint with a fixed predicate; D2 default): **members** see their own activity in their granted projects. The **client master** sees their whole team's file and folder events, team account events (`account.team.*`) and team login successes/failures, all limited to their client's projects. Actors are shown by display name only. **Never** IP addresses or user agents, never other clients' data, and never operator-side security or admin events. `actor_role` values: `portal_admin`, `staff:<role>`, `client_master`, `client_member`.
 
 ## 11. Audit health (admin dashboard + `/readyz`)

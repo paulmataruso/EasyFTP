@@ -30,24 +30,24 @@ flowchart LR
 | Protocols | SFTPGo on the same `/data` (virtual folders) | Sync hooks plus witness log (Pattern D, [audit §4.4](audit-system.md#44-pattern-d-protocol-operations)) |
 
 **Why the web path does not go through SFTPGo.**
-- SFTPGo OSS has no file API that lets a trusted service act for a user. Its REST API manages users, folders and connections; the file API belongs to the WebClient UI and needs the user's own credentials (which EasyShare does not hold). The WebClient is disabled by design.
+- SFTPGo OSS has no file API that lets a trusted service act for a user. Its REST API manages users, folders and connections; the file API belongs to the WebClient UI and needs the user's own credentials (which EasyFTP does not hold). The WebClient is disabled by design.
 - Going through SFTPGo would turn every web operation into an after-the-fact hook event, losing the write-ahead `fs_intents` and fail-closed behaviour ([audit §4.2](audit-system.md#42-pattern-b-filesystem-mutation-through-a-write-ahead-intent)).
 - Resumable uploads need tus semantics on a staging file and a same-filesystem atomic rename, which only the app can control ([storage §5.1](storage.md#51-web-uploads-tus)).
 - The cost is two implementations of the rules. `internal/authz` ([permissions §3.4](permissions.md#34-effective-permission-algorithm)) is the single source for both, and the SFTPGo user is compiled from it.
 
 ## 2. SFTPGo configuration
 
-EasyShare **renders** `sftpgo.json` (and the env overrides) from its own settings at `easyshare init` and on settings change; operators edit EasyShare settings, never the file. `easyshare doctor` compares the rendered file to the running config, and the drift detector (§4.4) re-checks it.
+EasyFTP **renders** `sftpgo.json` (and the env overrides) from its own settings at `easyftp init` and on settings change; operators edit EasyFTP settings, never the file. `easyftp doctor` compares the rendered file to the running config, and the drift detector (§4.4) re-checks it.
 
 | Setting | Value | Reason |
 |---|---|---|
 | `data_provider.driver` | `postgresql` | SFTPGo state is derived and disposable; shares the Postgres container |
-| `data_provider.name` / role | database `sftpgo`, own role with no access to `easyshare` | Separation of authoritative and derived data ([database](database.md)) |
+| `data_provider.name` / role | database `sftpgo`, own role with no access to `easyftp` | Separation of authoritative and derived data ([database](database.md)) |
 | `data_provider.create_default_admin` | `true` **only** during bootstrap, then `false` | No default admin lingering; see §3 |
-| `data_provider.external_auth_hook` | `http://app:8081/internal/sftpgo/auth` | EasyShare is the only credential store |
+| `data_provider.external_auth_hook` | `http://app:8081/internal/sftpgo/auth` | EasyFTP is the only credential store |
 | `data_provider.external_auth_scope` | `1` (password only) | Public key and keyboard-interactive are disabled in v1 |
 | `data_provider.external_auth_cache_time` | `300` (s; also returned in the user JSON) | Without it the auth hook runs on every WebDAV request (each an argon2id verify). Window is not extended by activity; a wrong password inside it is rejected locally. Revocation is immediate via `DELETE` user; 300 s is only the fallback bound if the SFTPGo API is unreachable ([spike Q1](../../research/sftpgo-spike/FINDINGS.md), [Q10](../../research/sftpgo-spike/FINDINGS.md)). The app also keeps a 60 s in-memory verified-credential cache keyed by `(username, HMAC(password), security_stamp)` to absorb bursts |
-| `data_provider.actions.execute_on` / `hook` | `add`, `update`, `delete` (provider events), hook `http://app:8081/internal/sftpgo/provider` | Drift: any change not made by `easyshare-svc` raises an alert |
+| `data_provider.actions.execute_on` / `hook` | `add`, `update`, `delete` (provider events), hook `http://app:8081/internal/sftpgo/provider` | Drift: any change not made by `easyftp-svc` raises an alert |
 | `common.actions.execute_on` | all 13: `pre-download`, `download`, `first-download`, `pre-upload`, `upload`, `first-upload`, `pre-delete`, `delete`, `rename`, `mkdir`, `rmdir`, `ssh_cmd`, `copy` (verify list against 2.7.6 in Phase 3) | Complete operation capture |
 | `common.actions.execute_sync` | all of the above except `pre-*` are listed so they block; `pre-*` are always synchronous | Only a failed sync `upload` hook has an effect: SFTPGo deletes the target (fail closed). Failures of `download`, `rename`, `mkdir`, `rmdir`, `delete`, `copy` hooks change nothing ([spike Q4](../../research/sftpgo-spike/FINDINGS.md); [audit §4.4](audit-system.md#44-pattern-d-protocol-operations)) |
 | `common.actions.hook` | `http://app:8081/internal/sftpgo/action` | |
@@ -76,29 +76,29 @@ EasyShare **renders** `sftpgo.json` (and the env overrides) from its own setting
 | `webdavd.cache.users.max_size` | 500 | Bound memory |
 | `httpd.bindings[0]` | port `8080`, internal only, `enable_rest_api: true`, `enable_web_admin: false`, `enable_web_client: false` | Only the API is reachable, and only from `backend` network |
 | Event Manager rule | trigger "IP blocked" (defender), action HTTP to `http://app:8081/internal/sftpgo/event` | Brings defender bans into audit |
-| `http.*` (client section) | `timeout: 60`s (must cover the pre-upload version copy; the app still answers other hooks in ms), `retry_max: 3` set explicitly, `headers: [{key: X-EasyShare-Hook, value: <secret from file>}]` | SFTPGo retries 5xx 3 times (+2, +6, +14 s; 4 deliveries) for pre-hooks, sync actions and post-connect; 4xx and external auth are never retried (undocumented; [spike Q1/Q4/Q11](../../research/sftpgo-spike/FINDINGS.md)). All handlers are idempotent (§5); deliberate denies are `403`, transient failures `503`. SFTPGo sends **no** auth header by default; the shared-secret `headers` entry is NOT TESTED (Phase 3), so rely also on network isolation (internal listener, source-network check) |
-| `log_file_path`, `log_level`, `log_max_size`, `log_max_backups`, `log_max_age`, `log_compress`, `log_utc_time` | `/logs/sftpgo.log`, `info`, rotation via these flags, UTC | JSON log is the witness stream ingested by the worker. SFTPGo logs failed logins only at debug level; EasyShare's external auth is the record of every credential attempt, so the level stays `info` ([spike Q12](../../research/sftpgo-spike/FINDINGS.md)). Log `connection_id` equals the hook `session_id` (120/120); WebDAV `login` lines have no `connection_id` |
+| `http.*` (client section) | `timeout: 60`s (must cover the pre-upload version copy; the app still answers other hooks in ms), `retry_max: 3` set explicitly, `headers: [{key: X-EasyFTP-Hook, value: <secret from file>}]` | SFTPGo retries 5xx 3 times (+2, +6, +14 s; 4 deliveries) for pre-hooks, sync actions and post-connect; 4xx and external auth are never retried (undocumented; [spike Q1/Q4/Q11](../../research/sftpgo-spike/FINDINGS.md)). All handlers are idempotent (§5); deliberate denies are `403`, transient failures `503`. SFTPGo sends **no** auth header by default; the shared-secret `headers` entry is NOT TESTED (Phase 3), so rely also on network isolation (internal listener, source-network check) |
+| `log_file_path`, `log_level`, `log_max_size`, `log_max_backups`, `log_max_age`, `log_compress`, `log_utc_time` | `/logs/sftpgo.log`, `info`, rotation via these flags, UTC | JSON log is the witness stream ingested by the worker. SFTPGo logs failed logins only at debug level; EasyFTP's external auth is the record of every credential attempt, so the level stays `info` ([spike Q12](../../research/sftpgo-spike/FINDINGS.md)). Log `connection_id` equals the hook `session_id` (120/120); WebDAV `login` lines have no `connection_id` |
 | `mfa` | not configured | MFA deferred in v1 (D3); see [security](security.md#44-mfa-and-protocol-credentials) |
 | `sftpd.*` symlink handling (`setstat_mode` aside) | symlinks never created; `create_symlinks` never granted; any global symlink follow option off (verify key name in Phase 3) | Isolation invariant I2 ([permissions §4](permissions.md#4-isolation-invariants)). `sftpgo-copy` is disabled together with SSH commands; SFTP has no copy (copy-data extension unsupported) and FTP has no copy verb ([spike Q7](../../research/sftpgo-spike/FINDINGS.md)) |
 
 ## 3. Bootstrap and service identity
 
-1. `easyshare init` starts SFTPGo once with `create_default_admin=true` and a random bootstrap admin password from a secret file.
-2. The `migrate`/init step logs in as that admin and creates **`easyshare-svc`**, a second admin whose permissions are the minimum: manage users, manage folders, close connections (`close_conns`), view/reset quotas, manage defender (`view_defender`, `manage_defender`). No `admins`, `system`, `retention`, `events` write, or `api_keys` permissions (verify permission names in Phase 3).
-3. It creates an **API key** for `easyshare-svc` and stores it as a secret file; the app sends `X-SFTPGO-API-KEY`. API-key auth requires `allow_api_key_auth` on the `easyshare-svc` admin profile; JWT via `/api/v2/token` is the alternative ([spike Q10](../../research/sftpgo-spike/FINDINGS.md)). The REST calls used (`DELETE /api/v2/users/{u}`, `PUT …?disconnect=1`, `GET/DELETE /api/v2/connections`) drop live sessions immediately; `PUT /api/v2/quotas/folders/{name}/usage?mode=add|reset` makes optional quota sync viable.
+1. `easyftp init` starts SFTPGo once with `create_default_admin=true` and a random bootstrap admin password from a secret file.
+2. The `migrate`/init step logs in as that admin and creates **`easyftp-svc`**, a second admin whose permissions are the minimum: manage users, manage folders, close connections (`close_conns`), view/reset quotas, manage defender (`view_defender`, `manage_defender`). No `admins`, `system`, `retention`, `events` write, or `api_keys` permissions (verify permission names in Phase 3).
+3. It creates an **API key** for `easyftp-svc` and stores it as a secret file; the app sends `X-SFTPGO-API-KEY`. API-key auth requires `allow_api_key_auth` on the `easyftp-svc` admin profile; JWT via `/api/v2/token` is the alternative ([spike Q10](../../research/sftpgo-spike/FINDINGS.md)). The REST calls used (`DELETE /api/v2/users/{u}`, `PUT …?disconnect=1`, `GET/DELETE /api/v2/connections`) drop live sessions immediately; `PUT /api/v2/quotas/folders/{name}/usage?mode=add|reset` makes optional quota sync viable.
 4. The bootstrap admin's password is rotated to a random value that is **stored nowhere**, then the admin is disabled. `create_default_admin` is rendered `false` from then on.
-5. There are no human SFTPGo admins and no admin UI. Any provider event (`add`/`update`/`delete` on admins, users, folders) not attributable to `easyshare-svc` raises `security.config.drift` (§4.4).
-6. Recovery from a lost API key: `easyshare admin sftpgo-reset` stops SFTPGo, re-enables bootstrap, repeats steps 1-4, and is an audited CLI operation.
+5. There are no human SFTPGo admins and no admin UI. Any provider event (`add`/`update`/`delete` on admins, users, folders) not attributable to `easyftp-svc` raises `security.config.drift` (§4.4).
+6. Recovery from a lost API key: `easyftp admin sftpgo-reset` stops SFTPGo, re-enables bootstrap, repeats steps 1-4, and is an audited CLI operation.
 
 ## 4. Provisioning model
 
-SFTPGo's database is a cache of what EasyShare computes. Three mechanisms keep it correct.
+SFTPGo's database is a cache of what EasyFTP computes. Three mechanisms keep it correct.
 
 | Mechanism | When | Role |
 |---|---|---|
 | **Lazy** | Every login (external auth) | Returns the full user JSON; authoritative for that session. `external_auth_cache_time` is 300 s (§2) |
 | **Proactive** | Access-change pipeline ([permissions §5](permissions.md#5-lifecycle-propagation)) | `PUT /api/v2/users/{u}?disconnect=1` or `DELETE`, plus close connections, with a durable `sftpgo.resync(user)` job enqueued in the same tx. Every password change, suspension or deactivation **DELETEs** the SFTPGo user (wipes the stored password hash; drops sessions immediately, [spike Q10](../../research/sftpgo-spike/FINDINGS.md)) |
-| **Drift detector** | Worker job (hourly) and on provider events | Lists SFTPGo users/folders, recompiles each from `authz`, diffs, repairs, and audits differences as `security.config.drift`. Periodic comparison is the only detector for EasyShare-made user changes: provider actions are not fired for external-auth user create/update or default-admin creation, so provider hook alerts cover only REST/admin-made changes ([spike Q13](../../research/sftpgo-spike/FINDINGS.md)) |
+| **Drift detector** | Worker job (hourly) and on provider events | Lists SFTPGo users/folders, recompiles each from `authz`, diffs, repairs, and audits differences as `security.config.drift`. Periodic comparison is the only detector for EasyFTP-made user changes: provider actions are not fired for external-auth user create/update or default-admin creation, so provider hook alerts cover only REST/admin-made changes ([spike Q13](../../research/sftpgo-spike/FINDINGS.md)) |
 
 **Password hash in the SFTPGo DB.** SFTPGo stores a bcrypt hash of the last password accepted via external auth and validates locally within the cache window ([spike Q1](../../research/sftpgo-spike/FINDINGS.md)). This is a derived credential copy. Mitigations: the `sftpgo` DB has its own role, sits on the internal `db` network and is never exposed; credential changes and suspensions DELETE the user (above); the cache window bounds local validation. Phase 3 test: whether returning a random `password` in the user JSON prevents storing the client's password.
 
@@ -135,14 +135,14 @@ SFTPGo's database is a cache of what EasyShare computes. Three mechanisms keep i
     "file_patterns": []
   },
   "external_auth_cache_time": 300,
-  "description": "easyshare:user:3f9c1a2e-...",
-  "additional_info": "{\"easyshare_user_id\":\"3f9c1a2e-...\",\"client_id\":\"c0d1...\",\"policy_rev\":42}"
+  "description": "easyftp:user:3f9c1a2e-...",
+  "additional_info": "{\"easyftp_user_id\":\"3f9c1a2e-...\",\"client_id\":\"c0d1...\",\"policy_rev\":42}"
 }
 ```
 
 Notes on the example:
 - Per-directory permissions are expressed on the virtual path, e.g. `"/Riverside Tower": ["list","download","upload","overwrite","create_dirs","rename_files","rename_dirs","delete_files","delete_dirs","copy"]` and a narrowing entry `"/Riverside Tower/Contract Documents": ["list","download"]` from a folder rule ([permissions §3.3](permissions.md#33-folder-rules-optional-narrowing)). The `permissions` map holds these in the real payload; the example elides them for brevity. Permission names map per [permissions §3.1](permissions.md#31-atomic-file-permissions).
-- `quota_size`/`quota_files` are per-virtual-folder; `0` means unlimited (project quota semantics in [storage §9](storage.md#9-quotas-and-usage)). EasyShare remains the quota authority; the pre-upload hook enforces it (§6).
+- `quota_size`/`quota_files` are per-virtual-folder; `0` means unlimited (project quota semantics in [storage §9](storage.md#9-quotas-and-usage)). EasyFTP remains the quota authority; the pre-upload hook enforces it (§6).
 - `denied_login_methods` lists every method except `password`; `denied_protocols` is the complement of the user's `allowed_protocols` ([permissions §6](permissions.md#6-protocol-access-policy)). The hook also rejects based on the actual protocol (SSH/FTP/DAV; FTPS vs FTP is not distinguishable in the payload, see §2) in its own logic, not only via the returned user.
 - `allowed_ip` is compiled from `ip_rules`. Never present: `create_symlinks`, `chmod`, `chown`, `chtimes`.
 - `home_dir=/data/homes/empty` is read-only and empty, so a user with no grants sees an empty root.
@@ -172,7 +172,7 @@ Notes on the example:
 
 ### 4.4 Drift
 
-The `provider` hook receives `add|update|delete` on `user|folder|admin|api_key...`. When `username` of the acting admin is not `easyshare-svc` (or the object is not in the expected set), the handler records `security.config.drift` severity `high` and the worker repairs from `authz`. The periodic job catches missed events and verifies the rendered `upload_mode=1`.
+The `provider` hook receives `add|update|delete` on `user|folder|admin|api_key...`. When `username` of the acting admin is not `easyftp-svc` (or the object is not in the expected set), the handler records `security.config.drift` severity `high` and the worker repairs from `authz`. The periodic job catches missed events and verifies the rendered `upload_mode=1`.
 
 ## 5. Hook endpoints
 
@@ -184,10 +184,10 @@ Served only by the **internal listener `:8081`**; Caddy has no route to it and t
 | `POST /internal/sftpgo/action` | `common.actions` | Yes (all) | Hook auth, idempotency, path mapping, authz re-check for `pre-*` | Per §6: audit events, `transfers`, `file_nodes` index, `trash_items`, `file_versions` | `200` empty; `403` on `pre-*` = deliberate deny; `503` = transient store failure | `pre-*`: deny (never 5xx for a policy decision). `upload`: `503` is retried 3x over ~14 s, then SFTPGo deletes the file (§6). Others: operation already applied, `503` only delays; witness log backfills |
 | `GET /internal/sftpgo/connect` | `post_connect_hook` | Yes | Source IP vs global and per-user IP rules, protocol enabled, ban list. Fires per WebDAV request, before auth, with no username ([spike Q11](../../research/sftpgo-spike/FINDINGS.md)) | `security.connection.rejected` on denial (aggregated per [audit §8](audit-system.md#8-noise-control-without-losing-events)) | `200` / `403`; never `5xx` (retried, 14 s) | `403` when the decision is "deny"; in-memory O(1) lookup (IP rules) so it cannot fail on the store |
 | `GET /internal/sftpgo/disconnect` | `post_disconnect_hook` | Async-tolerant | Hook auth | Closes `protocol_sessions` row with duration; `auth.session.ended` | `200` | Logged; worker sweeper closes orphans via `GET /api/v2/connections` |
-| `POST /internal/sftpgo/provider` | `data_provider.actions` | No | Hook auth | `security.config.drift` when actor is not `easyshare-svc` | `200` | Retry by drift job |
+| `POST /internal/sftpgo/provider` | `data_provider.actions` | No | Hook auth | `security.config.drift` when actor is not `easyftp-svc` | `200` | Retry by drift job |
 | `POST /internal/sftpgo/event` | Event Manager rules | No | Hook auth | `security.ip.blocked` (defender), others as added | `200` | Witness log still shows the ban; drift job lists bans via REST |
 
-**Hook authentication.** Every request carries `X-EasyShare-Hook: <secret>`, compared in constant time. The source address must be inside the sftpgo container's network (`backend`). A failure returns `403` and records `security.hook.rejected` (aggregated); the secret itself is never logged.
+**Hook authentication.** Every request carries `X-EasyFTP-Hook: <secret>`, compared in constant time. The source address must be inside the sftpgo container's network (`backend`). A failure returns `403` and records `security.hook.rejected` (aggregated); the secret itself is never logged.
 
 **Latency budget.** p99 < 50 ms per hook call. Hot lookups (user, compiled view, grant set) come from a small in-memory cache keyed by `security_stamp`/`policy_rev` and invalidated by the pipeline; the audit insert is the only mandatory DB round trip. Hook timeouts are in §11.
 
@@ -220,7 +220,7 @@ Common first step for every call: hook auth, idempotency, load user, map path. P
 Except for the failed-`upload` deletion, no post-hook failure (`download`, `rename`, `mkdir`, `rmdir`, `delete`, `copy`) changes the outcome: the change persists, the client sees success, and only retries delay it ([spike Q4](../../research/sftpgo-spike/FINDINGS.md)). They stay synchronous so the event is recorded before the client's reply when healthy; on audit-store failure return `503` and let the witness log backfill. "Fail closed" for these is only achievable via the kill switch.
 
 **Overwrite versioning (pre-upload).** Hardlink versioning does not work: with `upload_mode=1` SFTPGo moves the existing file to the temp path at upload start (same inode) and truncates it, and a pre-upload **move** makes the upload fail ([spike Q8/Q9](../../research/sftpgo-spike/FINDINGS.md)). A pre-upload **copy** works, so the version is a reflink clone (XFS, btrfs) or a full copy before `200`. This copy is also the only protection of the original: an interrupted SFTP/WebDAV overwrite leaves the original gone, so the transfer reconciler **auto-restores the latest version** to the path when an overwrite ends with status=2 and nothing at the target (audit `file.version.restored`, source reconciler, `metadata.recovered=true`).
-- XFS (reflink on by default in current `mkfs.xfs`) or btrfs is strongly recommended for the data root; `easyshare doctor` reports reflink support.
+- XFS (reflink on by default in current `mkfs.xfs`) or btrfs is strongly recommended for the data root; `easyftp doctor` reports reflink support.
 - On ext4 a full copy is made, bounded by `versioning.protocol_copy_max_bytes` (default 5 GiB). Above it the protocol overwrite is denied (`403`) with a message; policy option `allow_unversioned` permits it with audit `file.version.skipped`.
 - The `http.timeout` of 60 s (§2) must cover the copy. Web overwrites keep rename-based versioning (no copy).
 
@@ -300,7 +300,7 @@ A single global store (outside the router tree) owns the queue, so navigation do
 
 ## 10. Protocol user guidance (summary)
 
-Full user documents arrive in Phase 6: `docs/user/ftp-sftp.md` and `docs/user/windows-webdav.md`. The UI generates per-user instructions and URLs from `EASYSHARE_PUBLIC_URL` (hostname or IP, scheme and port as configured) and the enabled protocols.
+Full user documents arrive in Phase 6: `docs/user/ftp-sftp.md` and `docs/user/windows-webdav.md`. The UI generates per-user instructions and URLs from `EASYFTP_PUBLIC_URL` (hostname or IP, scheme and port as configured) and the enabled protocols.
 
 | Protocol | Connection | Notes |
 |---|---|---|
@@ -308,7 +308,7 @@ Full user documents arrive in Phase 6: `docs/user/ftp-sftp.md` and `docs/user/wi
 | FTPS (explicit) | `host`:`21`, encryption "Require explicit FTP over TLS", passive mode | Plain FTP is refused; implicit FTPS on 990 only if enabled |
 | WebDAV | `https://<host>/dav/` (`http://<ip>:<port>/dav/` in `http` mode) | Same port and certificate as the web UI. In `http` mode Basic auth is cleartext: prefer SFTP or `selfsigned` |
 
-In IP, `selfsigned` and `http` modes FTPS uses a self-signed certificate generated by `easyshare init`; clients prompt to accept it (verify the fingerprint shown in the UI).
+In IP, `selfsigned` and `http` modes FTPS uses a self-signed certificate generated by `easyftp init`; clients prompt to accept it (verify the fingerprint shown in the UI).
 
 Recommended clients: WinSCP, FileZilla, Cyberduck, macOS Finder (WebDAV). Protocol uploads are atomic and **not resumable mid-file**; large files should use the web uploader ([storage §5.4](storage.md#54-sftpgo-uploads)). Plain **FTP/FTPS cannot detect an interrupted upload** (the partial file is committed as complete), so prefer SFTP or the web uploader for large files ([spike Q8](../../research/sftpgo-spike/FINDINGS.md)). Interrupted SFTP/WebDAV overwrites are repaired from the previous version automatically.
 

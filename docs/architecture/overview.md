@@ -5,7 +5,7 @@ Date: 2026-12-06
 
 ## 1. What we are building
 
-EasyShare is a self-hosted file portal that **one construction company** runs for its **own clients**. The company side is one **portal admin** plus any number of **company staff** with configurable roles; each client organisation has one **client master** who manages the **client team members** within the client's granted projects. The portal admin sees and controls everything. Each client sees only the projects granted to it, and inside those projects has a complete file manager over the web, SFTP, FTPS and WebDAV, all with the same credentials. Every operation on every channel produces a durable, tamper-evident audit record.
+EasyFTP is a self-hosted file portal that **one construction company** runs for its **own clients**. The company side is one **portal admin** plus any number of **company staff** with configurable roles; each client organisation has one **client master** who manages the **client team members** within the client's granted projects. The portal admin sees and controls everything. Each client sees only the projects granted to it, and inside those projects has a complete file manager over the web, SFTP, FTPS and WebDAV, all with the same credentials. Every operation on every channel produces a durable, tamper-evident audit record.
 
 It is a single-organisation product, not multi-tenant SaaS. Isolation is between clients and projects within one company ([permissions](permissions.md)).
 
@@ -21,7 +21,7 @@ flowchart LR
     CP[Client tools<br/>WinSCP · FileZilla · Explorer WebDAV]
   end
   EXT[External recipients<br/>share links]
-  ES((EasyShare<br/>single host, Docker))
+  ES((EasyFTP<br/>single host, Docker))
   SMTP[(SMTP relay)]
   ANCH[(Optional audit anchor<br/>SIEM · email · S3 Object Lock · TSA)]
   ADM -- HTTPS --> ES
@@ -46,9 +46,9 @@ flowchart TB
     AV["clamav (optional)"]
   end
   subgraph db[db network - internal]
-    PG[("PostgreSQL 18<br/>easyshare (authoritative)<br/>sftpgo (derived)")]
+    PG[("PostgreSQL 18<br/>easyftp (authoritative)<br/>sftpgo (derived)")]
   end
-  DATA[["/srv/easyshare/data<br/>bind mount, one filesystem"]]
+  DATA[["/srv/easyftp/data<br/>bind mount, one filesystem"]]
   WEB -->|/api, /uploads| APP
   WEB -->|/dav| SG
   SG -->|external auth + sync hooks| APP
@@ -68,18 +68,18 @@ flowchart TB
 | **app** (Go) | Authentication, sessions (no MFA in v1, deferred by D3), authorisation (`internal/authz`), all business APIs, web file operations via `os.Root`, tus uploads, downloads and previews, share links, SFTPGo hook endpoints, SFTPGo provisioning, writing audit events | Hold the audit checkpoint signing key; run DDL |
 | **worker** (same binary) | Audit sealing, checkpoints, verification, archival; transfer, log and filesystem reconcilers; AV scans; thumbnails; trash, version and retention purges; email outbox; SFTPGo drift detection; kill-switch monitor | Serve user traffic |
 | **sftpgo** | Protocol endpoints (SFTP, FTP/FTPS, WebDAV), protocol-level confinement to virtual folders, brute-force defender | Verify passwords itself, expose its WebAdmin/WebClient, or be reachable on its REST API from outside |
-| **postgres** | `easyshare` DB (single source of truth, including audit); `sftpgo` DB (derived, disposable) | Be reachable outside the `db` network |
+| **postgres** | `easyftp` DB (single source of truth, including audit); `sftpgo` DB (derived, disposable) | Be reachable outside the `db` network |
 | **clamav** (optional) | Malware signatures and scanning over clamd | – |
-| **migrate** (one-shot) | Schema migrations as `easyshare_owner` | Stay running |
+| **migrate** (one-shot) | Schema migrations as `easyftp_owner` | Stay running |
 
 Details: [docker deployment](../deployment/docker.md) · [database ownership](database.md#1-two-databases-clear-ownership).
 
 ## 4. Backend structure (modular monolith)
 
-One Go module and one binary: `easyshare serve | worker | migrate | audit verify | doctor | init | admin …`.
+One Go module and one binary: `easyftp serve | worker | migrate | audit verify | doctor | init | admin …`.
 
 ```
-cmd/easyshare/            CLI entry points
+cmd/easyftp/            CLI entry points
 internal/
   platform/               config, db (pgx), logging (slog + redaction), http server, jobs (PG queue), clock
   authn/                  passwords (argon2id), sessions, throttling, invitations/resets (MFA/TOTP and app passwords deferred, D3)
@@ -142,7 +142,7 @@ Admin removes a grant or suspends a user → one transaction (mutation + audit +
 | DB access | pgx v5 + sqlc | Typed SQL with no ORM magic; explicit transactions for the audit coupling. |
 | Database | **PostgreSQL 18.x** | Current stable line. PG 19.0 shipped 2026-11-19; we adopt it after a few minor releases. |
 | Jobs | PostgreSQL-native queue (River, license to verify) | Enqueue in the same transaction as the change. No extra broker. |
-| Protocol engine | **SFTPGo 2.7.6** (OSS, AGPL-3.0 + terms) | Required by the brief. Covers SFTP, FTP/FTPS and WebDAV with mature hooks. Licensing: EasyShare is AGPL-3.0-only (**D1** resolved). MFA is deferred (**D3**). |
+| Protocol engine | **SFTPGo 2.7.6** (OSS, AGPL-3.0 + terms) | Required by the brief. Covers SFTP, FTP/FTPS and WebDAV with mature hooks. Licensing: EasyFTP is AGPL-3.0-only (**D1** resolved). MFA is deferred (**D3**). |
 | Resumable uploads | **tusd v2** (Go library, embedded) + tus-js-client | Open protocol, pause/resume/retry, no full-file buffering, runs in-process with our authz and audit. |
 | Reverse proxy / TLS | **Caddy 2.11.x** | Automatic ACME, streaming proxy, simple config. Optional if the operator already runs a proxy. |
 | Frontend | **React 19.2**, **TypeScript** (7.0 native compiler; 6.0 where tooling needs the TS API), **Vite 8.x** | Required by the brief. Vite 8 uses Rolldown. |
@@ -156,14 +156,14 @@ Exact patch versions and image digests are pinned in Phase 3. CI tracks updates.
 | # | Decision | Alternatives rejected | Doc |
 |---|---|---|---|
 | AD-1 | Single organisation with one portal admin and company staff (configurable capability roles). A client is an organisation with one client master and any number of client team members. Access = project **grants** to a client (the permission ceiling) or a user; the client master allocates access to team members within that ceiling. Optional folder rules can only narrow. | Multi-tenant company model (out of scope); per-file ACLs (complex, unneeded) | [permissions](permissions.md) |
-| AD-2 | SFTPGo **external-auth hook**: EasyShare is the only place passwords and permissions live; SFTPGo users are compiled projections. Caveat (spike Q1): SFTPGo stores a bcrypt hash of the last accepted password; mitigated by DB isolation and DELETE-on-change ([security T30](security.md)). | Syncing password hashes into SFTPGo (two copies); SFTPGo groups as the source of truth (split brain) | [file-transfer](file-transfer.md) |
+| AD-2 | SFTPGo **external-auth hook**: EasyFTP is the only place passwords and permissions live; SFTPGo users are compiled projections. Caveat (spike Q1): SFTPGo stores a bcrypt hash of the last accepted password; mitigated by DB isolation and DELETE-on-change ([security T30](security.md)). | Syncing password hashes into SFTPGo (two copies); SFTPGo groups as the source of truth (split brain) | [file-transfer](file-transfer.md) |
 | AD-3 | The web path accesses storage **directly** (`os.Root`), not through SFTPGo. | Proxying through SFTPGo's user API (needs user credentials; no atomic audit; no tus) | [file-transfer](file-transfer.md) |
 | AD-4 | Audit lives in the **same PostgreSQL**, written in the **same transaction** as each mutation. A post-commit sealer builds a SHA-256 hash chain, with Ed25519-signed checkpoints and optional external anchoring. | Separate audit DB or service (loses atomicity); hashing at insert time (serialises all writers) | [audit-system](audit-system.md) |
 | AD-5 | **All** SFTPGo action hooks run synchronously; pre-* hooks re-check authorisation per operation. | Async hooks (events lost when the app is down) | [audit-system §4.4](audit-system.md#44-pattern-d-protocol-operations) |
 | AD-6 | SFTPGo's JSON log is ingested as an independent **witness**, and reconciled against hook events. | Trusting hooks alone | [audit-system §3](audit-system.md#3-capture-architecture) |
 | AD-7 | **Kill switch:** if the audit store is unhealthy, all protocol sessions are closed and new logins fail. | Accepting unaudited protocol mutations | [audit-system §4.4](audit-system.md#44-pattern-d-protocol-operations) |
 | AD-8 | **Trash** = pre-delete hook **moves** the file into `trash/` (verified, spike Q5). **Versions** = pre-upload **reflink clone (else copy)** into `versions/`; hardlinks were rejected by the spike (SFTPGo truncates the same inode, Q8/Q9). Protocol deletes and overwrites become recoverable; XFS/btrfs recommended. | Permanent protocol deletes; hardlink versioning | [storage](storage.md) |
-| AD-9 | Share links are implemented **in EasyShare**, re-checking the creator's current permissions on every access. SFTPGo shares are not used. | SFTPGo shares (separate auth surface; 2.7.6 fixed a revocation bug there) | [security §4.12](security.md#412-sharing) |
+| AD-9 | Share links are implemented **in EasyFTP**, re-checking the creator's current permissions on every access. SFTPGo shares are not used. | SFTPGo shares (separate auth surface; 2.7.6 fixed a revocation bug there) | [security §4.12](security.md#412-sharing) |
 | AD-10 | SFTPGo WebAdmin and WebClient are **disabled**. Its REST API is internal and used only by a service API key. | Exposing SFTPGo UIs (second admin surface, proprietary theme terms) | [licensing](licensing.md) |
 | AD-11 | **Bind mounts** on explicit host paths, with the data root on one filesystem. | Docker named volumes | [docker](../deployment/docker.md) |
 | AD-12 | Modular monolith: `app` and `worker` are the same binary. | Microservices (operational cost on a modest single host) | §4 |

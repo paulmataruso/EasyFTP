@@ -5,7 +5,7 @@ Related: [overview](overview.md) · [database](database.md) · [file-transfer](f
 
 ## 1. Shape of the organisation
 
-EasyShare is a **single-organisation** application. Exactly one construction company operates a deployment. There is no tenant table, no `company_id` column, and no cross-company concept anywhere in the schema. Isolation is between **clients** and **projects** *inside* that one company.
+EasyFTP is a **single-organisation** application. Exactly one construction company operates a deployment. There is no tenant table, no `company_id` column, and no cross-company concept anywhere in the schema. Isolation is between **clients** and **projects** *inside* that one company.
 
 ```mermaid
 flowchart LR
@@ -66,7 +66,7 @@ Authorisation is capability-based. `authz.Can(subject, capability)` is the only 
 † Non-delegable: only the portal admin holds these.
 
 - **Exactly one portal admin**, enforced by a partial unique index. The role can be **transferred** to a company staff user (`account.admin.master.transferred`); the previous admin becomes staff. The portal admin can't be suspended or deleted through the API without a transfer first.
-- **Lockout recovery** for the portal admin is a host-side CLI, `easyshare admin reset-master-password`, which requires shell access to the server and is audited with `source=cli`.
+- **Lockout recovery** for the portal admin is a host-side CLI, `easyftp admin reset-master-password`, which requires shell access to the server and is audited with `source=cli`.
 - **Staff roles** are admin-defined capability sets, for example "Project Manager" = `projects.view_all` + `files.access_all` + `clients.view`. Staff without `files.access_all` reach files only through direct grants, using the same code path as clients. Staff are **in scope for v1**.
 
 ### 2.2 Client side
@@ -94,9 +94,9 @@ There is **exactly one active master per client**, enforced by a partial unique 
 
 ### 3.1 Atomic file permissions
 
-These are EasyShare's permissions. They are chosen to map one-to-one onto SFTPGo's per-directory permissions, so the web and protocol paths enforce identical rules.
+These are EasyFTP's permissions. They are chosen to map one-to-one onto SFTPGo's per-directory permissions, so the web and protocol paths enforce identical rules.
 
-| EasyShare permission | Allows | SFTPGo permission(s) |
+| EasyFTP permission | Allows | SFTPGo permission(s) |
 |---|---|---|
 | `list` | Browse folders, see names, sizes and dates | `list` |
 | `download` | Read file content, preview, bulk zip | `download` |
@@ -188,7 +188,7 @@ Any change that can reduce someone's access runs the **access-change pipeline**:
 ```mermaid
 sequenceDiagram
   participant Admin
-  participant API as EasyShare API
+  participant API as EasyFTP API
   participant DB as PostgreSQL
   participant SG as SFTPGo REST
   Admin->>API: remove grant / suspend user / change password / change rule / member access change (client master)

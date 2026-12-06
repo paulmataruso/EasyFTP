@@ -7,7 +7,7 @@ Related: [database](database.md) · [audit-system](audit-system.md) · [file-tra
 
 | # | Principle | Consequence |
 |---|---|---|
-| 1 | **Explicit host bind mounts, not named volumes.** | Operators see, back up and restore plain directories. Paths are configurable (`DATA_ROOT`, default `/srv/easyshare/data`). |
+| 1 | **Explicit host bind mounts, not named volumes.** | Operators see, back up and restore plain directories. Paths are configurable (`DATA_ROOT`, default `/srv/easyftp/data`). |
 | 2 | **Filesystem is authoritative for content and existence; the Postgres index is authoritative for identity, attribution and metadata.** | A file exists if the filesystem says so. Who uploaded it, its stable ID, checksum and scan state live in `app.file_nodes`. Disagreements are resolved by reconciliation ([§4](#4-file-index-and-reconciliation)), never by trusting the index over the disk. |
 | 3 | **Directory names are opaque UUIDs.** | `projects/<storage_key>/files/` uses `projects.storage_key`, never the project name or code. Renaming a project or re-parenting it under another client moves no data. |
 | 4 | **One filesystem for the whole data root.** | `rename(2)` is atomic only within a filesystem: the protocol trash move, web renames and reflink clones (versions) cannot cross filesystems. staging, projects, trash, versions and quarantine must share one mount. |
@@ -15,7 +15,7 @@ Related: [database](database.md) · [audit-system](audit-system.md) · [file-tra
 
 ### 1.1 Preflight check
 
-`easyshare doctor` and the `serve`/`worker` startup both run the same checks. A failure of a **must** check refuses to start (or, for `doctor`, exits non-zero).
+`easyftp doctor` and the `serve`/`worker` startup both run the same checks. A failure of a **must** check refuses to start (or, for `doctor`, exits non-zero).
 
 | Check | Method | Level |
 |---|---|---|
@@ -35,7 +35,7 @@ Network filesystems (NFS, SMB) are *not supported* in v1: inode stability, renam
 ## 2. Layout
 
 ```
-${DATA_ROOT}/                      (/srv/easyshare/data, mounted at /data in app, worker, sftpgo)
+${DATA_ROOT}/                      (/srv/easyftp/data, mounted at /data in app, worker, sftpgo)
 ├── projects/<storage_key>/files/  live tree
 ├── trash/<storage_key>/<trash uuid>
 ├── versions/<storage_key>/<version uuid>
@@ -46,10 +46,10 @@ ${DATA_ROOT}/                      (/srv/easyshare/data, mounted at /data in app
 ├── homes/empty/                   read-only empty SFTPGo home
 ├── branding/                      logo/favicon variants
 └── previews/                      derived thumbnail/preview cache
-/srv/easyshare/postgres            PG data (not in DATA_ROOT)
-/srv/easyshare/backups
-/srv/easyshare/logs/sftpgo         SFTPGo JSON logs (ingested by worker)
-/srv/easyshare/config              secrets, TLS certs, SFTPGo config
+/srv/easyftp/postgres            PG data (not in DATA_ROOT)
+/srv/easyftp/backups
+/srv/easyftp/logs/sftpgo         SFTPGo JSON logs (ingested by worker)
+/srv/easyftp/config              secrets, TLS certs, SFTPGo config
 ```
 
 | Path | Purpose | Writers | Visible to protocol users? | Backup class |
@@ -63,18 +63,18 @@ ${DATA_ROOT}/                      (/srv/easyshare/data, mounted at /data in app
 | `homes/empty/` | SFTPGo home placeholder | none (read-only, created by `init`) | Appears empty at `/` | Derived |
 | `branding/` | Logo variants | app | No (served by app/Caddy) | Critical for convenience; originals also recoverable from re-upload |
 | `previews/` | Thumbnail/preview cache | worker, app | No | **Derived**: rebuildable ([§10](#10-derived-data)) |
-| `/srv/easyshare/postgres` | Database files | postgres | No | Via `pg_dump`/base backup, not file copy of live dir |
-| `/srv/easyshare/backups` | Backup output | worker/CLI | No | n/a |
-| `/srv/easyshare/logs/sftpgo` | SFTPGo JSON logs | sftpgo | No | Derived once ingested; retain per ops policy |
-| `/srv/easyshare/config` | Secrets, certs, SFTPGo config | `easyshare init`, operator | No | **Critical** (encrypted backup; secrets never in plain-text backup) |
+| `/srv/easyftp/postgres` | Database files | postgres | No | Via `pg_dump`/base backup, not file copy of live dir |
+| `/srv/easyftp/backups` | Backup output | worker/CLI | No | n/a |
+| `/srv/easyftp/logs/sftpgo` | SFTPGo JSON logs | sftpgo | No | Derived once ingested; retain per ops policy |
+| `/srv/easyftp/config` | Secrets, certs, SFTPGo config | `easyftp init`, operator | No | **Critical** (encrypted backup; secrets never in plain-text backup) |
 
-Backup consequence: a complete restore needs `projects/`, `trash/`, `versions/`, `branding/`, the `easyshare` database and `config/`. Trash entries are moved files and versions are independent files (reflink clones share extents on XFS/btrfs but are separate inodes), so backup tools need no hardlink awareness; tools that do not understand extents store reflinked data in full, so backups are merely larger. Backups of `projects/` and `versions/` taken at different instants can disagree with the index; the post-restore reconciliation ([§4.4](#44-periodic-full-scan)) repairs this and records it.
+Backup consequence: a complete restore needs `projects/`, `trash/`, `versions/`, `branding/`, the `easyftp` database and `config/`. Trash entries are moved files and versions are independent files (reflink clones share extents on XFS/btrfs but are separate inodes), so backup tools need no hardlink awareness; tools that do not understand extents store reflinked data in full, so backups are merely larger. Backups of `projects/` and `versions/` taken at different instants can disagree with the index; the post-restore reconciliation ([§4.4](#44-periodic-full-scan)) repairs this and records it.
 
 ## 3. Path handling and name rules
 
 ### 3.1 Safe file access
 
-- Every EasyShare file operation (web, API, worker) goes through **`os.Root`** (Go 1.24+), opened once per project at `projects/<key>/files/` (and separately for `trash/`, `versions/`, `quarantine/`, `staging/`). `os.Root` rejects `..` escapes and symlinks that resolve outside the root. No code path calls `os.Open(filepath.Join(...))` on user-influenced strings; a lint rule (`forbidigo`) enforces this in `internal/storage`.
+- Every EasyFTP file operation (web, API, worker) goes through **`os.Root`** (Go 1.24+), opened once per project at `projects/<key>/files/` (and separately for `trash/`, `versions/`, `quarantine/`, `staging/`). `os.Root` rejects `..` escapes and symlinks that resolve outside the root. No code path calls `os.Open(filepath.Join(...))` on user-influenced strings; a lint rule (`forbidigo`) enforces this in `internal/storage`.
 - Cross-root moves (live → trash, staging → live) are `link`/`rename` between two `os.Root` handles resolved by the storage package, not by string joining. Because `os.Root` has no cross-root rename, the storage package uses `renameat`-style operations on directory file descriptors opened through each root, behind one reviewed function. *Exact API to be confirmed in Phase 3 against the pinned Go release; a fallback is opening the data root with `os.Root` and using relative paths through it, since all roots share one filesystem.*
 - API paths are **canonical project-relative paths**: leading `/`, `/` separators, no trailing slash (except root), no empty/`.`/`..` segments. `file_nodes.path` and `folder_rules.path` use this exact form. Clients address nodes by ID where possible; paths are accepted at the edges (WebDAV/SFTP are path-based by nature).
 - The project directory is *never* derived from user input, only from `projects.storage_key`.
@@ -116,7 +116,7 @@ The data root is on a case-sensitive Linux filesystem, but clients are often Win
 ### 3.4 Symlinks
 
 - **Never created**: SFTPGo users never receive `create_symlinks`; SFTPGo symlink handling is configured off; web/API has no symlink operation.
-- **Never followed** by EasyShare: `os.Root` refuses escapes, and the storage package opens leaf files with `O_NOFOLLOW` semantics and `lstat` for listing. A symlink inside a project tree is never resolved into an index row's content.
+- **Never followed** by EasyFTP: `os.Root` refuses escapes, and the storage package opens leaf files with `O_NOFOLLOW` semantics and `lstat` for listing. A symlink inside a project tree is never resolved into an index row's content.
 - **Reported**: any symlink found by the reconciler (including hardlink-count anomalies on directories, device nodes, FIFOs, sockets) is a **security event**: audit `security.symlink.detected` severity `critical`, the entry is excluded from the index and from downloads, and admins are notified. Symlinks appear only through host-level tampering or an SFTPGo misconfiguration, so each is treated as an incident.
 
 ## 4. File index and reconciliation
@@ -127,7 +127,7 @@ The data root is on a case-sensitive Linux filesystem, but clients are often Win
 
 | Path | Trigger | How the index is updated |
 |---|---|---|
-| (a) Web/API operations | User action in EasyShare | Filesystem op is wrapped in an `fs_intent`; on success the **index update and the audit event commit in one transaction** ([audit-system §4.2](audit-system.md)). |
+| (a) Web/API operations | User action in EasyFTP | Filesystem op is wrapped in an `fs_intent`; on success the **index update and the audit event commit in one transaction** ([audit-system §4.2](audit-system.md)). |
 | (b) SFTPGo hook events | `common.actions` sync hooks (`upload`, `rename`, `mkdir`, `rmdir`, `delete`, `copy`) | Handled in the app's internal listener; index + audit in one tx. See below. |
 | (c) Lazy directory reconciliation | A directory is listed | Cheap check; re-sync one directory if it changed. |
 | (d) Periodic full scan | Nightly and on demand | Detects out-of-band changes; fixes index; audits. |
@@ -146,7 +146,7 @@ The data root is on a case-sensitive Linux filesystem, but clients are often Win
 
 **(c) Lazy per-directory reconciliation.** On listing, the backend `lstat`s the directory and compares its `mtime` (and entry count from `getdents`, which is bounded by the directory's own size) against the indexed snapshot (`max(fs_mtime)` of the directory node and child count). If equal, serve from the index. If different, read the directory entries, diff them against the indexed children (name, size, mtime, inode) and apply the changes in one transaction before answering. Cost is bounded to one directory per request; it never recurses. Directory mtime changes when entries are added, removed or renamed, but **not** when a file's contents change in place. Content modifications (rare with `upload_mode=1`, possible by host-level edits) are therefore caught by the full scan, or by comparing child `mtime`/`size` during the diff when the directory is re-read.
 
-**(d) Periodic background full scan.** Singleton worker job (advisory lock), nightly at a configurable quiet hour and on admin request (`easyshare fs scan [--project]`). Walks each project with `os.Root`, IO-throttled (default: at most N entries/s and N concurrent `lstat`, adjustable; yields when the web request rate is high *(tuning in Phase 3)*), resumable from a checkpoint in `app.ingest_checkpoints`. For each difference it fixes the index and audits:
+**(d) Periodic background full scan.** Singleton worker job (advisory lock), nightly at a configurable quiet hour and on admin request (`easyftp fs scan [--project]`). Walks each project with `os.Root`, IO-throttled (default: at most N entries/s and N concurrent `lstat`, adjustable; yields when the web request rate is high *(tuning in Phase 3)*), resumable from a checkpoint in `app.ingest_checkpoints`. For each difference it fixes the index and audits:
 
 | Finding | Index action | Audit |
 |---|---|---|
@@ -293,7 +293,7 @@ Restore runs through an `fs_intent op=restore`; it sets `trash_items.restored_at
 
 **Why a copy:** it is the **only protection of the original**. With `upload_mode=1` SFTPGo moves the existing file to the temp path at upload start and truncates it, so an interrupted SFTP/WebDAV overwrite leaves the original gone ([spike Q8](../../research/sftpgo-spike/FINDINGS.md)). The transfer reconciler **auto-restores the latest version** to the path when an overwrite ends with `status=2` and nothing is at the target (audit `file.version.restored`, source `reconciler`, `metadata.recovered=true`); the same restore covers an `upload`-hook failure that makes SFTPGo delete the target ([§5.4](#54-sftpgo-uploads)).
 
-**Filesystem and copy cost.** **XFS (reflink, default in current `mkfs.xfs`) or btrfs is strongly recommended** for the data root: the clone is instant and shares extents. `easyshare doctor` reports reflink support ([§1.1](#11-preflight-check)). On ext4 a full copy is made, bounded by `versioning.protocol_copy_max_bytes` (default 5 GiB). Above the cap the protocol overwrite is **denied (403)** with a message, unless the policy option `allow_unversioned` is set, in which case it proceeds and is audited as `file.version.skipped`. The `pre-upload` hook timeout must cover the copy (SFTPGo http client timeout of at least 60 s; see [docker deployment](../deployment/docker.md)). A pre-upload *move* is not an option: it makes the upload fail. Web overwrites keep rename-based versioning (no copy).
+**Filesystem and copy cost.** **XFS (reflink, default in current `mkfs.xfs`) or btrfs is strongly recommended** for the data root: the clone is instant and shares extents. `easyftp doctor` reports reflink support ([§1.1](#11-preflight-check)). On ext4 a full copy is made, bounded by `versioning.protocol_copy_max_bytes` (default 5 GiB). Above the cap the protocol overwrite is **denied (403)** with a message, unless the policy option `allow_unversioned` is set, in which case it proceeds and is audited as `file.version.skipped`. The `pre-upload` hook timeout must cover the copy (SFTPGo http client timeout of at least 60 s; see [docker deployment](../deployment/docker.md)). A pre-upload *move* is not an option: it makes the upload fail. Web overwrites keep rename-based versioning (no copy).
 
 ### 7.2 Retention and restore
 
@@ -308,7 +308,7 @@ Restore runs through an `fs_intent op=restore`; it sets `trash_items.restored_at
 **Hardlink versioning does not work** ([spike Q8/Q9](../../research/sftpgo-spike/FINDINGS.md)): with `upload_mode=1` SFTPGo moves the existing file to the temp path at upload start (same inode) and truncates it, so a version hardlink would be truncated together with the live file. Versions are therefore independent copies (reflink or full copy, [§7.1](#71-when-a-version-is-created)) and trash uses a move ([§6.2](#62-protocol-deletes)). Reflink extent sharing is copy-on-write and safe.
 
 Safeguards:
-- `easyshare doctor` and the `serve`/`worker` startup check refuse to run (or, for `serve`, refuse to enable protocol access) if the SFTPGo configuration is not `upload_mode=1`.
+- `easyftp doctor` and the `serve`/`worker` startup check refuse to run (or, for `serve`, refuse to enable protocol access) if the SFTPGo configuration is not `upload_mode=1`.
 - The drift detector alerts if SFTPGo configuration changes (data-provider hook plus periodic check).
 - The full scan verifies version files: a `versions/` file with `st_nlink > 1`, a size different from `file_versions.size_bytes`, or a checksum that no longer matches raises `security.integrity.mismatch` severity `critical`.
 
@@ -343,7 +343,7 @@ Quarantine release (false positive) is an admin action: moved back to the origin
 | Limit | `projects.quota_bytes` (NULL = unlimited) | same |
 | Check | **Exact**: at tus create using declared `Upload-Length` against `quota - usage - reserved`; reservation held for the transfer's life | **Soft**: `pre-upload` hook denies when `usage >= quota` (the hook cannot know the final size for streaming protocols; `file_size` is 0 for uploads in the pre event) |
 | Overshoot | none | one in-flight upload per connection can exceed quota; the next `pre-upload` denies. Overshoot is bounded by concurrent uploads × size, documented as a soft limit. |
-| In-transfer hard limit | n/a | **Optional:** SFTPGo virtual-folder quota (`quota_size`) can cut a transfer mid-stream. The folder-usage endpoint `PUT /api/v2/quotas/folders/{name}/usage?mode=add\|reset` exists ([spike Q10](../../research/sftpgo-spike/FINDINGS.md)), so EasyShare can sync its usage into the folder's counters and set `quota_size`; accuracy and races with trash/versions accounting are checked in Phase 3. Default off. |
+| In-transfer hard limit | n/a | **Optional:** SFTPGo virtual-folder quota (`quota_size`) can cut a transfer mid-stream. The folder-usage endpoint `PUT /api/v2/quotas/folders/{name}/usage?mode=add\|reset` exists ([spike Q10](../../research/sftpgo-spike/FINDINGS.md)), so EasyFTP can sync its usage into the folder's counters and set `quota_size`; accuracy and races with trash/versions accounting are checked in Phase 3. Default off. |
 
 **Global disk threshold.** Uploads are refused through both paths when free space on `DATA_ROOT` is below the configured floor (default **5%** of the filesystem or a configured absolute bytes value, whichever is larger; also a free-inode floor). The check uses `statfs(2)` cached for a few seconds. Web returns a clear error before `Upload-Length` bytes are accepted; protocols are denied in `pre-upload`. Crossing the threshold raises a system notification and audit `system.disk.low` (once per crossing, not per refused upload). Downloads, deletes and trash purge continue.
 
