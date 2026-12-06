@@ -273,6 +273,8 @@ func ruleMatches(r *FolderRule, s Subject, path string) bool {
 		return u.Kind == KindClient
 	case AudienceNonAdmins:
 		return u.Kind != KindAdmin
+	case AudienceClientMembers:
+		return u.Kind == KindClient && u.ClientRole != RoleMaster
 	case AudiencePrincipal:
 		switch r.PrincipalType {
 		case PrincipalUser:

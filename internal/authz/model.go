@@ -84,6 +84,8 @@ const (
 	AudienceClients   Audience = "clients"
 	AudienceNonAdmins Audience = "non_admins"
 	AudiencePrincipal Audience = "principal"
+	// AudienceClientMembers is client users other than the client master.
+	AudienceClientMembers Audience = "client_members"
 )
 
 // User mirrors app.users plus the resolved capabilities of the staff role.
