@@ -26,6 +26,132 @@
         ],
         "createdAt": "2026-12-06T21:46:12.780Z",
         "reason": "false positive (Claude): underline tabs (.tabs) sit on their container's 1px rule by design, as in Drive/Dropbox tab bars"
+      },
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "design/prototype/admin-branding.html"
+        ],
+        "createdAt": "2026-12-06T22:06:48.568Z",
+        "reason": "Claude: the 10px text is the scaled-down live preview of the shell (aria-hidden, labelled 'Scaled down'); real UI text is >=12px"
+      },
+      {
+        "rule": "monotonous-spacing",
+        "value": "*",
+        "files": [
+          "design/prototype/index.html"
+        ],
+        "createdAt": "2026-12-06T22:06:48.610Z",
+        "reason": "Claude: index.html is a prototype navigation utility, not a product screen"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/account-connect.html"
+        ],
+        "createdAt": "2026-12-06T22:06:48.656Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/admin-branding.html"
+        ],
+        "createdAt": "2026-12-06T22:06:48.714Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/admin-client.html"
+        ],
+        "createdAt": "2026-12-06T22:06:48.788Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/admin-people.html"
+        ],
+        "createdAt": "2026-12-06T22:06:48.879Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/admin-project.html"
+        ],
+        "createdAt": "2026-12-06T22:06:48.967Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/admin-settings.html"
+        ],
+        "createdAt": "2026-12-06T22:06:49.017Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/recent.html"
+        ],
+        "createdAt": "2026-12-06T22:06:49.057Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/share-public.html"
+        ],
+        "createdAt": "2026-12-06T22:06:49.095Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/shares.html"
+        ],
+        "createdAt": "2026-12-06T22:06:49.132Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/starred.html"
+        ],
+        "createdAt": "2026-12-06T22:06:49.172Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/prototype/team.html"
+        ],
+        "createdAt": "2026-12-06T22:06:49.212Z",
+        "reason": "false positive (Claude): panels that hold edge-to-edge tables (cells carry 12-16px padding), underline tabs on their rule, the 2px segmented control and copy fields; checked in screenshots"
+      },
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "design/prototype/*.html"
+        ],
+        "createdAt": "2026-12-06T22:06:59.566Z",
+        "reason": "Claude: app.css's only loops are the indeterminate upload/virus-scan progress bar and the loading skeleton shimmer; both are loading indicators and stop under prefers-reduced-motion"
       }
     ]
   }

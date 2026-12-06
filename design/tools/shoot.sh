@@ -14,6 +14,6 @@ for p in "$@"; do
   size="${SIZE/x/,}"; page="$p"
   if [[ "$p" == full:* ]]; then page="${p#full:}"; size="${SIZE%x*},2400"; fi
   name="$(echo "$page" | sed -e 's/\.html//' -e 's/[?&=]/_/g')"
-  script+="timeout 40 /ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=$size --virtual-time-budget=3000 --screenshot=/out/$name.png 'http://127.0.0.1:$PORT/$page' >/dev/null 2>&1 || echo 'failed: $page'; echo $OUT/$name.png;"
+  script+="timeout 90 /ms-playwright/chromium_headless_shell-1148/chrome-linux/headless_shell --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=1 --window-size=$size --virtual-time-budget=3000 --screenshot=/out/$name.png 'http://127.0.0.1:$PORT/$page' >/dev/null 2>&1 || echo 'failed: $page'; echo $OUT/$name.png;"
 done
 timeout 600 docker run --rm --network host -v "$OUT":/out --entrypoint sh "$IMG" -c "$script"
