@@ -75,8 +75,8 @@ Notes:
 
 | Host port | Proto | Container target | Purpose | Default | Notes |
 |---|---|---|---|---|---|
-| 80 | tcp | web:80 | ACME HTTP-01, redirect to 443 | open | Closed if TLS mode is `files` or `external-proxy` and nobody needs redirect |
-| 443 | tcp | web:443 | SPA, API, tus, WebDAV (`/dav`) | open | Also UDP 443 if HTTP/3 is enabled (off by default) |
+| 80 | tcp | web:80 | ACME HTTP-01, redirect to 443 | open | Closed if TLS mode is `files` or `external-proxy` and nobody needs redirect. In `http` mode this is the web port itself (or `EASYSHARE_HTTP_PORT`, e.g. 8080) |
+| 443 | tcp | web:443 | SPA, API, tus, WebDAV (`/dav`) | open | Also UDP 443 if HTTP/3 is enabled (off by default). Not published in `http` mode; in `selfsigned` mode the same port serves the internal-CA certificate |
 | 2222 | tcp | sftpgo:2022 | SFTP | open, `EASYSHARE_SFTP_PORT=2222` | Set to 22 only if host sshd has been moved |
 | 21 | tcp | sftpgo:21 | FTP control, **explicit FTPS** (`tls_mode=1`, TLS required) | open if FTP enabled | Plain FTP off by default |
 | 990 | tcp | sftpgo:990 | Implicit FTPS | off | Optional, legacy clients only |
@@ -171,7 +171,8 @@ Read from `/srv/easyshare/.env` (written by `easyshare init`, no secrets in it).
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `EASYSHARE_PUBLIC_HOSTNAME` | required | Public DNS name (TLS, cookies `__Host-`, links, ACME) |
+| `EASYSHARE_PUBLIC_HOSTNAME` | required for `acme` | Public DNS name (TLS, cookies `__Host-`, links, ACME); a bare IP is allowed in `selfsigned` and `http` modes |
+| `EASYSHARE_PUBLIC_URL` | derived from hostname | Canonical base URL for share links, emails, WebDAV URLs and connection instructions (e.g. `http://192.168.1.50:8080`); must match how users reach the site |
 | `EASYSHARE_DATA_ROOT` | `/srv/easyshare/data` | Host path mounted at `/data` |
 | `EASYSHARE_CONFIG_DIR`, `_POSTGRES_DIR`, `_BACKUP_DIR`, `_LOG_DIR` | under `/srv/easyshare` | Host paths |
 | `EASYSHARE_UID`, `EASYSHARE_GID` | 1000, 1000 | Runtime identity of app, worker, sftpgo |
@@ -181,7 +182,8 @@ Read from `/srv/easyshare/.env` (written by `easyshare init`, no secrets in it).
 | `EASYSHARE_FTP_PASSIVE_MIN` / `_MAX` | 50000 / 50049 | Passive range, published and set in SFTPGo |
 | `EASYSHARE_FTP_PASSIVE_IP`, `_PASSIVE_IP_LAN` | empty | `force_passive_ip` and `passive_ip_overrides` |
 | `EASYSHARE_BIND_ADDR` | `0.0.0.0` | Interface for published ports |
-| `EASYSHARE_TLS_MODE` | `acme` | `acme`, `files`, `external-proxy` |
+| `EASYSHARE_TLS_MODE` | `acme` | `acme`, `selfsigned`, `http`, `external` (D6); `files` remains as a variant of `acme` for operator-supplied certificates (section 6) |
+| `EASYSHARE_ALLOW_INSECURE_HTTP` | `false` | Must be `true` with `EASYSHARE_TLS_MODE=http`, otherwise startup refuses |
 | `EASYSHARE_ACME_EMAIL`, `_ACME_CA` | empty | ACME account, optional staging CA |
 | `EASYSHARE_TRUSTED_PROXIES` | empty | CIDRs allowed to set `X-Forwarded-*` |
 | `EASYSHARE_SMTP_HOST`, `_PORT`, `_USER`, `_FROM`, `_TLS` | empty | Email outbox (password is a secret) |
@@ -209,11 +211,26 @@ Rotation: `easyshare secrets rotate <name>` rewrites the file and the dependent 
 
 ## 6. TLS
 
+Decision D6: the production default is a public hostname with 80/443 open and automatic ACME via Caddy, but EasyShare also runs on a bare IP address with no TLS. The mode is set by `EASYSHARE_TLS_MODE` and can be changed later by editing `.env` and re-running `easyshare apply`; existing data is unaffected.
+
+| Mode | Requirements | Ports | Certificate source | Who should use it |
+|---|---|---|---|---|
+| `acme` (default) | Public DNS name, 80/443 reachable from the internet | 80, 443 | Caddy ACME (Let's Encrypt) | Internet-facing production |
+| `selfsigned` | IP or hostname | 443 (80 optional, redirect) | Caddy `tls internal`; users must accept or trust the certificate | Recommended middle ground for IP deployments |
+| `http` | IP or hostname; `EASYSHARE_ALLOW_INSECURE_HTTP=true` | web port 80 or e.g. 8080 (`EASYSHARE_HTTP_PORT`) | none (plain HTTP) | Trusted LAN or VPN only |
+| `external` | Existing TLS-terminating proxy | internal HTTP port | the proxy's | Sites that already run a proxy (see below) |
+
+**`http` mode.** Web and WebDAV credentials (Basic auth), session cookies and file contents cross the network in cleartext. Use it only on a trusted LAN or VPN, and keep the published web port off any untrusted interface (`EASYSHARE_BIND_ADDR`, firewall rules as in section 3). Set `EASYSHARE_PUBLIC_URL` to the exact URL including the port. SFTP is unaffected (SSH encryption) and is the recommended protocol; see [security 4.14](../architecture/security.md#414-transport-security) for the controls (HSTS off, `es_session` cookie, banner, audit). `easyshare doctor` warns while `http` mode is active, flags `selfsigned` certificates nearing expiry, and fails if `http` is set without `EASYSHARE_ALLOW_INSECURE_HTTP=true`.
+
+**FTPS certificate per mode.** `acme`: the exported ACME certificate (below). `files`: the operator's files. `selfsigned`, `http` and IP deployments: `easyshare init` generates a self-signed certificate in `config/tls/` for SFTPGo, and FTPS clients will prompt to accept it. Plain FTP stays off by default (D4).
+
+Operator-supplied certificates and the proxy variant:
+
 | Mode | Use when | How |
 |---|---|---|
 | `acme` (default) | Public DNS name, 80/443 reachable from the internet | Caddy obtains and renews via HTTP-01 or TLS-ALPN-01; DNS-01 needs a custom Caddy build |
 | `files` | Corporate CA or purchased cert, or air-gapped | Admin places `fullchain.pem` + `privkey.pem` in `config/tls/`; `easyshare tls reload` |
-| `external-proxy` | Existing reverse proxy or load balancer terminates TLS | Caddy serves plain HTTP on an internal port; see below |
+| `external` | Existing reverse proxy or load balancer terminates TLS | Caddy serves plain HTTP on an internal port; see below |
 
 **FTPS and SFTP.** SFTPGo needs the certificate too (explicit/implicit FTPS). Caddy's ACME storage is not a stable interface, so the design exports it: a small post-renewal step (Caddy event handler or a worker job that watches the cert) copies the issued cert and key for `EASYSHARE_PUBLIC_HOSTNAME` into `config/tls/live/` (0440, group `GID`), which `sftpgo` mounts **read-only**; then it triggers an SFTPGo certificate reload (SFTPGo supports periodic cert reload; *unverified: exact mechanism, else controlled restart*). In `files` mode both services read the same files. Plain FTP stays off by default and FTPS `tls_mode=1` is required when FTP is on. **SFTP host keys** are generated once and persisted in `config/sftpgo/keys/`; losing them makes every client see a host-key-changed warning. Back them up with config.
 

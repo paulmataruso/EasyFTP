@@ -1,6 +1,6 @@
 # Architecture Overview
 
-Status: **Phase 1 proposal**, awaiting owner review. Owner decisions D1 (AGPL-3.0-only), D2 (account model) and D3 (no MFA in v1) are resolved; remaining decisions D4–D10 are in the [implementation plan](implementation-plan.md).
+Status: **Phase 1 proposal**, awaiting owner review. Owner decisions D1 (AGPL-3.0-only), D2 (account model), D3 (no MFA in v1) and D6 (TLS modes) are resolved; open decisions D4 and D7–D10 are in the [implementation plan](implementation-plan.md).
 Date: 2026-12-06
 
 ## 1. What we are building
@@ -37,7 +37,7 @@ flowchart LR
 ```mermaid
 flowchart TB
   subgraph edge[edge network]
-    WEB["web: Caddy 2.11<br/>TLS · SPA · reverse proxy<br/>:443 :80"]
+    WEB["web: Caddy 2.11<br/>TLS: ACME (default), self-signed, none (opt-in), or external proxy — D6<br/>SPA · reverse proxy<br/>:443 :80"]
     SG["sftpgo 2.7.6<br/>SFTP :2222 · FTPS :21 + passive · WebDAV (internal :8090)<br/>REST API internal only"]
   end
   subgraph backend[backend network]
@@ -64,7 +64,7 @@ flowchart TB
 
 | Container | Owns | Must never |
 |---|---|---|
-| **web** (Caddy) | TLS, static SPA, routing `/api` `/uploads` → app and `/dav` → SFTPGo, security headers | Route anything to the hook listener (:8081) or the SFTPGo REST API |
+| **web** (Caddy) | TLS: ACME (default), self-signed, none (opt-in), or external proxy (D6); static SPA, routing `/api` `/uploads` → app and `/dav` → SFTPGo, security headers | Route anything to the hook listener (:8081) or the SFTPGo REST API |
 | **app** (Go) | Authentication, sessions (no MFA in v1, deferred by D3), authorisation (`internal/authz`), all business APIs, web file operations via `os.Root`, tus uploads, downloads and previews, share links, SFTPGo hook endpoints, SFTPGo provisioning, writing audit events | Hold the audit checkpoint signing key; run DDL |
 | **worker** (same binary) | Audit sealing, checkpoints, verification, archival; transfer, log and filesystem reconcilers; AV scans; thumbnails; trash, version and retention purges; email outbox; SFTPGo drift detection; kill-switch monitor | Serve user traffic |
 | **sftpgo** | Protocol endpoints (SFTP, FTP/FTPS, WebDAV), protocol-level confinement to virtual folders, brute-force defender | Verify passwords itself, expose its WebAdmin/WebClient, or be reachable on its REST API from outside |
