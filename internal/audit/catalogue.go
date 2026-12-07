@@ -250,6 +250,7 @@ func init() {
 	def("security", []opt{security(), actors(anyActor...), sev(SevCritical)}, "security.malware.detected", "security.file.quarantined", "security.integrity.mismatch", "security.kill_switch.activated")
 	def("security", []opt{security(), actors(ActorSystem, ActorUser), sev(SevNotice)}, "security.kill_switch.deactivated")
 	def("security", []opt{security(), actors(ActorSystem), sev(SevWarning)}, "security.insecure_transport")
+	def("security", sc, "security.weak_password_bootstrap")
 	registry["security.access.denied"].Outcomes = []Outcome{OutcomeDenied}
 
 	// system

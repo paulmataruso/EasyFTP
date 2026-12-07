@@ -53,6 +53,8 @@
 	handle @dav {
 		reverse_proxy sftpgo:8090 {
 			header_up Host {http.request.hostport}
+			# Client IP as Caddy resolved it (trusted_proxies aware); SFTPGo trusts it from the backend network only.
+			header_up X-Real-IP {client_ip}
 			flush_interval -1
 			request_buffers 0
 			response_buffers 0

@@ -236,6 +236,9 @@ services:
       SFTPGO_LOG_FILE_PATH: /srv/logs/sftpgo.log
       SFTPGO_LOG_LEVEL: info
       SFTPGO_LOG_UTC_TIME: "true"
+      # WebDAV client IP: trust X-Real-IP (set by Caddy from {client_ip}) only from the backend network,
+      # so hooks, audit and the defender see the real client rather than Caddy.
+      SFTPGO_WEBDAVD__BINDINGS__0__PROXY_ALLOWED: ${EASYFTP_BACKEND_SUBNET:-172.30.77.0/24}
     volumes:
       - ${EASYFTP_DATA_ROOT:-/srv/easyftp/data}:/data
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/sftpgo:/config/sftpgo:ro

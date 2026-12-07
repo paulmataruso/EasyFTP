@@ -30,7 +30,7 @@ share.link.locked share.email_otp.sent share.email_otp.verified share.email_otp.
 admin.settings.changed admin.branding.changed admin.staff_role.created admin.staff_role.changed admin.staff_role.deleted admin.ip_rule.changed
 security.access.denied security.path.invalid security.path.traversal_attempt security.auth.failures.aggregated
 security.ratelimit.triggered security.ip.blocked security.malware.detected security.file.quarantined security.file.released
-security.sftpgo.drift_detected security.insecure_transport security.symlink.detected security.integrity.mismatch
+security.sftpgo.drift_detected security.insecure_transport security.weak_password_bootstrap security.symlink.detected security.integrity.mismatch
 security.hook.rejected security.suspicious_activity security.kill_switch.activated security.kill_switch.deactivated
 system.job.started system.job.completed system.job.failed system.trash.purged system.versions.purged
 system.backup.completed system.backup.failed system.notification.sent system.notification.failed system.sftpgo.resynced

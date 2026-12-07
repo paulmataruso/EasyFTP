@@ -196,14 +196,8 @@ func Bootstrap(ctx context.Context, d Deps, o Options) (*Result, error) {
 	return res, nil
 }
 
-// weakEvent builds security.weak_password_bootstrap. Until the audit
-// catalogue defines it, the closest catalogued event carries the same name
-// in metadata.detail.
+// weakEvent builds security.weak_password_bootstrap.
 func weakEvent(ctx context.Context, cli []auditlog.Option, userID, username string) *audit.Event {
 	opts := append(append([]auditlog.Option{}, cli...), auditlog.Object("user", userID, username))
-	if _, ok := audit.Lookup(authn.EventWeakPasswordBootstrap); ok {
-		return auditlog.New(ctx, authn.EventWeakPasswordBootstrap, audit.OutcomeSuccess, opts...)
-	}
-	return auditlog.New(ctx, "security.suspicious_activity", audit.OutcomeSuccess,
-		append(opts, auditlog.Meta("detail", authn.EventWeakPasswordBootstrap))...)
+	return auditlog.New(ctx, authn.EventWeakPasswordBootstrap, audit.OutcomeSuccess, opts...)
 }

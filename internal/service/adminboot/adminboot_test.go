@@ -67,7 +67,7 @@ func TestWeakPasswordOnlyInInsecureHTTPMode(t *testing.T) {
 				t.Fatal("creation not audited")
 			}
 			// the weak-password event (catalogued name, or its fallback form)
-			n := events(t, pool, "security.weak_password_bootstrap", res.UserID) + events(t, pool, "security.suspicious_activity", res.UserID)
+			n := events(t, pool, "security.weak_password_bootstrap", res.UserID)
 			if n != 1 {
 				t.Fatalf("weak-password audit events: %d", n)
 			}

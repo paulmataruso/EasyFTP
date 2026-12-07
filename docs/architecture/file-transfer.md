@@ -70,8 +70,8 @@ EasyFTP **renders** `sftpgo.json` (and the env overrides) from its own settings 
 | `ftpd.bindings[].force_passive_ip` | public IP or DNS name | Passive replies work behind NAT |
 | `ftpd.bindings[].passive_ip_overrides` | LAN CIDR to LAN IP | Hairpin/LAN clients get the internal address (verify key name in Phase 3) |
 | `webdavd.bindings[0]` | port `8090`, internal only, `prefix: /dav` | Caddy proxies `/dav` so WebDAV shares 443 and the certificate |
-| `webdavd.bindings[0].proxy_allowed` | Caddy container IP/CIDR on `edge` | Trust the forwarded client IP only from Caddy |
-| `webdavd.bindings[0].client_ip_proxy_header` | `X-Forwarded-For` (verify key name in Phase 3) | Real client IP in hooks and defender |
+| `webdavd.bindings[0].proxy_allowed` | backend subnet, via `SFTPGO_WEBDAVD__BINDINGS__0__PROXY_ALLOWED` in compose (tracks `EASYFTP_BACKEND_SUBNET`) | Trust the forwarded client IP only from Caddy |
+| `webdavd.bindings[0].client_ip_proxy_header` | `X-Real-IP`, depth 0; Caddy sets it from `{client_ip}` (honours its `trusted_proxies`) and overwrites any client-sent value | Real client IP in hooks, audit and the defender |
 | `webdavd.cache.users.expiration_time` | `5` (minutes) | **SFTPGo default 0 = cached forever**, which would defeat revocation; WebDAV authenticates from cache without the auth hook ([spike Q1](../../research/sftpgo-spike/FINDINGS.md)) |
 | `webdavd.cache.users.max_size` | 500 | Bound memory |
 | `httpd.bindings[0]` | port `8080`, internal only, `enable_rest_api: true`, `enable_web_admin: false`, `enable_web_client: false` | Only the API is reachable, and only from `backend` network |

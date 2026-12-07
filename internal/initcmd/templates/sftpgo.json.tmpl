@@ -60,7 +60,9 @@
 {{- end}}
   },
   "webdavd": {
-    "bindings": [{"port": 8090, "address": "", "prefix": "/dav"}]
+    "bindings": [{"port": 8090, "address": "", "prefix": "/dav",
+      "client_ip_proxy_header": "X-Real-IP", "client_ip_header_depth": 0}],
+    "cache": {"users": {"expiration_time": 5, "max_size": 500}}
   },
   "httpd": {
     "bindings": [{"port": 8080, "address": "", "enable_web_admin": false, "enable_web_client": false, "enable_rest_api": true}]
