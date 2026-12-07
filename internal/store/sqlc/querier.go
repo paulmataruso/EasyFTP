@@ -13,18 +13,35 @@ import (
 type Querier interface {
 	// Makes the given assets the active set for their (kind), deactivating older ones.
 	ActivateBrandingAssets(ctx context.Context, ids []pgtype.UUID) error
+	// Usage ------------------------------------------------------------------------
+	AdjustUsage(ctx context.Context, arg AdjustUsageParams) error
 	ArchiveProject(ctx context.Context, arg ArchiveProjectParams) (AppProject, error)
+	BumpScanAttempt(ctx context.Context, arg BumpScanAttemptParams) (AppFileNode, error)
+	ChildTotals(ctx context.Context, arg ChildTotalsParams) (ChildTotalsRow, error)
+	// Takes a lease on due rows; concurrent workers skip rows locked by each other and rows under lease.
+	ClaimEmails(ctx context.Context, arg ClaimEmailsParams) ([]ClaimEmailsRow, error)
+	// Atomic counter: fails (no row) when the link was revoked or the cap is reached.
+	ClaimShareDownload(ctx context.Context, id pgtype.UUID) (int32, error)
 	ClearThrottle(ctx context.Context, arg ClearThrottleParams) error
+	// Clears the per-user counter and every ip|user pair counter of one username hash.
+	ClearThrottleForUserKey(ctx context.Context, userKey string) error
 	// Atomically marks a token used; no row means invalid, expired or already used.
 	ConsumeOneTimeToken(ctx context.Context, arg ConsumeOneTimeTokenParams) (AppOneTimeToken, error)
+	ConsumeShareOtp(ctx context.Context, tokenHash []byte) (int64, error)
+	CountChildren(ctx context.Context, id pgtype.UUID) (int64, error)
 	CountClientMembers(ctx context.Context, clientID pgtype.UUID) (int64, error)
 	CountClients(ctx context.Context, status pgtype.Text) (int64, error)
 	// Users who gain access through one grant: the user itself, or every active user of
 	// the client that the grant's mode reaches (master, all-projects members, selected members).
 	CountGrantAffectedUsers(ctx context.Context, id pgtype.UUID) (int64, error)
+	CountLiveClientProjectsAPI(ctx context.Context, clientID pgtype.UUID) (int64, error)
+	CountLiveClientUsersAPI(ctx context.Context, clientID pgtype.UUID) (int64, error)
+	CountNodeVersions(ctx context.Context, nodeID pgtype.UUID) (int64, error)
 	CountPinnedProjects(ctx context.Context, userID pgtype.UUID) (int64, error)
+	CountProjectNodesForPurge(ctx context.Context, projectID pgtype.UUID) (int64, error)
 	CountProjects(ctx context.Context, arg CountProjectsParams) (int64, error)
 	CountStaffWithRole(ctx context.Context, staffRoleID pgtype.UUID) (int64, error)
+	CountUnreadUserNotifications(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CountUsers(ctx context.Context, arg CountUsersParams) (int64, error)
 	// Clients, client membership and the master.
 	CreateClient(ctx context.Context, arg CreateClientParams) (AppClient, error)
@@ -48,18 +65,58 @@ type Querier interface {
 	DeleteExpiredOneTimeTokens(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteFolderRule(ctx context.Context, arg DeleteFolderRuleParams) (int64, error)
+	DeleteIpRule(ctx context.Context, id pgtype.UUID) (AppIpRule, error)
+	DeleteNodeRow(ctx context.Context, id pgtype.UUID) error
 	DeleteStaffRole(ctx context.Context, id pgtype.UUID) (int64, error)
+	DeleteSubtreeRows(ctx context.Context, arg DeleteSubtreeRowsParams) error
 	// Hard delete; only valid for users that never did anything (FKs guard the rest).
 	DeleteUser(ctx context.Context, id pgtype.UUID) (int64, error)
+	EmailOutboxStats(ctx context.Context) (EmailOutboxStatsRow, error)
+	// Email outbox and notification recipients.
+	// Idempotent on dedupe_key: a repeated key inserts nothing (0 rows).
+	EnqueueEmail(ctx context.Context, arg EnqueueEmailParams) (int64, error)
+	FailEmail(ctx context.Context, arg FailEmailParams) error
+	// A queued job is cancelled at once; a running one is flagged for its worker.
+	FilesCancelJob(ctx context.Context, arg FilesCancelJobParams) (AppJob, error)
+	// Queries of the files API handlers (internal/httpapi/h_files*.go).
+	// Projects a user might see: every live project when @every (files.access_all), else the
+	// projects with an active grant to the user or to the user's client. The caller still
+	// evaluates the authz Decision per project; this only narrows the candidates.
+	FilesCandidateProjects(ctx context.Context, arg FilesCandidateProjectsParams) ([]pgtype.UUID, error)
+	FilesGetJob(ctx context.Context, arg FilesGetJobParams) (AppJob, error)
+	// A user's recent items within the given (authorised) projects, newest first, keyset-paginated.
+	FilesListRecent(ctx context.Context, arg FilesListRecentParams) ([]FilesListRecentRow, error)
+	// A user's stars within the given (authorised) projects, newest first, keyset-paginated.
+	FilesListStarred(ctx context.Context, arg FilesListStarredParams) ([]FilesListStarredRow, error)
+	// Name search scoped to the given projects, keyset-paginated on (name_fold, id).
+	FilesSearchNodes(ctx context.Context, arg FilesSearchNodesParams) ([]AppFileNode, error)
+	FilesUserRefs(ctx context.Context, ids []pgtype.UUID) ([]FilesUserRefsRow, error)
+	// Case-collision lookup inside one folder.
+	FindSiblingsByFold(ctx context.Context, arg FindSiblingsByFoldParams) ([]AppFileNode, error)
 	GetActiveBrandingAsset(ctx context.Context, arg GetActiveBrandingAssetParams) (AppBrandingAsset, error)
 	GetBrandingAsset(ctx context.Context, id pgtype.UUID) (AppBrandingAsset, error)
+	// A variant of an upload shares kind and sha256 (of the sanitised original) with its original row.
+	GetBrandingAssetVariant(ctx context.Context, arg GetBrandingAssetVariantParams) (AppBrandingAsset, error)
 	// Branding -------------------------------------------------------------------
 	GetBrandingState(ctx context.Context, state string) (AppBrandingState, error)
 	GetClient(ctx context.Context, id pgtype.UUID) (AppClient, error)
 	GetClientByCode(ctx context.Context, code string) (AppClient, error)
 	GetClientMaster(ctx context.Context, clientID pgtype.UUID) (AppUser, error)
 	GetClientSummary(ctx context.Context, id pgtype.UUID) (GetClientSummaryRow, error)
+	GetEmailOutboxStatus(ctx context.Context, id pgtype.UUID) (string, error)
+	GetEmailSettings(ctx context.Context) ([]byte, error)
 	GetFolderRule(ctx context.Context, arg GetFolderRuleParams) (AppFolderRule, error)
+	// The invited user plus the client name and the inviter's display name.
+	GetInvitationUserView(ctx context.Context, id pgtype.UUID) (GetInvitationUserViewRow, error)
+	GetIpRuleAdmin(ctx context.Context, id pgtype.UUID) (GetIpRuleAdminRow, error)
+	// Account, team, activity and notification handlers (internal/httpapi h_account, h_team, h_notifications).
+	// The newest invitation token of a user, expired or not (team member invitation state).
+	GetLatestInviteToken(ctx context.Context, userID pgtype.UUID) (AppOneTimeToken, error)
+	// One user with preferences, regardless of status (callers decide, e.g. suspension notices go to suspended users).
+	GetMailRecipient(ctx context.Context, id pgtype.UUID) (GetMailRecipientRow, error)
+	GetMyProjectRowAPI(ctx context.Context, arg GetMyProjectRowAPIParams) (GetMyProjectRowAPIRow, error)
+	GetNode(ctx context.Context, id pgtype.UUID) (AppFileNode, error)
+	GetNodeByPath(ctx context.Context, arg GetNodeByPathParams) (AppFileNode, error)
 	// Notification preferences ---------------------------------------------------
 	GetNotificationPreferences(ctx context.Context, userID pgtype.UUID) (AppNotificationPreference, error)
 	// Returns only a usable token (unused, unexpired) of the given purpose.
@@ -70,111 +127,319 @@ type Querier interface {
 	GetProject(ctx context.Context, id pgtype.UUID) (AppProject, error)
 	GetProjectByCode(ctx context.Context, code string) (AppProject, error)
 	GetProjectGrant(ctx context.Context, arg GetProjectGrantParams) (AppProjectGrant, error)
+	// File index, trash, versions, quarantine, scan queue (Phase 6 storage core).
+	GetProjectStorage(ctx context.Context, id pgtype.UUID) (GetProjectStorageRow, error)
 	GetProjectSummary(ctx context.Context, id pgtype.UUID) (GetProjectSummaryRow, error)
+	GetQuarantine(ctx context.Context, id pgtype.UUID) (AppQuarantineItem, error)
+	GetSessionByID(ctx context.Context, id pgtype.UUID) (AppSession, error)
 	// A session is valid iff not revoked, not expired, and its stamp equals the user's current stamp.
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetSessionByTokenHashRow, error)
 	GetSessionForUser(ctx context.Context, arg GetSessionForUserParams) (AppSession, error)
 	// Settings sections and branding.
 	GetSettingsSection(ctx context.Context, section string) (AppSetting, error)
+	GetSettingsValue(ctx context.Context, section string) ([]byte, error)
 	GetStaffRole(ctx context.Context, id pgtype.UUID) (GetStaffRoleRow, error)
 	GetStaffRoleByName(ctx context.Context, name string) (AppStaffRole, error)
+	GetTrashItem(ctx context.Context, id pgtype.UUID) (AppTrashItem, error)
+	GetUsage(ctx context.Context, projectID pgtype.UUID) (AppProjectUsage, error)
 	GetUser(ctx context.Context, id pgtype.UUID) (AppUser, error)
 	GetUserByEmail(ctx context.Context, email pgtype.Text) (AppUser, error)
 	GetUserByUsername(ctx context.Context, username string) (AppUser, error)
+	GetUserForUpdate(ctx context.Context, id pgtype.UUID) (AppUser, error)
 	// A user plus the staff role name and capabilities and the client name.
 	GetUserWithRole(ctx context.Context, id pgtype.UUID) (GetUserWithRoleRow, error)
+	GetVersion(ctx context.Context, id pgtype.UUID) (AppFileVersion, error)
 	// The global sharing switch: on unless the 'sharing' section says enabled=false (D8).
 	GlobalSharingEnabled(ctx context.Context) (bool, error)
+	GrantsAPIDashboardCounts(ctx context.Context) (GrantsAPIDashboardCountsRow, error)
+	GrantsAPIGetFolderRule(ctx context.Context, arg GrantsAPIGetFolderRuleParams) (GrantsAPIGetFolderRuleRow, error)
+	GrantsAPIGetGrant(ctx context.Context, arg GrantsAPIGetGrantParams) (GrantsAPIGetGrantRow, error)
+	GrantsAPIListFolderRules(ctx context.Context, projectID pgtype.UUID) ([]GrantsAPIListFolderRulesRow, error)
+	// Queries for the grants, audit-read and dashboard API handlers (h_grants.go,
+	// h_auditapi.go, h_dashboard.go). Prefix GrantsAPI.
+	// Grants of a project that are not revoked (expired ones included so they can be extended),
+	// with holder display data. Oldest first.
+	GrantsAPIListGrants(ctx context.Context, projectID pgtype.UUID) ([]GrantsAPIListGrantsRow, error)
+	// Live web sessions (not revoked, neither idle nor absolute expiry passed), newest first.
+	GrantsAPIListWebSessions(ctx context.Context, userID pgtype.UUID) ([]GrantsAPIListWebSessionsRow, error)
+	// Per-project sizes from the usage rollup (never a file scan). Deleted projects are left out.
+	GrantsAPIProjectUsage(ctx context.Context) ([]GrantsAPIProjectUsageRow, error)
+	GrantsAPIRevokeWebSession(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
+	GrantsAPIUserByUsername(ctx context.Context, username string) (GrantsAPIUserByUsernameRow, error)
 	InsertBrandingAsset(ctx context.Context, arg InsertBrandingAssetParams) (AppBrandingAsset, error)
+	InsertEmailOutbox(ctx context.Context, arg InsertEmailOutboxParams) error
+	InsertIpRule(ctx context.Context, arg InsertIpRuleParams) (AppIpRule, error)
+	InsertNode(ctx context.Context, arg InsertNodeParams) (AppFileNode, error)
+	InsertNotification(ctx context.Context, arg InsertNotificationParams) error
+	// Quarantine -----------------------------------------------------------------------------
+	InsertQuarantine(ctx context.Context, arg InsertQuarantineParams) (AppQuarantineItem, error)
 	// First write of a section (version 1). Fails with a unique violation if it already exists.
 	InsertSettingsSection(ctx context.Context, arg InsertSettingsSectionParams) (AppSetting, error)
+	// Share links API (phase 7). Tokens are stored only as SHA-256 hashes.
+	InsertShareLink(ctx context.Context, arg InsertShareLinkParams) error
+	// The code hash binds link, email and code; user_id stays NULL.
+	InsertShareOtp(ctx context.Context, arg InsertShareOtpParams) error
+	// Trash ----------------------------------------------------------------------------
+	InsertTrashItem(ctx context.Context, arg InsertTrashItemParams) (AppTrashItem, error)
+	// Versions ---------------------------------------------------------------------------
+	InsertVersion(ctx context.Context, arg InsertVersionParams) (AppFileVersion, error)
 	// Replaces an earlier invitation / reset by expiring all still-open tokens of that purpose.
 	InvalidateUserTokens(ctx context.Context, arg InvalidateUserTokensParams) (int64, error)
 	ListActiveBrandingAssets(ctx context.Context) ([]AppBrandingAsset, error)
+	// Active portal admins with an email address and their preferences (defaults apply when no row exists).
+	ListAdminRecipients(ctx context.Context) ([]ListAdminRecipientsRow, error)
+	ListAllNodesForProject(ctx context.Context, projectID pgtype.UUID) ([]AppFileNode, error)
+	ListAllUserIDsOfClient(ctx context.Context, clientID pgtype.UUID) ([]pgtype.UUID, error)
+	ListChildren(ctx context.Context, arg ListChildrenParams) ([]AppFileNode, error)
+	// Active grants held by the client itself, with the project name and code.
+	ListClientGrantsAPI(ctx context.Context, clientID pgtype.UUID) ([]ListClientGrantsAPIRow, error)
 	// Grants held by the client itself (principal_type = 'client'), with the project.
 	ListClientProjectGrants(ctx context.Context, arg ListClientProjectGrantsParams) ([]ListClientProjectGrantsRow, error)
 	// Team (client user) listing for team.* endpoints; always scoped to one client.
 	ListClientTeamMembers(ctx context.Context, arg ListClientTeamMembersParams) ([]ListClientTeamMembersRow, error)
+	// Every user of the client that can hold a session or protocol account.
+	ListClientUserIDsAPI(ctx context.Context, clientID pgtype.UUID) ([]pgtype.UUID, error)
 	// Admin client list with the counts the list shows. master_* is the active master (if any);
 	// invitation_pending is true while the master has not accepted yet.
 	ListClients(ctx context.Context, arg ListClientsParams) ([]ListClientsRow, error)
+	// Queries for the clients and projects API handlers (h_clients.go, h_projects.go).
+	// Client rows with the master (any status but deactivated), counts and storage. status 'invited'
+	// means an active client whose master has not accepted yet. ids restricts to specific clients
+	// (single get); keyset on id.
+	ListClientsAPI(ctx context.Context, arg ListClientsAPIParams) ([]ListClientsAPIRow, error)
+	// Delivery status only: the payload is never selected.
+	ListEmailOutboxPage(ctx context.Context, arg ListEmailOutboxPageParams) ([]ListEmailOutboxPageRow, error)
+	ListExpiredQuarantine(ctx context.Context, lim int32) ([]AppQuarantineItem, error)
+	ListExpiredTrash(ctx context.Context, lim int32) ([]AppTrashItem, error)
 	ListFolderRules(ctx context.Context, projectID pgtype.UUID) ([]AppFolderRule, error)
 	ListGrantsForPrincipal(ctx context.Context, arg ListGrantsForPrincipalParams) ([]ListGrantsForPrincipalRow, error)
+	// Newest invitation token per user, for a page of team members.
+	ListInviteTokensForUsers(ctx context.Context, userIds []pgtype.UUID) ([]ListInviteTokensForUsersRow, error)
+	// Settings API: IP rules, email outbox listing, branding asset variants.
+	ListIpRulesAdmin(ctx context.Context) ([]ListIpRulesAdminRow, error)
+	// Storage keys of every project that needs an SFTPGo folder object.
+	ListLiveProjectStorageKeys(ctx context.Context) ([]pgtype.UUID, error)
 	ListMemberAccessForProject(ctx context.Context, projectID pgtype.UUID) ([]AppClientMemberAccess, error)
 	// Member access mode and client_member_access, project grants and folder rules.
 	ListMemberAccessForUser(ctx context.Context, arg ListMemberAccessForUserParams) ([]ListMemberAccessForUserRow, error)
+	// Live per-project access rows of several members, with the project.
+	ListMemberAccessForUsers(ctx context.Context, userIds []pgtype.UUID) ([]ListMemberAccessForUsersRow, error)
 	// Projects a client or staff user reaches by grants / member access (scope=mine).
 	// Visibility here is coarse (some active grant exists); authz.Evaluate is still the gate
 	// for what the user may do. Archived-hidden projects and deleted projects are excluded.
 	ListMyProjects(ctx context.Context, arg ListMyProjectsParams) ([]ListMyProjectsRow, error)
+	// Projects the user may reach, pinned first then by id (keyset on (pin_rank, id)). all_projects
+	// skips the grant test (scope=all for files.access_all holders); the handler still evaluates
+	// every row with authz, so this query is only a coarse pre-filter.
+	ListMyProjectsAPI(ctx context.Context, arg ListMyProjectsAPIParams) ([]ListMyProjectsAPIRow, error)
+	ListNodeVersions(ctx context.Context, nodeID pgtype.UUID) ([]AppFileVersion, error)
+	ListNodesByIDs(ctx context.Context, ids []pgtype.UUID) ([]AppFileNode, error)
+	ListNodesByPaths(ctx context.Context, arg ListNodesByPathsParams) ([]AppFileNode, error)
 	// Pinned projects ------------------------------------------------------------
 	ListPinnedProjects(ctx context.Context, userID pgtype.UUID) ([]AppPinnedProject, error)
+	// Active grant holders of a set of projects (the Access column).
+	ListProjectAccessHoldersAPI(ctx context.Context, projectIds []pgtype.UUID) ([]ListProjectAccessHoldersAPIRow, error)
 	// Active grants have revoked_at NULL; "active now" additionally needs expires_at in the future.
 	// holder_name resolves the principal for display.
 	ListProjectGrants(ctx context.Context, arg ListProjectGrantsParams) ([]ListProjectGrantsRow, error)
 	// Admin project list. Deleted projects are hidden unless status = 'deleted' is requested.
 	ListProjects(ctx context.Context, arg ListProjectsParams) ([]ListProjectsRow, error)
+	// Admin project rows with the full usage record. Deleted projects are hidden unless status =
+	// 'deleted' is asked for. only_id restricts to one project; keyset on id.
+	ListProjectsAPI(ctx context.Context, arg ListProjectsAPIParams) ([]ListProjectsAPIRow, error)
+	// IP rules that apply to protocol logins (scope protocols or all).
+	ListProtocolIPRules(ctx context.Context) ([]ListProtocolIPRulesRow, error)
+	ListQuarantineByNode(ctx context.Context, arg ListQuarantineByNodeParams) ([]AppQuarantineItem, error)
+	ListQuarantineItems(ctx context.Context, arg ListQuarantineItemsParams) ([]AppQuarantineItem, error)
+	ListRecentNodes(ctx context.Context, arg ListRecentNodesParams) ([]AppFileNode, error)
+	// SFTPGo integration (Phase 4): protocol-view inputs and propagation targets.
+	// Projects a user could possibly see over protocols: every live project for company
+	// users, otherwise projects with a non-revoked grant to the user or the user's client.
+	// This is only a superset; internal/authz decides the effective permissions.
+	ListSFTPGoCandidateProjects(ctx context.Context, userID pgtype.UUID) ([]ListSFTPGoCandidateProjectsRow, error)
 	ListSessionsForUser(ctx context.Context, userID pgtype.UUID) ([]AppSession, error)
 	ListSettingsSections(ctx context.Context) ([]AppSetting, error)
+	// Files strictly below a folder, in path order (zip downloads), keyset on path.
+	ListShareSubtreeFiles(ctx context.Context, arg ListShareSubtreeFilesParams) ([]AppFileNode, error)
+	// One shape for create/get/list/admin list/public resolution. Every filter is optional.
+	// db_status: revoked | expired | locked | live (none of those; policy "disabled" is decided in Go).
+	ListShareViews(ctx context.Context, arg ListShareViewsParams) ([]ListShareViewsRow, error)
+	ListStaffRoleHolderIDs(ctx context.Context, roleID pgtype.UUID) ([]pgtype.UUID, error)
 	ListStaffRoles(ctx context.Context) ([]ListStaffRolesRow, error)
+	ListStarredNodes(ctx context.Context, arg ListStarredNodesParams) ([]AppFileNode, error)
+	ListStorageProjects(ctx context.Context) ([]ListStorageProjectsRow, error)
+	// Strict descendants of a directory, shallowest first.
+	ListSubtree(ctx context.Context, arg ListSubtreeParams) ([]AppFileNode, error)
+	ListTrashByCorrelation(ctx context.Context, correlationID pgtype.UUID) ([]AppTrashItem, error)
+	ListTrashItems(ctx context.Context, arg ListTrashItemsParams) ([]AppTrashItem, error)
+	// Every user who could currently hold the project in a protocol view (propagation target).
+	ListUserIDsForProjectAccess(ctx context.Context, projectID pgtype.UUID) ([]pgtype.UUID, error)
 	ListUserIDsOfClient(ctx context.Context, clientID pgtype.UUID) ([]pgtype.UUID, error)
+	ListUserNotifications(ctx context.Context, arg ListUserNotificationsParams) ([]AppNotification, error)
+	// Projects a user might reach: every project (access_all) or those with an active grant to the user
+	// or to their client. Each is then evaluated by internal/authz.
+	ListUserProjectCandidates(ctx context.Context, arg ListUserProjectCandidatesParams) ([]ListUserProjectCandidatesRow, error)
 	ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUsersRow, error)
+	// Admin users API (h_users.go, h_staffroles.go).
+	// Keyset-paginated people listing, also used for a single row (only_id). kinds restricts the
+	// caller's scope. Carries everything the UserSummary / UserDetail documents need.
+	ListUsersAPI(ctx context.Context, arg ListUsersAPIParams) ([]ListUsersAPIRow, error)
+	// keep_more: purge when beyond the count AND older than the cutoff; keep_less: either.
+	ListVersionsOverRetention(ctx context.Context, arg ListVersionsOverRetentionParams) ([]ListVersionsOverRetentionRow, error)
 	// Everything authz.Evaluate needs for (user, project) in ONE statement, so the read is
 	// trivially snapshot-consistent. Missing user or project yields no row (authz.ErrNotFound).
 	// subject / project / client are single JSON objects, grants / member_access / rules arrays.
 	LoadAuthzSnapshot(ctx context.Context, arg LoadAuthzSnapshotParams) (LoadAuthzSnapshotRow, error)
+	// Serialises team mutations that must keep the one-master invariant.
+	LockClientForTeam(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
+	LockClientForUpdateAPI(ctx context.Context, id pgtype.UUID) (AppClient, error)
+	// Serialises mutating file operations of one project (released at commit).
+	LockProjectFiles(ctx context.Context, lockKey string) error
+	LockProjectForUpdateAPI(ctx context.Context, id pgtype.UUID) (AppProject, error)
+	MarkAllUserNotificationsRead(ctx context.Context, arg MarkAllUserNotificationsReadParams) (int64, error)
+	// The payload (which may hold tokens) is dropped once delivered.
+	MarkEmailSent(ctx context.Context, id pgtype.UUID) error
 	MarkProjectDeleted(ctx context.Context, id pgtype.UUID) (AppProject, error)
+	MarkQuarantinePurged(ctx context.Context, id pgtype.UUID) error
+	MarkQuarantineReleased(ctx context.Context, arg MarkQuarantineReleasedParams) error
+	MarkTrashPurged(ctx context.Context, id pgtype.UUID) error
+	MarkTrashRestored(ctx context.Context, id pgtype.UUID) error
+	// Already-read rows still count as found (idempotent); only another user's id yields zero rows.
+	MarkUserNotificationRead(ctx context.Context, arg MarkUserNotificationReadParams) (int64, error)
+	MarkVersionPurged(ctx context.Context, id pgtype.UUID) error
 	// Lowest free position 0..7, or -1 when all 8 are used (pin_limit).
 	NextPinPosition(ctx context.Context, userID pgtype.UUID) (int16, error)
 	PinProject(ctx context.Context, arg PinProjectParams) (AppPinnedProject, error)
 	ProjectCountsForClient(ctx context.Context, clientID pgtype.UUID) (ProjectCountsForClientRow, error)
 	// Copies the draft over the published row and bumps the published version.
 	PublishBranding(ctx context.Context, updatedBy pgtype.UUID) (AppBrandingState, error)
+	PurgeEmailOutbox(ctx context.Context, olderThan pgtype.Timestamptz) (int64, error)
 	PurgeThrottle(ctx context.Context, before pgtype.Timestamptz) (int64, error)
+	ReactivateClientUsersAPI(ctx context.Context, clientID pgtype.UUID) ([]pgtype.UUID, error)
+	RecomputeUsage(ctx context.Context, projectID pgtype.UUID) error
 	// Increments the counter and locks the account once it reaches @threshold.
 	RecordLoginFailure(ctx context.Context, arg RecordLoginFailureParams) (RecordLoginFailureRow, error)
 	RecordLoginSuccess(ctx context.Context, id pgtype.UUID) error
 	// Login throttle -------------------------------------------------------------
 	// Counts one failure in the fixed window starting at window_start.
 	RecordThrottleFailure(ctx context.Context, arg RecordThrottleFailureParams) (int32, error)
+	// Counts a wrong password; the link locks for the lock window once max_attempts is reached.
+	// A failure after an expired lock starts a new count.
+	RegisterSharePasswordFailure(ctx context.Context, arg RegisterSharePasswordFailureParams) (RegisterSharePasswordFailureRow, error)
+	// Rename or move (also across projects). Descendants are rewritten by RewriteSubtree.
+	RelocateNode(ctx context.Context, arg RelocateNodeParams) (AppFileNode, error)
+	RequeueScan(ctx context.Context, id pgtype.UUID) error
+	RescheduleEmail(ctx context.Context, arg RescheduleEmailParams) error
+	ResetSharePasswordFailures(ctx context.Context, id pgtype.UUID) error
+	// Admin retry (retryEmail): a failed or backing-off message is queued again with a fresh attempt budget.
+	RetryEmail(ctx context.Context, id pgtype.UUID) (int64, error)
 	RevokeAllMemberAccess(ctx context.Context, userID pgtype.UUID) (int64, error)
 	RevokeGrantsForPrincipal(ctx context.Context, arg RevokeGrantsForPrincipalParams) (int64, error)
 	RevokeMemberAccess(ctx context.Context, arg RevokeMemberAccessParams) (int64, error)
 	RevokeProjectGrant(ctx context.Context, arg RevokeProjectGrantParams) (AppProjectGrant, error)
 	RevokeSession(ctx context.Context, arg RevokeSessionParams) (int64, error)
+	// Additional queries for the authn SQL stores, the auth handlers and admin bootstrap.
+	RevokeSessionByID(ctx context.Context, arg RevokeSessionByIDParams) (int64, error)
 	// keep_session_id (optional) spares the caller's own session ("sign out everywhere else").
 	RevokeSessionsForUser(ctx context.Context, arg RevokeSessionsForUserParams) (int64, error)
+	RevokeShareLink(ctx context.Context, arg RevokeShareLinkParams) (int64, error)
+	// Rewrites the path prefix (and project) of every descendant of a directory.
+	RewriteSubtree(ctx context.Context, arg RewriteSubtreeParams) error
+	SearchNodes(ctx context.Context, arg SearchNodesParams) ([]AppFileNode, error)
 	SetClientStatus(ctx context.Context, arg SetClientStatusParams) (AppClient, error)
 	// Propagates a narrowed client protocol set to its users (bounded intersection).
 	SetClientUsersProtocols(ctx context.Context, arg SetClientUsersProtocolsParams) error
+	SetNodeNameIssue(ctx context.Context, arg SetNodeNameIssueParams) error
+	SetNodeSHA256(ctx context.Context, arg SetNodeSHA256Params) error
 	SetProjectQuota(ctx context.Context, arg SetProjectQuotaParams) (AppProject, error)
+	SetProjectSharingAPI(ctx context.Context, arg SetProjectSharingAPIParams) (AppProject, error)
+	// Scan queue -------------------------------------------------------------------------------
+	// Applies a scan outcome only while the node still holds the content that was scanned.
+	SetScanResult(ctx context.Context, arg SetScanResultParams) (AppFileNode, error)
+	// Keeps the current session valid across a security_stamp rotation (password change).
+	SetSessionStamp(ctx context.Context, arg SetSessionStampParams) error
 	// Master transfer: demote/promote. member_access_mode must be NULL for masters
 	// (the table CHECK enforces it), so callers pass NULL when promoting.
 	SetUserClientRole(ctx context.Context, arg SetUserClientRoleParams) (AppUser, error)
+	// Ownership transfer: change kind and staff role together (admin <-> staff) and rotate the stamp.
+	SetUserKindRole(ctx context.Context, arg SetUserKindRoleParams) (AppUser, error)
 	SetUserMemberAccessMode(ctx context.Context, arg SetUserMemberAccessModeParams) (AppUser, error)
+	SetUserMustChangePassword(ctx context.Context, arg SetUserMustChangePasswordParams) error
 	SetUserPassword(ctx context.Context, arg SetUserPasswordParams) (AppUser, error)
 	SetUserProtocols(ctx context.Context, arg SetUserProtocolsParams) (AppUser, error)
 	SetUserStaffRole(ctx context.Context, arg SetUserStaffRoleParams) (AppUser, error)
 	// Status changes rotate the security stamp, which invalidates live sessions.
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) (AppUser, error)
 	SetUserTheme(ctx context.Context, arg SetUserThemeParams) error
+	ShareSubtreeTotals(ctx context.Context, arg ShareSubtreeTotalsParams) (ShareSubtreeTotalsRow, error)
+	// Stars and recents ----------------------------------------------------------
+	StarNode(ctx context.Context, arg StarNodeParams) error
+	StarredAmong(ctx context.Context, arg StarredAmongParams) ([]pgtype.UUID, error)
 	SumThrottleFailures(ctx context.Context, arg SumThrottleFailuresParams) (int64, error)
+	// Client suspension or archival: active users become suspended (security stamp rotated).
+	SuspendClientUsersAPI(ctx context.Context, clientID pgtype.UUID) ([]pgtype.UUID, error)
+	ThrottleFailuresSince(ctx context.Context, arg ThrottleFailuresSinceParams) (ThrottleFailuresSinceRow, error)
+	TouchNodeFS(ctx context.Context, arg TouchNodeFSParams) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
+	TouchShareAccess(ctx context.Context, id pgtype.UUID) error
+	TryLockJob(ctx context.Context, lockKey string) (bool, error)
 	UnarchiveProject(ctx context.Context, id pgtype.UUID) (AppProject, error)
 	UnlockUser(ctx context.Context, id pgtype.UUID) error
 	UnpinProject(ctx context.Context, arg UnpinProjectParams) (int64, error)
+	UnstarNode(ctx context.Context, arg UnstarNodeParams) error
 	UpdateClient(ctx context.Context, arg UpdateClientParams) (AppClient, error)
 	UpdateFolderRule(ctx context.Context, arg UpdateFolderRuleParams) (AppFolderRule, error)
+	UpdateIpRule(ctx context.Context, arg UpdateIpRuleParams) (AppIpRule, error)
+	// New content at the same path: keeps the node id, resets scan state.
+	UpdateNodeContent(ctx context.Context, arg UpdateNodeContentParams) (AppFileNode, error)
+	UpdateNodeDrift(ctx context.Context, arg UpdateNodeDriftParams) (AppFileNode, error)
 	UpdateProject(ctx context.Context, arg UpdateProjectParams) (AppProject, error)
 	UpdateProjectGrant(ctx context.Context, arg UpdateProjectGrantParams) (AppProjectGrant, error)
 	// Optimistic concurrency: no row when expected_version is stale (409 version_conflict).
 	UpdateSettingsSection(ctx context.Context, arg UpdateSettingsSectionParams) (AppSetting, error)
+	UpdateShareLink(ctx context.Context, arg UpdateShareLinkParams) error
 	UpdateStaffRole(ctx context.Context, arg UpdateStaffRoleParams) (AppStaffRole, error)
 	UpdateUser(ctx context.Context, arg UpdateUserParams) (AppUser, error)
+	// Rehash after login: no stamp or password_changed_at change.
+	UpdateUserPasswordHash(ctx context.Context, arg UpdateUserPasswordHashParams) error
+	// Removes every file-index row of a project (the project row and the audit history stay).
+	UploadsDeleteProjectNodes(ctx context.Context, projectID pgtype.UUID) error
+	UploadsEndTransfer(ctx context.Context, arg UploadsEndTransferParams) error
+	UploadsGetTransfer(ctx context.Context, id pgtype.UUID) (AppTransfer, error)
+	UploadsInsertFinishedJob(ctx context.Context, arg UploadsInsertFinishedJobParams) (AppJob, error)
+	// Uploads, trash, versions, quarantine and project purge handlers (Phase 6 API).
+	UploadsInsertTransfer(ctx context.Context, arg UploadsInsertTransferParams) error
+	// Keyset page (deleted_at DESC, id DESC) of live trash items. user_id restricts to projects the
+	// user reaches by grants (coarse; the handler refines per item with authz). A protocol folder
+	// delete is shown as one row (the topmost item of its correlation group) with child_count.
+	UploadsListTrash(ctx context.Context, arg UploadsListTrashParams) ([]UploadsListTrashRow, error)
+	UploadsLockProject(ctx context.Context, projectID string) error
+	// Earlier versions of a node, newest first, with the creator for display.
+	UploadsNodeVersionRows(ctx context.Context, nodeID pgtype.UUID) ([]UploadsNodeVersionRowsRow, error)
+	UploadsProjectPurgeQuarantineKeys(ctx context.Context, projectID pgtype.UUID) ([]pgtype.UUID, error)
+	// Quota, bytes in use (live + trash + versions) and bytes reserved by open web uploads.
+	UploadsProjectQuota(ctx context.Context, id pgtype.UUID) (UploadsProjectQuotaRow, error)
+	UploadsProjectRefs(ctx context.Context, ids []pgtype.UUID) ([]UploadsProjectRefsRow, error)
+	UploadsProjectState(ctx context.Context, id pgtype.UUID) (UploadsProjectStateRow, error)
+	UploadsPurgeProjectQuarantine(ctx context.Context, projectID pgtype.UUID) error
+	UploadsPurgeProjectRecents(ctx context.Context, projectID pgtype.UUID) error
+	UploadsPurgeProjectStars(ctx context.Context, projectID pgtype.UUID) error
+	UploadsPurgeProjectTransfers(ctx context.Context, projectID pgtype.UUID) error
+	UploadsPurgeProjectTrash(ctx context.Context, projectID pgtype.UUID) error
+	UploadsPurgeProjectUsage(ctx context.Context, projectID pgtype.UUID) error
+	UploadsPurgeProjectVersions(ctx context.Context, projectID pgtype.UUID) error
+	// The open quarantine item of a node (the API addresses tombstones by node id).
+	UploadsQuarantineByNode(ctx context.Context, nodeID pgtype.UUID) (AppQuarantineItem, error)
+	UploadsTransferProgress(ctx context.Context, arg UploadsTransferProgressParams) error
+	// Live items of the same correlation group below a trashed folder.
+	UploadsTrashDescendants(ctx context.Context, arg UploadsTrashDescendantsParams) ([]pgtype.UUID, error)
+	UploadsUserRefs(ctx context.Context, ids []pgtype.UUID) ([]UploadsUserRefsRow, error)
+	UploadsVersionOfNode(ctx context.Context, arg UploadsVersionOfNodeParams) (AppFileVersion, error)
 	UpsertBrandingState(ctx context.Context, arg UpsertBrandingStateParams) (AppBrandingState, error)
 	// Grants (or re-activates / changes) one member's access to one project.
 	UpsertMemberAccess(ctx context.Context, arg UpsertMemberAccessParams) (AppClientMemberAccess, error)
 	UpsertNotificationPreferences(ctx context.Context, arg UpsertNotificationPreferencesParams) (AppNotificationPreference, error)
+	UpsertRecent(ctx context.Context, arg UpsertRecentParams) error
 }
 
 var _ Querier = (*Queries)(nil)

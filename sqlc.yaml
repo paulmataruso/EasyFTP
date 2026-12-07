@@ -16,6 +16,9 @@ sql:
       - internal/migrations/sql/00013_user_preferences.sql
       - internal/migrations/sql/00014_branding_state.sql
       - internal/migrations/sql/00015_jobs_trash_correlation.sql
+      - internal/migrations/sql/00018_files_storage.sql
+      - internal/migrations/sql/00019_quarantine_items.sql
+      - internal/migrations/sql/00020_email_outbox_delivery.sql
     queries: internal/store/queries
     gen:
       go:

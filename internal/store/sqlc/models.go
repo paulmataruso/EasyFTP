@@ -87,43 +87,53 @@ type AppEmailOutbox struct {
 	SentAt        pgtype.Timestamptz
 	LastError     pgtype.Text
 	CreatedAt     pgtype.Timestamptz
+	DedupeKey     pgtype.Text
+	LockedUntil   pgtype.Timestamptz
 }
 
 type AppFileNode struct {
-	ID          pgtype.UUID
-	ProjectID   pgtype.UUID
-	ParentID    pgtype.UUID
-	Kind        string
-	Name        string
-	Path        string
-	SizeBytes   pgtype.Int8
-	FsMtime     pgtype.Timestamptz
-	FsInode     pgtype.Int8
-	Sha256      []byte
-	MimeType    pgtype.Text
-	NameIssue   pgtype.Text
-	ScanStatus  string
-	CreatedAt   pgtype.Timestamptz
-	CreatedBy   pgtype.UUID
-	CreatedVia  pgtype.Text
-	ModifiedAt  pgtype.Timestamptz
-	ModifiedBy  pgtype.UUID
-	ModifiedVia pgtype.Text
-	IndexedAt   pgtype.Timestamptz
+	ID            pgtype.UUID
+	ProjectID     pgtype.UUID
+	ParentID      pgtype.UUID
+	Kind          string
+	Name          string
+	Path          string
+	SizeBytes     pgtype.Int8
+	FsMtime       pgtype.Timestamptz
+	FsInode       pgtype.Int8
+	Sha256        []byte
+	MimeType      pgtype.Text
+	NameIssue     pgtype.Text
+	ScanStatus    string
+	CreatedAt     pgtype.Timestamptz
+	CreatedBy     pgtype.UUID
+	CreatedVia    pgtype.Text
+	ModifiedAt    pgtype.Timestamptz
+	ModifiedBy    pgtype.UUID
+	ModifiedVia   pgtype.Text
+	IndexedAt     pgtype.Timestamptz
+	NameFold      string
+	VersionNo     int32
+	ScanAttempts  int32
+	ScanNextAt    pgtype.Timestamptz
+	ScanSignature pgtype.Text
+	ScannedAt     pgtype.Timestamptz
 }
 
 type AppFileVersion struct {
-	ID         pgtype.UUID
-	NodeID     pgtype.UUID
-	ProjectID  pgtype.UUID
-	StorageKey pgtype.UUID
-	SizeBytes  int64
-	Sha256     []byte
-	CreatedAt  pgtype.Timestamptz
-	CreatedBy  pgtype.UUID
-	CreatedVia pgtype.Text
-	PurgeAfter pgtype.Timestamptz
-	PurgedAt   pgtype.Timestamptz
+	ID            pgtype.UUID
+	NodeID        pgtype.UUID
+	ProjectID     pgtype.UUID
+	StorageKey    pgtype.UUID
+	SizeBytes     int64
+	Sha256        []byte
+	CreatedAt     pgtype.Timestamptz
+	CreatedBy     pgtype.UUID
+	CreatedVia    pgtype.Text
+	PurgeAfter    pgtype.Timestamptz
+	PurgedAt      pgtype.Timestamptz
+	VersionNumber int32
+	MimeType      pgtype.Text
 }
 
 type AppFolderRule struct {
@@ -269,6 +279,25 @@ type AppProjectUsage struct {
 	UpdatedAt       pgtype.Timestamptz
 }
 
+type AppQuarantineItem struct {
+	ID            pgtype.UUID
+	ProjectID     pgtype.UUID
+	NodeID        pgtype.UUID
+	OriginalPath  string
+	SizeBytes     pgtype.Int8
+	Sha256        []byte
+	MimeType      pgtype.Text
+	Signature     string
+	StorageKey    pgtype.UUID
+	UploadedBy    pgtype.UUID
+	UploadedVia   pgtype.Text
+	QuarantinedAt pgtype.Timestamptz
+	PurgeAfter    pgtype.Timestamptz
+	ReleasedAt    pgtype.Timestamptz
+	ReleasedBy    pgtype.UUID
+	PurgedAt      pgtype.Timestamptz
+}
+
 type AppRecentItem struct {
 	UserID pgtype.UUID
 	NodeID pgtype.UUID
@@ -383,6 +412,8 @@ type AppTrashItem struct {
 	RestoredAt    pgtype.Timestamptz
 	PurgedAt      pgtype.Timestamptz
 	CorrelationID pgtype.UUID
+	NodeID        pgtype.UUID
+	Params        []byte
 }
 
 type AppUser struct {
