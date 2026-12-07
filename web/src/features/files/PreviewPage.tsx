@@ -8,6 +8,8 @@ import { Icon } from '../../components/Icon'
 import { Banner, Button, EmptyState, IconButton, Skeleton } from '../../components/ui'
 import { NotFoundPage } from '../../routes/NotFound'
 import { downloadFile } from './actions'
+import { isDesktopApp } from '../../desktop/bridge'
+import { useOpenInApp } from '../../desktop/openInApp'
 import { fetchNodeByPath, keys } from './api'
 import { canDownload, filesLink, iconFor, parentPath, previewUrl, scanState, type Node } from './format'
 import { pathFromSplat } from './hooks'
@@ -111,6 +113,7 @@ const allowsPreview = (n: Node) => n.permissions.includes('download')
 
 function Viewer({ projectId, path }: { projectId: string; path: string }) {
   const [side, setSide] = useState(true)
+  const openInDesktop = useOpenInApp()
   const q = useQuery({ queryKey: ['file-node', projectId, path], queryFn: () => fetchNodeByPath(projectId, path) })
   if (q.isPending)
     return (
@@ -144,6 +147,11 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
           {(node.version_count ?? 0) > 1 && <span className="badge badge--outline tag">v{node.version_count}</span>}
         </div>
         <div className="viewer__actions" style={{ marginLeft: 'auto' }}>
+          {canDownload(node) && isDesktopApp() && (
+            <Button icon="external-link" onClick={() => void openInDesktop(node)}>
+              Open in desktop app
+            </Button>
+          )}
           {canDownload(node) && (
             <Button icon="download" onClick={() => downloadFile(node)}>
               Download

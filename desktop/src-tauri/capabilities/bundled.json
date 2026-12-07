@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "bundled-pages",
+  "description": "Commands for the pages bundled in the app (first run, offline). Local content only.",
+  "local": true,
+  "windows": ["main"],
+  "permissions": [
+    "allow-desktop-info",
+    "allow-first-run-state",
+    "allow-connect-portal",
+    "allow-forget-portal",
+    "allow-reload-portal",
+    "allow-change-portal"
+  ]
+}

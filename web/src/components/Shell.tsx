@@ -13,6 +13,9 @@ import { can, canTeam, isAdmin, isCompanySide, useSession, type Capability, type
 import { getThemePref, setThemePref, type ThemePref } from '../theme'
 import { RouteError } from '../routes/RouteError'
 import { Icon } from './Icon'
+import { isDesktopApp } from '../desktop/bridge'
+import { DesktopDialog, type DesktopDialogKind } from '../desktop/DesktopDialogs'
+import { useInstaller } from '../desktop/installer'
 import { Avatar, DropdownMenu, type MenuEntry } from './ui'
 
 interface NavDef {
@@ -126,6 +129,9 @@ function useEndSession() {
 
 function AccountMenu({ s }: { s: SessionInfo }) {
   const navigate = useNavigate()
+  const [desktopDialog, setDesktopDialog] = useState<DesktopDialogKind | null>(null)
+  const installer = useInstaller()
+  const inApp = isDesktopApp()
   const theme = getThemePref()
   const themeItem = (pref: ThemePref, label: string): MenuEntry => ({
     id: `theme-${pref}`,
@@ -147,6 +153,16 @@ function AccountMenu({ s }: { s: SessionInfo }) {
   ]
   if (s.features.protocols_available.length > 0)
     items.push({ id: 'connect', label: 'Connect a drive or FTP app', icon: 'hard-drive', onSelect: () => void navigate({ to: '/account/connect' }) })
+  if (installer && !inApp)
+    items.push({ id: 'get-windows-app', label: 'Get the Windows app', icon: 'monitor', onSelect: () => void navigate({ to: '/account/connect' }) })
+  if (inApp)
+    items.push(
+      { type: 'separator' },
+      { id: 'desktop-edits', label: 'Files open for editing', icon: 'external-link', onSelect: () => setDesktopDialog('edits') },
+      { id: 'desktop-folder', label: 'Download folder…', icon: 'folder-open', onSelect: () => setDesktopDialog('folder') },
+      { id: 'desktop-portal', label: 'Change portal', icon: 'refresh-cw', onSelect: () => setDesktopDialog('portal') },
+      { id: 'desktop-about', label: 'About this app', icon: 'monitor', onSelect: () => setDesktopDialog('about') },
+    )
   items.push(
     { type: 'separator' },
     { type: 'label', label: 'Theme' },
@@ -158,6 +174,7 @@ function AccountMenu({ s }: { s: SessionInfo }) {
     { id: 'signout', label: 'Sign out', icon: 'log-out', onSelect: () => void signOut() },
   )
   return (
+    <>
     <DropdownMenu
       label="Account"
       align="end"
@@ -168,6 +185,8 @@ function AccountMenu({ s }: { s: SessionInfo }) {
         </button>
       )}
     />
+    {inApp && desktopDialog && <DesktopDialog kind={desktopDialog} onClose={() => setDesktopDialog(null)} />}
+    </>
   )
 }
 

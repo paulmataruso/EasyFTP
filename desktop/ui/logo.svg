@@ -1,0 +1,22 @@
+<!-- EasyFTP lockup for light backgrounds. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 392 128" role="img" aria-label="EasyFTP: Secure File Sharing">
+  <defs>
+    <linearGradient id="aqua" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#35f2ed"/>
+      <stop offset="1" stop-color="#00a9d6"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b4ff43"/>
+      <stop offset="1" stop-color="#00c985"/>
+    </linearGradient>
+  </defs>
+  <svg x="0" y="4" width="120" height="120" viewBox="62 62 388 388">
+    <circle cx="256" cy="256" r="185" fill="#102b39" stroke="#1c5667" stroke-width="18"/>
+  <path d="M168 156 H212 Q220 156 226 162 L244 180 H344 Q366 180 366 202 V322 Q366 344 344 344 H168 Q146 344 146 322 V178 Q146 156 168 156 Z"
+    fill="#0c2230" stroke="url(#aqua)" stroke-width="22" stroke-linejoin="round"/>
+  <path d="M218 318 V218 M190 246 L218 218 L246 246" fill="none" stroke="url(#green)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M294 218 V318 M266 290 L294 318 L322 290" fill="none" stroke="url(#green)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <text x="140" y="76" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="58" font-weight="700" letter-spacing="-1.2" fill="#102b39">Easy<tspan fill="url(#aqua)" font-weight="800">FTP</tspan></text>
+  <text x="142" y="108" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="19" font-weight="500" fill="#4a6572">Secure File Sharing</text>
+</svg>

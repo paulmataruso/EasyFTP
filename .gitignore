@@ -15,7 +15,12 @@ research/**/runtime/
 
 # Build output
 node_modules/
-dist/
+**/dist/*
+!/desktop/dist/.gitkeep
+# Windows app (Tauri) build output
+/desktop/src-tauri/target/
+/desktop/src-tauri/gen/
+/desktop/src-tauri/permissions/
 /bin/
 coverage/
 

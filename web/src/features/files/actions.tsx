@@ -10,6 +10,8 @@ import { DeleteDialog, FolderPickerDialog, RenameDialog } from './NodeDialogs'
 import { useToast } from '../../components/ui'
 import { useSession } from '../../session'
 import { CreateShareDialog } from '../sharing/routes'
+import { isDesktopApp } from '../../desktop/bridge'
+import { useOpenInApp } from '../../desktop/openInApp'
 
 type Dialog = { type: 'rename'; node: Node } | { type: 'move' | 'copy'; nodes: Node[]; projectName: string } | { type: 'delete'; nodes: Node[] } | { type: 'share'; node: Node }
 
@@ -56,6 +58,7 @@ export function useNodeActions(): NodeActions {
   const notify = useToast()
   const qc = useQueryClient()
   const session = useSession()
+  const openInDesktop = useOpenInApp()
   const canShare = (n: Node) => allows(n, 'share') && session.features.sharing_enabled
 
   const refresh = (projectId?: string) => {
@@ -133,6 +136,8 @@ export function useNodeActions(): NodeActions {
     if (one && one.kind === 'file' && canDownload(one)) out.push({ id: 'download', label: 'Download', icon: 'download', onSelect: () => downloadFile(one) })
     else if (nodes.length > 0 && allowsAll(nodes, 'download') && (nodes.length > 1 || one?.kind === 'dir'))
       out.push({ id: 'zip', label: 'Download as zip', icon: 'file-down', disabled: zipping, onSelect: () => void zip(nodes) })
+    if (one && one.kind === 'file' && canDownload(one) && isDesktopApp())
+      out.push({ id: 'open-in-app', label: 'Open in desktop app', icon: 'external-link', onSelect: () => void openInDesktop(one) })
     if (one && allows(one, 'list')) out.push({ id: 'star', label: one.starred ? 'Remove star' : 'Star', icon: 'star', onSelect: () => star.mutate(one) })
     if (one && canShare(one)) out.push({ id: 'share', label: 'Share link', icon: 'link', onSelect: () => setDialog({ type: 'share', node: one }) })
     const edit: MenuEntry[] = []

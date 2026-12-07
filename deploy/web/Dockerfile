@@ -14,6 +14,8 @@ FROM caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20fae
 RUN addgroup -g 10001 -S caddy && adduser -u 10001 -S -G caddy -H -s /sbin/nologin caddy \
  && mkdir -p /data /config /srv/www && chown -R caddy:caddy /data /config
 COPY --from=spa /web/dist/ /srv/www/
+# Windows app installer and desktop.json, when built (make desktop); only .gitkeep otherwise.
+COPY desktop/dist/ /srv/www/downloads/
 COPY deploy/caddy/Caddyfile /etc/caddy/Caddyfile
 COPY deploy/caddy/common.caddy /etc/caddy/common.caddy
 COPY deploy/caddy/modes/ /etc/caddy/modes/

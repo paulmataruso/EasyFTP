@@ -9,6 +9,9 @@ import { Badge, Banner, Button, CopyField, EmptyState, Skeleton } from '../../co
 import { useSession } from '../../session'
 import { errorMessage } from '../auth/format'
 import { useToast } from '../../components/ui'
+import { isDesktopApp } from '../../desktop/bridge'
+import { portalInstallerName, useInstaller } from '../../desktop/installer'
+import { formatBytes } from '../files/format'
 
 type Endpoint = components['schemas']['ConnectionEndpoint']
 
@@ -30,6 +33,48 @@ function Panel({ id, title, badge, children }: { id: string; title: string; badg
       </div>
       <div className="panel__body">{children}</div>
     </section>
+  )
+}
+
+/** Browser only: offered when the portal has published a Windows installer. */
+function WindowsAppPanel() {
+  const installer = useInstaller()
+  const notify = useToast()
+  if (isDesktopApp() || !installer) return null
+  return (
+    <Panel id="cwin" title="EasyFTP for Windows" badge={`Version ${installer.version}`}>
+      <div className="form-stack">
+        <p style={{ margin: 0 }}>
+          Open projects in their own window, download big files and folders straight to your PC, and edit drawings and documents in their Windows programs with changes saved back here.
+        </p>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+          <a className="btn btn--primary" href={`/downloads/${encodeURIComponent(installer.file)}`} download={portalInstallerName()}>
+            <Icon name="download" /> Download for Windows
+          </a>
+          <span className="help" style={{ margin: 0 }}>
+            {installer.size > 0 && `${formatBytes(installer.size)} · `}Windows 10 or 11
+          </span>
+        </div>
+        <p className="help" style={{ margin: 0 }}>Sign in with the same username and password as here.</p>
+        {installer.sha256 && (
+          <div className="stack" style={{ gap: 4 }}>
+            <span className="help" style={{ margin: 0 }}>Checksum (SHA-256), for your IT team to confirm the download</span>
+            <CopyField value={installer.sha256} label="installer SHA-256" onCopied={() => notify.show({ message: 'Copied.' })} />
+          </div>
+        )}
+        <div>
+          <b>What Windows will show</b>
+          <p className="help" style={{ margin: 'var(--space-1) 0' }}>
+            This installer isn’t signed yet, so Windows may warn you the first time. It is safe to continue if you downloaded it from this page.
+          </p>
+          <ol className="steps">
+            <li>Open the downloaded file. If Windows says <b>Windows protected your PC</b>, choose <b>More info</b>.</li>
+            <li>Choose <b>Run anyway</b>.</li>
+            <li>When the app opens, confirm the portal address and sign in.</li>
+          </ol>
+        </div>
+      </div>
+    </Panel>
   )
 }
 
@@ -55,6 +100,7 @@ export function ConnectPage() {
     return (
       <div className="page">
         {header}
+        <WindowsAppPanel />
         <div className="stack" role="status" aria-label="Loading connection details">
           <Skeleton height={96} />
           <Skeleton height={160} />
@@ -65,6 +111,7 @@ export function ConnectPage() {
     return (
       <div className="page">
         {header}
+        <WindowsAppPanel />
         <Banner tone="danger" actions={<Button size="sm" onClick={() => void info.refetch()}>Try again</Button>}>
           {errorMessage(info.error, "Couldn't load the connection details.")}
         </Banner>
@@ -84,15 +131,19 @@ export function ConnectPage() {
     <div className="page">
       {header}
       {none ? (
+        <div className="stack">
+        <WindowsAppPanel />
         <section className="panel">
           <div className="panel__body">
             <EmptyState icon="hard-drive" title="No drive or FTP access">
-              Your account can use the browser only. Ask your administrator if you need to connect an app.
+              Your account can't connect a network drive or an FTP app. Ask your administrator if you need one.
             </EmptyState>
           </div>
         </section>
+        </div>
       ) : (
         <div className="stack">
+          <WindowsAppPanel />
           <section className="panel" aria-labelledby="c0">
             <div className="panel__head">
               <h2 id="c0">Your username</h2>

@@ -79,3 +79,27 @@ gen:
 gen-check: gen
 	@git diff --exit-code --stat -- $(GEN_PATHS) || { echo "generated files are stale: run 'make gen' and commit"; exit 1; }
 	@test -z "$$(git ls-files --others --exclude-standard -- $(GEN_PATHS))" || { echo "untracked generated files: run 'make gen' and commit"; exit 1; }
+
+# ---- EasyFTP for Windows (desktop/): built in a pinned Docker builder image; caches in a named volume ----
+DESKTOP_IMAGE  := easyftp-desktop-builder:1
+DESKTOP_VOLUME := easyftp_desktop_cache
+DESKTOP_RUN    := docker run --rm -v $(DESKTOP_VOLUME):/cache -v $(CURDIR)/desktop:/src/desktop -e HOST_UID=$$(id -u) -e HOST_GID=$$(id -g)
+
+.PHONY: desktop-image desktop desktop-linux desktop-test desktop-clean
+desktop-image:
+	docker build -f desktop/builder.Dockerfile -t $(DESKTOP_IMAGE) desktop
+
+# Windows x64 NSIS installer -> desktop/dist/EasyFTP-Setup-<version>-x64.exe + desktop.json
+desktop: desktop-image
+	$(DESKTOP_RUN) $(DESKTOP_IMAGE) /src/desktop/build.sh windows
+
+# Linux binary for smoke tests (E2E=1 includes the e2e self-test hook)
+desktop-linux: desktop-image
+	$(DESKTOP_RUN) -e E2E=$(E2E) $(DESKTOP_IMAGE) /src/desktop/build.sh linux
+
+desktop-test: desktop-image
+	$(DESKTOP_RUN) $(DESKTOP_IMAGE) /src/desktop/build.sh test
+
+# Drop every desktop build cache (cargo registry, Windows SDK, target dir) in one command
+desktop-clean:
+	docker volume rm $(DESKTOP_VOLUME)

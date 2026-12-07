@@ -1,6 +1,6 @@
 # EasyFTP for Windows: desktop app plan
 
-Status: v2 (2026-12-07), revised after an independent critique (§10).
+Status: v2 (2026-12-07), revised after an independent critique (§10); version 0.1.0 built, see §11 for what differs from the plan and what still needs a Windows PC.
 
 ## 1. Goal
 
@@ -103,7 +103,7 @@ The UI updates with the server. The shell itself changes rarely: on start it com
 ## 6. Distribution
 
 - The web image serves `/downloads/EasyFTP-Setup-<version>-x64.exe` and `/downloads/desktop.json` (`{version, file, sha256, size}`).
-- **Connect a drive or FTP app** gets a first panel, **EasyFTP for Windows**, for everyone: download button, the portal address to paste on first run (with copy), and what Windows will show.
+- **Connect a drive or FTP app** gets a first panel, **EasyFTP for Windows**, for everyone: download button (the file is named after the portal, so the app knows where to connect), size, checksum, and what Windows will show. The user menu has **Get the Windows app** when an installer is published; both are hidden inside the app.
 - NSIS installer, per-user (no admin), WebView2 bootstrapper embedded (installs WebView2 if a PC lacks it).
 - The download link uses the portal-named file name (§3) and the panel shows the installer's SHA-256.
 - Unsigned in v1: Windows SmartScreen shows "Windows protected your PC" and users must choose **More info → Run anyway**; some antivirus products are suspicious of new unsigned programs. The panel explains this with the exact clicks. Code signing (an OV certificate, or Azure Artifact Signing where available) should be in place before clients are asked to install it: an owner decision (§9).
@@ -145,4 +145,20 @@ An independent review of v1 found, and v2 fixes:
 - **Typing the portal address** is hostile to non-technical users: portal-named installer and a pre-filled first-run page; several portals.
 - **Unsigned installers** will meet SmartScreen and antivirus suspicion: explained in the download panel; signing before client rollout.
 - Pinning, disk use on the live host, and an upgrade test were missing from the build plan.
+
+## 11. As built (0.1.0)
+
+Code: `desktop/` (Rust shell in `src-tauri/`, bundled first-run and offline pages in `ui/`, builder image, smoke tests), `web/src/desktop/` (bridge and desktop-only UI), `/downloads/*` in `deploy/caddy/common.caddy`. Build with `make desktop` (Windows installer and `desktop.json` into `desktop/dist/`, then `make images`); `make desktop-test` runs the Rust tests; `make desktop-clean` drops the build cache volume (about 9 GB).
+
+Differences from the plan:
+
+- The download notification names the file and folder; it has no **Show in folder** button (Tauri's desktop notifications have no actions).
+- The offline page appears when the portal can't be reached at start-up and after **Try again**; if the connection drops mid-session, WebView2 shows its own error page until the user reloads.
+- A portal connected to earlier in the session keeps its command permission until the app restarts; navigation and every command are still checked against the active portal.
+- **Stop editing** is refused while a save is unsent; a failed program launch removes the new edit session; read-only opens are not listed in **Files open for editing**.
+- Conflicts compare the server's version count and modified time (or SHA-256 when both sides have it).
+
+Verified on Linux (same code, WebKitGTK under Xvfb, against a loopback portal, driving the real portal UI): sign-in, ⋯ → **Open in desktop app**, edit, save-back as a new version, **Files open for editing** states, commands refused to pages other than the portal, download destination, first-run hint parsing and portal validation. Verified by building for Windows: compile, NSIS per-user installer with the WebView2 bootstrapper and the post-install hook.
+
+Needs a Windows PC: the installer and its file-name hint, SmartScreen wording, WebView2 sign-in and downloads, Mark of the Web on edit files and Office Protected View, opening files in their programs, native dialogs and notifications, single instance, window restore, and upgrading over a previous version.
 

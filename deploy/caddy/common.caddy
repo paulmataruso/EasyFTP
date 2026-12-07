@@ -92,6 +92,22 @@
 		respond `<?xml version="1.0" encoding="utf-8"?><D:multistatus xmlns:D="DAV:"><D:response><D:href>/</D:href><D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype><D:displayname></D:displayname></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response></D:multistatus>` 207
 	}
 
+	# Windows app installer and its manifest: real files only. A missing file must
+	# 404 (never the SPA's index.html) so the Connect page can tell nothing is published.
+	handle /downloads/* {
+		root * /srv/www
+		@dl_manifest path /downloads/desktop.json
+		header @dl_manifest Cache-Control "no-cache"
+		@dl_exe path *.exe
+		header @dl_exe {
+			Content-Type application/vnd.microsoft.portable-executable
+			Content-Disposition attachment
+		}
+		@dl_hidden path /downloads/.*
+		respond @dl_hidden 404
+		file_server
+	}
+
 	# SPA with history fallback
 	handle {
 		root * /srv/www

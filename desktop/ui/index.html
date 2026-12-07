@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EasyFTP</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <img class="logo light" src="logo.svg" alt="EasyFTP">
+    <img class="logo dark" src="logo-dark.svg" alt="">
+    <h1>Connect to your portal</h1>
+    <p>Enter the web address of your company's EasyFTP portal. You only need to do this once.</p>
+    <form id="form" autocomplete="off" novalidate>
+      <label for="address">Portal address</label>
+      <input id="address" type="text" inputmode="url" spellcheck="false" placeholder="https://files.example.com" aria-describedby="hint status">
+      <div id="hint" class="hint">For example files.example.com. Your administrator can tell you the address.</div>
+      <div id="insecure" class="notice warn" hidden>This portal does not use a secure (HTTPS) connection. Anyone on the same network could read what you send. Continue only if your administrator told you to.</div>
+      <div id="status" class="notice err" role="alert" hidden></div>
+      <div class="row"><button id="go" class="primary" type="submit">Connect</button></div>
+    </form>
+    <div id="recent-wrap" hidden>
+      <h2>Your portals</h2>
+      <ul id="recent" class="recent"></ul>
+    </div>
+  </main>
+  <script src="firstrun.js"></script>
+</body>
+</html>

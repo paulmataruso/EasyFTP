@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+[package]
+name = "easyftp-desktop"
+version = "0.1.0"
+description = "EasyFTP for Windows"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+name = "easyftp_desktop_lib"
+path = "src/lib.rs"
+
+[[bin]]
+name = "easyftp"
+path = "src/main.rs"
+
+[features]
+# e2e: self-test hook used only by the Linux smoke test (desktop/smoke). Never enabled in release builds.
+e2e = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", features = ["json", "stream"] }
+tokio = { version = "1", features = ["fs", "io-util", "time", "rt"] }
+futures-util = "0.3"
+notify = "8"
+url = "2"
+base64 = "0.22"
+sha2 = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

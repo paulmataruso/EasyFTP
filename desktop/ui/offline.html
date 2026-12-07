@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EasyFTP - can't reach your portal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <img class="logo light" src="logo.svg" alt="EasyFTP">
+    <img class="logo dark" src="logo-dark.svg" alt="">
+    <h1>Can't reach your portal</h1>
+    <p>EasyFTP could not connect to <strong id="portal"></strong>.</p>
+    <p>Check your internet or network connection and try again. If the portal uses a self-signed certificate, the certificate must be trusted on this PC (ask your administrator).</p>
+    <div id="status" class="notice err" role="alert" hidden></div>
+    <div class="row">
+      <button id="retry" class="primary" type="button">Try again</button>
+      <button id="change" type="button">Change portal</button>
+    </div>
+  </main>
+  <script src="offline.js"></script>
+</body>
+</html>
