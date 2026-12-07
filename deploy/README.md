@@ -89,3 +89,17 @@ Third-party images are pinned by tag and digest in `docker-compose.yml`, `Docker
 ## Make targets
 
 `build`, `test`, `web`, `images`, `init`, `up`, `down`, `logs`, `ps`, `migrate-check` (migrations up/down/up against a throwaway postgres:18 on 127.0.0.1:55433).
+
+## Portal admin bootstrap
+
+The portal admin is created once, inside the app container (no password is ever stored in `.env`):
+
+```sh
+docker compose exec app easyftp admin bootstrap --username admin --generate            # prints a random password once; change forced at first login
+printf '%s' "$PW" | docker compose exec -T app easyftp admin bootstrap --username admin --password-stdin [--display-name N] [--email E]
+docker compose exec app easyftp admin bootstrap --username admin --generate --reset-password   # reset the existing admin
+```
+
+It refuses when an admin already exists (unless `--reset-password`). The password must pass the policy (12-128 characters, not common, not containing the username). The single exception: with `EASYFTP_TLS_MODE=http` **and** `EASYFTP_ALLOW_INSECURE_HTTP=true`, a weak password (for example `admin`/`admin` on a LAN test box) is accepted for a new admin, with a warning and an audit event (`security.weak_password_bootstrap`). Never use this on a network you do not trust. Resets never accept weak passwords.
+
+Unattended alternative, read at `serve` startup: set `EASYFTP_BOOTSTRAP_ADMIN_USERNAME` in the app environment and put the password in the secret file `/config/secrets/bootstrap_admin_password` (mounted read-only like the other secrets). If no admin exists and both are present, the admin is created (same rules, logged); otherwise nothing happens. Remove the secret file afterwards. Set `EASYFTP_TRUSTED_PROXIES` to the compose network CIDR so the real client IP is taken from Caddy's `X-Forwarded-For` (otherwise lockout and audit see the proxy address).

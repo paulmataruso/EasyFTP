@@ -15,7 +15,12 @@ x-easyftp-env: &easyftp-env
   EASYFTP_PUBLIC_URL: ${EASYFTP_PUBLIC_URL:-}
   EASYFTP_TLS_MODE: ${EASYFTP_TLS_MODE:-acme}
   EASYFTP_ALLOW_INSECURE_HTTP: ${EASYFTP_ALLOW_INSECURE_HTTP:-false}
-  EASYFTP_TRUSTED_PROXIES: ${EASYFTP_TRUSTED_PROXIES:-}
+  # Default: the fixed backend subnet below, so Caddy's X-Forwarded-For reaches lockout and audit.
+  EASYFTP_TRUSTED_PROXIES: ${EASYFTP_TRUSTED_PROXIES:-${EASYFTP_BACKEND_SUBNET:-172.30.77.0/24}}
+  # Public protocol ports, shown to users by getConnectionInfo (the listeners inside sftpgo are fixed).
+  EASYFTP_SFTP_PORT: ${EASYFTP_SFTP_PORT:-2222}
+  EASYFTP_FTP_PORT: ${EASYFTP_FTP_PORT:-21}
+  EASYFTP_FTPS_IMPLICIT_PORT: ${EASYFTP_FTPS_IMPLICIT_PORT:-0}
   EASYFTP_DB_HOST: ${EASYFTP_DB_HOST:-postgres}
   EASYFTP_DB_PORT: ${EASYFTP_DB_PORT:-5432}
   EASYFTP_DB_NAME: ${EASYFTP_DB_NAME:-easyftp}
@@ -45,7 +50,10 @@ x-app-image: &app-image easyftp:dev
 
 networks:
   edge: {}
-  backend: {}
+  backend:
+    ipam:
+      config:
+        - subnet: ${EASYFTP_BACKEND_SUBNET:-172.30.77.0/24}
   db:
     internal: true
 
@@ -185,9 +193,13 @@ services:
     volumes:
       - ${EASYFTP_DATA_ROOT:-/srv/easyftp/data}:/data
       - ${EASYFTP_LOG_DIR:-/srv/easyftp/logs}/sftpgo:/srv/logs:ro
+      # Audit archives and anchors (default EASYFTP_AUDIT_ARCHIVE_DIR) and backups.
+      - ${EASYFTP_AUDIT_ARCHIVE_HOST_DIR:-/srv/easyftp/audit-archive}:/srv/easyftp/audit-archive
+      - ${EASYFTP_BACKUP_DIR:-/srv/easyftp/backups}:/srv/easyftp/backups
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_worker_password:/config/secrets/db_worker_password:ro
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/sftpgo_api_key:/config/secrets/sftpgo_api_key:ro
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/audit_signing_key:/config/secrets/audit_signing_key:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/session_key:/config/secrets/session_key:ro
     tmpfs: [/tmp]
     depends_on:
       postgres:
@@ -208,7 +220,11 @@ services:
     <<: *hardening
     image: ghcr.io/drakkan/sftpgo:v2.7.6-alpine@sha256:484f430b2115ec8e015644b1a5e54a5f5b8568f883cb5146e9043885f691d8f7
     # Config (sftpgo.json, host keys, TLS cert) is rendered by `easyftp init`; nothing is edited by hand.
-    command: ["sftpgo", "serve", "--config-dir", "/config/sftpgo"]
+    # bootstrap.json (also rendered by init) provisions the easyftp-svc admin and its API key (bcrypt hash
+    # only) on first start. Mode 1 never modifies an existing admin or key; the file holds no secret and
+    # no default admin or password exists. See docs/architecture/file-transfer.md section 3.
+    command: ["sftpgo", "serve", "--config-dir", "/config/sftpgo",
+              "--loaddata-from", "/config/sftpgo/bootstrap.json", "--loaddata-mode", "1"]
     user: "${EASYFTP_UID:-1000}:${EASYFTP_GID:-1000}"
     mem_limit: 384m
     environment:

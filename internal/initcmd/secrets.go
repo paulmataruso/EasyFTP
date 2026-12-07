@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/paulmataruso/easyftp/internal/platform/config"
+	"github.com/paulmataruso/easyftp/internal/sftpgo/bootstrap"
 )
 
 // randomSecret returns 256 random bits, base64url without padding.
@@ -37,6 +38,12 @@ func signingKeyPEM() ([]byte, error) {
 func (w *writer) secrets(*config.Config) error {
 	for _, name := range config.SecretNames {
 		var data []byte
+		if name == config.SecretSFTPGoAPIKey {
+			if err := w.apiKey(name); err != nil {
+				return err
+			}
+			continue
+		}
 		if name == config.SecretAuditSignature {
 			pemBytes, err := signingKeyPEM()
 			if err != nil {
@@ -54,5 +61,33 @@ func (w *writer) secrets(*config.Config) error {
 			return err
 		}
 	}
+	return nil
+}
+
+// apiKey writes the SFTPGo service API key in SFTPGo's "<id>.<secret>" format.
+// An existing file is kept only if it holds a well-formed key (older init runs
+// wrote a plain random token that SFTPGo can never accept); a new key makes
+// the load file (bootstrap.json) be re-rendered too.
+func (w *writer) apiKey(name string) error {
+	path := w.join("config", "secrets", name)
+	if !w.opts.Force {
+		if cur, err := config.ReadSecret(w.join("config", "secrets"), name); err == nil {
+			if _, _, err := bootstrap.ParseKey(cur); err == nil {
+				w.note(path, "secret", "kept")
+				return nil
+			}
+		}
+	}
+	key, err := bootstrap.NewKey()
+	if err != nil {
+		return fmt.Errorf("generate %s: %w", name, err)
+	}
+	force := w.opts.Force
+	w.opts.Force = true
+	defer func() { w.opts.Force = force }()
+	if _, err := w.file(path, "secret", []byte(key), 0o440, 0, w.opts.GID); err != nil {
+		return err
+	}
+	w.newKey = true
 	return nil
 }

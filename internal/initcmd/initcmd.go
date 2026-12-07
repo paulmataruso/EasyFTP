@@ -14,19 +14,22 @@ import (
 
 // Options are the `easyftp init` flags.
 type Options struct {
-	Dir           string
-	TLSMode       string
-	Hostname      string
-	PublicURL     string
-	BindAddr      string
-	HTTPPort      int
-	HTTPSPort     int
-	SFTPPort      int
-	ACMEEmail     string
-	AllowInsecure bool
-	FTPEnabled    bool
-	UID, GID      int
-	Force         bool
+	Dir            string
+	TLSMode        string
+	Hostname       string
+	PublicURL      string
+	BindAddr       string
+	HTTPPort       int
+	HTTPSPort      int
+	SFTPPort       int
+	FTPPort        int      // published explicit-FTPS port (default 21)
+	FTPSImplicit   int      // published implicit-FTPS port, 0 = off
+	TrustedProxies []string // EASYFTP_TRUSTED_PROXIES; empty = the compose backend subnet default
+	ACMEEmail      string
+	AllowInsecure  bool
+	FTPEnabled     bool
+	UID, GID       int
+	Force          bool
 }
 
 // Item records what happened to one path.
@@ -105,6 +108,9 @@ func resolve(o *Options) (*config.Config, error) {
 	if o.SFTPPort == 0 {
 		o.SFTPPort = 2222
 	}
+	if o.FTPPort == 0 {
+		o.FTPPort = 21
+	}
 	if o.TLSMode == config.TLSAcme && o.ACMEEmail == "" {
 		return nil, &config.Error{Msg: "--acme-email is required in acme mode (Caddy cannot register with Let's Encrypt without it)"}
 	}
@@ -120,23 +126,27 @@ func resolve(o *Options) (*config.Config, error) {
 		return nil, &config.Error{Msg: "--public-hostname (or --public-url) is required: it names the FTPS certificate and links"}
 	}
 	env := map[string]string{
-		"EASYFTP_TLS_MODE":            o.TLSMode,
-		"EASYFTP_PUBLIC_HOSTNAME":     o.Hostname,
-		"EASYFTP_PUBLIC_URL":          o.PublicURL,
-		"EASYFTP_BIND_ADDR":           o.BindAddr,
-		"EASYFTP_HTTP_PORT":           fmt.Sprint(o.HTTPPort),
-		"EASYFTP_HTTPS_PORT":          fmt.Sprint(o.HTTPSPort),
-		"EASYFTP_SFTP_PORT":           fmt.Sprint(o.SFTPPort),
-		"EASYFTP_ACME_EMAIL":          o.ACMEEmail,
-		"EASYFTP_UID":                 fmt.Sprint(o.UID),
-		"EASYFTP_GID":                 fmt.Sprint(o.GID),
-		"EASYFTP_ALLOW_INSECURE_HTTP": fmt.Sprint(o.AllowInsecure),
-		"EASYFTP_FTP_ENABLED":         fmt.Sprint(o.FTPEnabled),
-		"EASYFTP_DATA_ROOT":           filepath.Join(o.Dir, "data"),
-		"EASYFTP_CONFIG_DIR":          filepath.Join(o.Dir, "config"),
-		"EASYFTP_POSTGRES_DIR":        filepath.Join(o.Dir, "postgres"),
-		"EASYFTP_BACKUP_DIR":          filepath.Join(o.Dir, "backups"),
-		"EASYFTP_LOG_DIR":             filepath.Join(o.Dir, "logs"),
+		"EASYFTP_TLS_MODE":               o.TLSMode,
+		"EASYFTP_PUBLIC_HOSTNAME":        o.Hostname,
+		"EASYFTP_PUBLIC_URL":             o.PublicURL,
+		"EASYFTP_BIND_ADDR":              o.BindAddr,
+		"EASYFTP_HTTP_PORT":              fmt.Sprint(o.HTTPPort),
+		"EASYFTP_HTTPS_PORT":             fmt.Sprint(o.HTTPSPort),
+		"EASYFTP_SFTP_PORT":              fmt.Sprint(o.SFTPPort),
+		"EASYFTP_FTP_PORT":               fmt.Sprint(o.FTPPort),
+		"EASYFTP_FTPS_IMPLICIT_PORT":     fmt.Sprint(o.FTPSImplicit),
+		"EASYFTP_TRUSTED_PROXIES":        strings.Join(o.TrustedProxies, ","),
+		"EASYFTP_ACME_EMAIL":             o.ACMEEmail,
+		"EASYFTP_UID":                    fmt.Sprint(o.UID),
+		"EASYFTP_GID":                    fmt.Sprint(o.GID),
+		"EASYFTP_ALLOW_INSECURE_HTTP":    fmt.Sprint(o.AllowInsecure),
+		"EASYFTP_FTP_ENABLED":            fmt.Sprint(o.FTPEnabled),
+		"EASYFTP_DATA_ROOT":              filepath.Join(o.Dir, "data"),
+		"EASYFTP_CONFIG_DIR":             filepath.Join(o.Dir, "config"),
+		"EASYFTP_POSTGRES_DIR":           filepath.Join(o.Dir, "postgres"),
+		"EASYFTP_BACKUP_DIR":             filepath.Join(o.Dir, "backups"),
+		"EASYFTP_LOG_DIR":                filepath.Join(o.Dir, "logs"),
+		"EASYFTP_AUDIT_ARCHIVE_HOST_DIR": filepath.Join(o.Dir, "audit-archive"),
 	}
 	cfg, err := config.Load(func(k string) string { return env[k] })
 	if err != nil {

@@ -33,3 +33,6 @@ research/sftpgo-spike/certs/
 # Impeccable design-review artifacts (screenshots, decision mocks)
 .impeccable/review/
 .impeccable/mocks/
+
+# Local go build output
+/easyftp

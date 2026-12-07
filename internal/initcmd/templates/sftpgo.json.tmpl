@@ -6,8 +6,8 @@
     "setstat_mode": 1,
     "temp_path": "/data/staging/sftpgo-tmp",
     "actions": {
-      "execute_on": ["pre-download", "download", "first-download", "pre-upload", "upload", "first-upload", "pre-delete", "delete", "rename", "mkdir", "rmdir", "ssh_cmd", "copy"],
-      "execute_sync": ["download", "first-download", "upload", "first-upload", "delete", "rename", "mkdir", "rmdir", "ssh_cmd", "copy"],
+      "execute_on": ["pre-upload", "upload", "pre-download", "download", "pre-delete", "delete", "rename", "mkdir", "rmdir", "copy", "ssh_cmd"],
+      "execute_sync": ["upload", "download", "delete", "rename", "mkdir", "rmdir", "copy", "ssh_cmd"],
       "hook": "{{.HookBase}}/action"
     },
     "post_connect_hook": "{{.HookBase}}/connect",
@@ -31,6 +31,11 @@
     "users_base_dir": "/data/homes",
     "external_auth_hook": "{{.HookBase}}/auth",
     "external_auth_scope": 5,
+    "actions": {
+      "execute_on": ["add", "update", "delete"],
+      "execute_for": ["user", "folder", "group", "admin", "api_key", "role"],
+      "hook": "{{.HookBase}}/provider"
+    },
     "create_default_admin": false
   },
   "sftpd": {

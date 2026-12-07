@@ -1,0 +1,161 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/paulmataruso/easyftp/internal/audit/killswitch"
+	"github.com/paulmataruso/easyftp/internal/audit/verifier"
+	"github.com/paulmataruso/easyftp/internal/files"
+	"github.com/paulmataruso/easyftp/internal/files/reconcile"
+	"github.com/paulmataruso/easyftp/internal/notify"
+	"github.com/paulmataruso/easyftp/internal/platform/config"
+	"github.com/paulmataruso/easyftp/internal/preview"
+	"github.com/paulmataruso/easyftp/internal/scan"
+	"github.com/paulmataruso/easyftp/internal/sftpgo/client"
+	"github.com/paulmataruso/easyftp/internal/sftpgo/provision"
+	"github.com/paulmataruso/easyftp/internal/store"
+	"github.com/paulmataruso/easyftp/internal/worker"
+)
+
+// extraJobs assembles every job beyond the audit pipeline: mail, protocol
+// capture, storage jobs and admin notifications. The audit jobs (sealer,
+// partitions, archive, verify) and the kill switch CloseAllSessions loop are
+// already started by worker.Audit.Run; the provision Reconcile stays in serve.
+func extraJobs(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, au *worker.Audit, log *slog.Logger) ([]worker.Job, error) {
+	var jobs []worker.Job
+
+	mailer, _, err := mailerFor(cfg, pool, log)
+	if err != nil {
+		return nil, err
+	}
+	jobs = append(jobs, worker.MailJobs(mailer, log)...)
+
+	apiKey, err := cfg.Secret(config.SecretSFTPGoAPIKey)
+	if err != nil {
+		return nil, err
+	}
+	sgc, err := client.New(client.Config{BaseURL: cfg.SFTPGoURL, APIKey: apiKey})
+	if err != nil {
+		return nil, err
+	}
+	builder := provision.NewBuilder(pool)
+	ftpPlain := func(ctx context.Context) (bool, error) {
+		p, err := builder.Protocols(ctx)
+		return p.FTP, err
+	}
+	jobs = append(jobs, worker.CaptureJobs(worker.CaptureConfig{Pool: pool, SFTPGo: sgc, FTPPlain: ftpPlain, Log: log})...)
+
+	fs, err := files.OpenFS(cfg.DataRoot)
+	if err != nil {
+		return nil, err
+	}
+	fsvc := files.New(pool, fs, files.DBSettings{DB: pool, ClamEnabled: cfg.ClamAVEnabled}, log)
+	fj := &worker.FileJobs{
+		Files: fsvc, Log: log,
+		Reconciler: &reconcile.Reconciler{Files: fsvc, Log: log},
+		Previews:   &preview.Previewer{Root: fs.Root()},
+	}
+	// The scanner is always built: it only finds work once antivirus is enabled
+	// (env default or the antivirus.enabled setting), so an idle clamd costs nothing.
+	fj.Scanner = &scan.Scanner{Files: fsvc, Engine: &scan.Client{Addr: cfg.ClamAVAddr}, Log: log}
+	jobs = append(jobs, fj.Jobs()...)
+
+	// The tus abandoned-upload purge runs in serve (it needs the API wiring).
+
+	// Admin email notifications. The kill switch callback runs inside Evaluate,
+	// so it only hands off to a goroutine that retries until the store accepts writes.
+	au.Monitor.OnChange(func(old, cur killswitch.State) {
+		if cur.Level != killswitch.Tripped || old.Reason == "audit health not yet evaluated" {
+			return
+		}
+		go notifyKillSwitch(ctx, pool, cur, log)
+	})
+	// "Verify now" from the API: the app role cannot run the verifier (no
+	// signing key, no write on verification_runs), so it leaves a request in
+	// app.settings and this job runs it.
+	jobs = append(jobs, worker.Job{Name: "audit.verify_requests", Interval: 15 * time.Second, Immediate: true, Run: func(ctx context.Context) error {
+		return runVerifyRequest(ctx, pool, au, log)
+	}})
+	jobs = append(jobs, worker.Job{Name: "audit.mismatch_notify", Interval: 5 * time.Minute, Immediate: true, Run: func(ctx context.Context) error {
+		return notifyMismatch(ctx, pool, log)
+	}})
+	return jobs, nil
+}
+
+func notifyKillSwitch(ctx context.Context, pool *pgxpool.Pool, st killswitch.State, log *slog.Logger) {
+	key := "t" + strconv.FormatInt(st.Since.Unix(), 10)
+	for attempt := 0; attempt < 30 && ctx.Err() == nil; attempt++ {
+		err := store.WithTx(ctx, pool, func(tx pgx.Tx) error {
+			return notify.KillSwitchActivated(ctx, tx, st.Reason, "system", key)
+		})
+		if err == nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(10 * time.Second):
+		}
+	}
+	log.Error("kill switch notification not delivered", "reason", st.Reason)
+}
+
+// notifyMismatch emails admins when the latest verification run found a
+// mismatch. The dedupe key is the run's finish time, so each run mails once
+// however often this job looks, and API or CLI triggered runs are covered too.
+func notifyMismatch(ctx context.Context, pool *pgxpool.Pool, log *slog.Logger) error {
+	last, err := verifier.GetLastRun(ctx, pool)
+	if err != nil || last == nil || last.Result != "mismatch" {
+		return err
+	}
+	if time.Since(last.FinishedAt) > 24*time.Hour {
+		return nil
+	}
+	detail := fmt.Sprintf("audit verification found a mismatch at sequence %d (run finished %s)", last.FirstBadSeq, last.FinishedAt.UTC().Format(time.RFC3339))
+	return store.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		return notify.AuditMismatch(ctx, tx, detail, strconv.FormatInt(last.FinishedAt.Unix(), 10))
+	})
+}
+
+// runVerifyRequest runs a pending API verification request (section
+// audit_verify_request, written by startVerification) once.
+func runVerifyRequest(ctx context.Context, pool *pgxpool.Pool, au *worker.Audit, log *slog.Logger) error {
+	var req struct {
+		ID          string    `json:"id"`
+		RequestedAt time.Time `json:"requested_at"`
+		Full        bool      `json:"full"`
+	}
+	err := pool.QueryRow(ctx, `SELECT value->>'id', (value->>'requested_at')::timestamptz, COALESCE((value->>'full')::boolean, false)
+		FROM app.settings WHERE section = 'audit_verify_request'`).Scan(&req.ID, &req.RequestedAt, &req.Full)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	// Stale requests (the API stops reporting them as pending after its window) are ignored.
+	if req.ID == "" || time.Since(req.RequestedAt) > verifyRequestWindow {
+		return nil
+	}
+	var started bool
+	if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM audit.verification_runs WHERE started_at >= $1)`, req.RequestedAt).Scan(&started); err != nil {
+		return err
+	}
+	if started {
+		return nil
+	}
+	log.Info("running requested audit verification", "request_id", req.ID, "deep", req.Full)
+	_, err = au.VerifyNow(ctx, "manual", req.Full)
+	return err
+}
+
+// verifyRequestWindow matches the API's auditVerifyWindow (h_auditapi.go).
+const verifyRequestWindow = time.Hour

@@ -36,7 +36,7 @@ func newWorker() *cobra.Command {
 				return err
 			}
 			log := logging.New(os.Stdout, logging.ParseLevel(cfg.LogLevel), secretValues(cfg,
-				config.SecretDBWorker, config.SecretAuditSignature)...)
+				config.SecretDBWorker, config.SecretAuditSignature, config.SecretSFTPGoAPIKey, config.SecretSessionKey)...)
 			pool, err := db.NewPool(cmd.Context(), cfg, db.RoleWorker)
 			if err != nil {
 				return err
@@ -48,8 +48,17 @@ func newWorker() *cobra.Command {
 			if err != nil {
 				return err // fail closed: no audit pipeline, no worker
 			}
+			extra, err := extraJobs(ctx, cfg, pool, au, log)
+			if err != nil {
+				return err
+			}
+			for _, j := range append(au.Jobs(), extra...) {
+				log.Info("worker job registered", "job", j.Name, "interval", j.Interval.String(), "immediate", j.Immediate)
+			}
+			log.Info("worker loops registered", "loops", "audit.sealer, audit.anchor, audit.killswitch(CloseAllSessions)")
 			done := make(chan struct{})
 			go func() { defer close(done); au.Run(ctx) }()
+			go worker.RunJobs(ctx, log, extra...)
 			worker.Run(ctx, pool, worker.ID(), worker.Interval, log)
 			<-done
 			log.Info("worker stopped")

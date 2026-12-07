@@ -5,11 +5,13 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"sort"
 	"strings"
 	"text/template"
 
 	"github.com/paulmataruso/easyftp/internal/platform/config"
+	"github.com/paulmataruso/easyftp/internal/sftpgo/bootstrap"
 )
 
 //go:embed templates/sftpgo.json.tmpl
@@ -91,53 +93,75 @@ func (w *writer) sftpgoConfig(cfg *config.Config) error {
 		return err
 	}
 	// Holds the hook secret and the sftpgo DB password, so same mode as secrets.
-	_, err = w.file(path, "config", data, 0o440, 0, w.opts.GID)
+	if _, err = w.file(path, "config", data, 0o440, 0, w.opts.GID); err != nil {
+		return err
+	}
+	return w.sftpgoLoadFile(filepath.Join(filepath.Dir(path), bootstrap.DumpFile))
+}
+
+// sftpgoLoadFile writes the SFTPGo data-provider load file (`serve --loaddata-from`)
+// that provisions the easyftp-svc admin and its API key: only a bcrypt hash of the
+// key, never the key. Re-rendered when the key was regenerated.
+func (w *writer) sftpgoLoadFile(path string) error {
+	key, err := config.ReadSecret(w.join("config", "secrets"), config.SecretSFTPGoAPIKey)
+	if err != nil {
+		return err
+	}
+	dump, err := bootstrap.Dump(key)
+	if err != nil {
+		return err
+	}
+	force := w.opts.Force
+	w.opts.Force = force || w.newKey
+	defer func() { w.opts.Force = force }()
+	_, err = w.file(path, "config", dump, 0o440, 0, w.opts.GID)
 	return err
 }
 
 // envVars lists every EASYFTP_* variable for .env, in a stable order.
 func envVars(cfg *config.Config) []string {
 	m := map[string]string{
-		"EASYFTP_PUBLIC_HOSTNAME":     cfg.PublicHostname,
-		"EASYFTP_PUBLIC_URL":          cfg.PublicURL,
-		"EASYFTP_DATA_ROOT":           cfg.DataRoot,
-		"EASYFTP_CONFIG_DIR":          cfg.ConfigDir,
-		"EASYFTP_POSTGRES_DIR":        cfg.PostgresDir,
-		"EASYFTP_BACKUP_DIR":          cfg.BackupDir,
-		"EASYFTP_LOG_DIR":             cfg.LogDir,
-		"EASYFTP_UID":                 fmt.Sprint(cfg.UID),
-		"EASYFTP_GID":                 fmt.Sprint(cfg.GID),
-		"EASYFTP_HTTP_PORT":           fmt.Sprint(cfg.HTTPPort),
-		"EASYFTP_HTTPS_PORT":          fmt.Sprint(cfg.HTTPSPort),
-		"EASYFTP_SFTP_PORT":           fmt.Sprint(cfg.SFTPPort),
-		"EASYFTP_FTP_ENABLED":         fmt.Sprint(cfg.FTPEnabled),
-		"EASYFTP_FTP_PORT":            fmt.Sprint(cfg.FTPPort),
-		"EASYFTP_FTPS_IMPLICIT_PORT":  fmt.Sprint(cfg.FTPSImplicit),
-		"EASYFTP_FTP_PASSIVE_MIN":     fmt.Sprint(cfg.FTPPassiveMin),
-		"EASYFTP_FTP_PASSIVE_MAX":     fmt.Sprint(cfg.FTPPassiveMax),
-		"EASYFTP_FTP_PASSIVE_IP":      cfg.FTPPassiveIP,
-		"EASYFTP_FTP_PASSIVE_IP_LAN":  cfg.FTPPassiveLAN,
-		"EASYFTP_BIND_ADDR":           cfg.BindAddr,
-		"EASYFTP_TLS_MODE":            cfg.TLSMode,
-		"EASYFTP_ALLOW_INSECURE_HTTP": fmt.Sprint(cfg.AllowInsecure),
-		"EASYFTP_ACME_EMAIL":          cfg.ACMEEmail,
-		"EASYFTP_ACME_CA":             cfg.ACMECA,
-		"EASYFTP_TRUSTED_PROXIES":     strings.Join(cfg.TrustedProxies, ","),
-		"EASYFTP_SMTP_HOST":           cfg.SMTPHost,
-		"EASYFTP_SMTP_PORT":           cfg.SMTPPort,
-		"EASYFTP_SMTP_USER":           cfg.SMTPUser,
-		"EASYFTP_SMTP_FROM":           cfg.SMTPFrom,
-		"EASYFTP_SMTP_TLS":            cfg.SMTPTLS,
-		"EASYFTP_MAX_UPLOAD_BYTES":    "",
-		"EASYFTP_TUS_CHUNK_BYTES":     fmt.Sprint(cfg.TusChunkBytes),
-		"EASYFTP_MIN_FREE_BYTES":      "",
-		"EASYFTP_DB_HOST":             cfg.DBHost,
-		"EASYFTP_DB_PORT":             fmt.Sprint(cfg.DBPort),
-		"EASYFTP_DB_NAME":             cfg.DBName,
-		"EASYFTP_SFTPGO_DB_NAME":      cfg.SFTPGoDBName,
-		"EASYFTP_DB_SSLMODE":          cfg.DBSSLMode,
-		"EASYFTP_CLAMAV_ENABLED":      fmt.Sprint(cfg.ClamAVEnabled),
-		"EASYFTP_CLAMAV_ADDR":         cfg.ClamAVAddr,
+		"EASYFTP_PUBLIC_HOSTNAME":        cfg.PublicHostname,
+		"EASYFTP_PUBLIC_URL":             cfg.PublicURL,
+		"EASYFTP_DATA_ROOT":              cfg.DataRoot,
+		"EASYFTP_CONFIG_DIR":             cfg.ConfigDir,
+		"EASYFTP_POSTGRES_DIR":           cfg.PostgresDir,
+		"EASYFTP_BACKUP_DIR":             cfg.BackupDir,
+		"EASYFTP_LOG_DIR":                cfg.LogDir,
+		"EASYFTP_AUDIT_ARCHIVE_HOST_DIR": cfg.AuditArchiveDir,
+		"EASYFTP_UID":                    fmt.Sprint(cfg.UID),
+		"EASYFTP_GID":                    fmt.Sprint(cfg.GID),
+		"EASYFTP_HTTP_PORT":              fmt.Sprint(cfg.HTTPPort),
+		"EASYFTP_HTTPS_PORT":             fmt.Sprint(cfg.HTTPSPort),
+		"EASYFTP_SFTP_PORT":              fmt.Sprint(cfg.SFTPPort),
+		"EASYFTP_FTP_ENABLED":            fmt.Sprint(cfg.FTPEnabled),
+		"EASYFTP_FTP_PORT":               fmt.Sprint(cfg.FTPPort),
+		"EASYFTP_FTPS_IMPLICIT_PORT":     fmt.Sprint(cfg.FTPSImplicit),
+		"EASYFTP_FTP_PASSIVE_MIN":        fmt.Sprint(cfg.FTPPassiveMin),
+		"EASYFTP_FTP_PASSIVE_MAX":        fmt.Sprint(cfg.FTPPassiveMax),
+		"EASYFTP_FTP_PASSIVE_IP":         cfg.FTPPassiveIP,
+		"EASYFTP_FTP_PASSIVE_IP_LAN":     cfg.FTPPassiveLAN,
+		"EASYFTP_BIND_ADDR":              cfg.BindAddr,
+		"EASYFTP_TLS_MODE":               cfg.TLSMode,
+		"EASYFTP_ALLOW_INSECURE_HTTP":    fmt.Sprint(cfg.AllowInsecure),
+		"EASYFTP_ACME_EMAIL":             cfg.ACMEEmail,
+		"EASYFTP_ACME_CA":                cfg.ACMECA,
+		"EASYFTP_TRUSTED_PROXIES":        strings.Join(cfg.TrustedProxies, ","),
+		"EASYFTP_SMTP_HOST":              cfg.SMTPHost,
+		"EASYFTP_SMTP_PORT":              cfg.SMTPPort,
+		"EASYFTP_SMTP_USER":              cfg.SMTPUser,
+		"EASYFTP_SMTP_FROM":              cfg.SMTPFrom,
+		"EASYFTP_SMTP_TLS":               cfg.SMTPTLS,
+		"EASYFTP_MAX_UPLOAD_BYTES":       "",
+		"EASYFTP_TUS_CHUNK_BYTES":        fmt.Sprint(cfg.TusChunkBytes),
+		"EASYFTP_MIN_FREE_BYTES":         "",
+		"EASYFTP_DB_HOST":                cfg.DBHost,
+		"EASYFTP_DB_PORT":                fmt.Sprint(cfg.DBPort),
+		"EASYFTP_DB_NAME":                cfg.DBName,
+		"EASYFTP_SFTPGO_DB_NAME":         cfg.SFTPGoDBName,
+		"EASYFTP_DB_SSLMODE":             cfg.DBSSLMode,
+		"EASYFTP_CLAMAV_ENABLED":         fmt.Sprint(cfg.ClamAVEnabled),
+		"EASYFTP_CLAMAV_ADDR":            cfg.ClamAVAddr,
 	}
 	if cfg.MaxUploadBytes > 0 {
 		m["EASYFTP_MAX_UPLOAD_BYTES"] = fmt.Sprint(cfg.MaxUploadBytes)

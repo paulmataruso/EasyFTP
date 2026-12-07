@@ -13,6 +13,7 @@ type writer struct {
 	opts      Options
 	res       *Result
 	chownWarn bool
+	newKey    bool // a new SFTPGo API key was generated: bootstrap.json must follow
 }
 
 func (w *writer) note(path, kind, action string) {

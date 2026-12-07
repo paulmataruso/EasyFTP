@@ -6,10 +6,13 @@ import (
 	"encoding/pem"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
 	"github.com/paulmataruso/easyftp/internal/platform/config"
+	"github.com/paulmataruso/easyftp/internal/sftpgo/bootstrap"
+	"github.com/paulmataruso/easyftp/internal/sftpgo/capture"
 )
 
 func opts(dir string) Options {
@@ -50,7 +53,11 @@ func TestRunCreatesEverything(t *testing.T) {
 		if err != nil || st.Mode().Perm() != 0o440 {
 			t.Fatalf("secret %s: %v %v", name, err, st)
 		}
-		if name != config.SecretAuditSignature {
+		if name == config.SecretSFTPGoAPIKey {
+			if _, _, err := bootstrap.ParseKey(read(t, p)); err != nil {
+				t.Errorf("sftpgo_api_key: %v", err)
+			}
+		} else if name != config.SecretAuditSignature {
 			if v := read(t, p); len(v) != 43 || strings.ContainsAny(v, "+/= \n") {
 				t.Errorf("secret %s not 256-bit base64url: %q", name, v)
 			}
@@ -92,6 +99,51 @@ func TestRunCreatesEverything(t *testing.T) {
 	if len(res.Items) == 0 {
 		t.Fatal("no summary items")
 	}
+	// SFTPGo is provisioned from the load file; no default admin, provider events go to the hook.
+	dp := sg["data_provider"].(map[string]any)
+	if dp["create_default_admin"] != false {
+		t.Error("create_default_admin must be false")
+	}
+	if a, _ := dp["actions"].(map[string]any); a == nil || a["hook"] != "http://app:8081/internal/sftpgo/provider" || len(a["execute_for"].([]any)) == 0 {
+		t.Errorf("data_provider.actions = %v", dp["actions"])
+	}
+	key := read(t, dir, "config/secrets/sftpgo_api_key")
+	dump := read(t, dir, "config/sftpgo/bootstrap.json")
+	_, secret, _ := bootstrap.ParseKey(key)
+	if strings.Contains(dump, secret) || !strings.Contains(dump, `"easyftp-svc"`) {
+		t.Error("bootstrap.json must name easyftp-svc and must not contain the key")
+	}
+	if st, err := os.Stat(filepath.Join(dir, "config/sftpgo/bootstrap.json")); err != nil || st.Mode().Perm() != 0o440 {
+		t.Errorf("bootstrap.json: %v %v", st, err)
+	}
+}
+
+func TestLegacyAPIKeyIsReplaced(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Run(opts(dir)); err != nil {
+		t.Fatal(err)
+	}
+	kp := filepath.Join(dir, "config/secrets/sftpgo_api_key")
+	dp := filepath.Join(dir, "config/sftpgo/bootstrap.json")
+	oldDump := read(t, dp)
+	if err := os.Chmod(kp, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(kp, []byte("AIPUF1pTSlh8cksZ9GBOgXawwwDsUppYSdy4cwIumgn"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(opts(dir)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := bootstrap.ParseKey(read(t, kp)); err != nil {
+		t.Errorf("key not replaced: %v", err)
+	}
+	if read(t, dp) == oldDump {
+		t.Error("bootstrap.json not re-rendered for the new key")
+	}
+	if st, _ := os.Stat(kp); st.Mode().Perm() != 0o440 {
+		t.Errorf("key mode %v", st.Mode().Perm())
+	}
 }
 
 func TestRunIsIdempotentAndForceOverwrites(t *testing.T) {
@@ -103,7 +155,7 @@ func TestRunIsIdempotentAndForceOverwrites(t *testing.T) {
 		m := map[string]string{}
 		for _, p := range []string{"config/secrets/db_app_password", "config/secrets/audit_signing_key",
 			"config/sftpgo/keys/id_ed25519", "config/sftpgo/keys/id_ecdsa", "config/tls/key.pem", "config/tls/cert.pem",
-			"config/sftpgo/sftpgo.json", ".env"} {
+			"config/sftpgo/sftpgo.json", "config/secrets/sftpgo_api_key", "config/sftpgo/bootstrap.json", ".env"} {
 			m[p] = read(t, dir, p)
 		}
 		return m
@@ -251,5 +303,68 @@ func TestAcmeRequiresEmail(t *testing.T) {
 	}
 	if !strings.Contains(read(t, o.Dir, ".env"), "EASYFTP_ACME_EMAIL=ops@example.com") {
 		t.Error(".env missing ACME email")
+	}
+}
+
+// The rendered sftpgo.json must enable exactly the SFTPGo actions the audit
+// capture handles: no action without an event mapping, none unhandled.
+func TestSFTPGoHooksMatchCapture(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Run(opts(dir)); err != nil {
+		t.Fatal(err)
+	}
+	var sg struct {
+		Common struct {
+			Actions struct {
+				ExecuteOn   []string `json:"execute_on"`
+				ExecuteSync []string `json:"execute_sync"`
+				Hook        string   `json:"hook"`
+			} `json:"actions"`
+			Connect    string `json:"post_connect_hook"`
+			Disconnect string `json:"post_disconnect_hook"`
+		} `json:"common"`
+	}
+	if err := json.Unmarshal([]byte(read(t, dir, "config/sftpgo/sftpgo.json")), &sg); err != nil {
+		t.Fatal(err)
+	}
+	same := func(name string, got, want []string) {
+		t.Helper()
+		g, w := append([]string(nil), got...), append([]string(nil), want...)
+		sort.Strings(g)
+		sort.Strings(w)
+		if strings.Join(g, ",") != strings.Join(w, ",") {
+			t.Errorf("%s = %v, want %v", name, g, w)
+		}
+	}
+	same("execute_on", sg.Common.Actions.ExecuteOn, capture.EnabledActions())
+	same("execute_sync", sg.Common.Actions.ExecuteSync, capture.SyncActions())
+	for _, a := range sg.Common.Actions.ExecuteOn {
+		if len(capture.ActionTypes[a]) == 0 {
+			t.Errorf("action %s has no audit event type", a)
+		}
+	}
+	if !strings.HasSuffix(sg.Common.Actions.Hook, "/internal/sftpgo/action") &&
+		!strings.HasSuffix(sg.Common.Actions.Hook, "/action") {
+		t.Errorf("action hook url %q", sg.Common.Actions.Hook)
+	}
+	if !strings.HasSuffix(sg.Common.Connect, "/connect") || !strings.HasSuffix(sg.Common.Disconnect, "/disconnect") {
+		t.Errorf("connect/disconnect hooks: %q %q", sg.Common.Connect, sg.Common.Disconnect)
+	}
+}
+
+func TestEnvRendersPublicPortsAndTrustedProxies(t *testing.T) {
+	dir := t.TempDir()
+	o := opts(dir)
+	o.SFTPPort, o.FTPPort, o.FTPSImplicit = 12300, 2121, 990
+	o.TrustedProxies = []string{"10.0.0.0/8", "192.168.1.5"}
+	if _, err := Run(o); err != nil {
+		t.Fatal(err)
+	}
+	env := read(t, dir, ".env")
+	for _, want := range []string{"EASYFTP_SFTP_PORT=12300", "EASYFTP_FTP_PORT=2121", "EASYFTP_FTPS_IMPLICIT_PORT=990",
+		"EASYFTP_TRUSTED_PROXIES=10.0.0.0/8,192.168.1.5"} {
+		if !strings.Contains(env, want) {
+			t.Errorf(".env lacks %s:\n%s", want, env)
+		}
 	}
 }
