@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useBranding } from '../branding'
 
 /** The company logo for the current theme. Both images render; CSS shows the one matching data-theme. */

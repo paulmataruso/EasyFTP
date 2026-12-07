@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { test, expect, login, readState, CLIENT_PASSWORD, SHOTS } from './helpers'
 import { makePdf, makePng } from './fixtures'
 import fs from 'node:fs'

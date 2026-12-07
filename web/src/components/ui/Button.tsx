@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { Icon } from '../Icon'
 import { cx } from './cx'

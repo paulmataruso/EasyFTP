@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { test, expect, loginAdmin, login, confirmPassword, ADMIN_USER, ADMIN_PASSWORD, SHOTS } from './helpers'
 
 test('every settings section loads; retention and upload settings save', async ({ page, watch }) => {

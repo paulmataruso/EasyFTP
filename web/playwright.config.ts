@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { defineConfig } from '@playwright/test'
 
 // Acceptance tests against a running stack: BASE_URL=http://127.0.0.1:PORT npm run e2e

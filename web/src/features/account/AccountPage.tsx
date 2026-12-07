@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { Banner } from '../../components/ui'
 import { useSession } from '../../session'
 import { useBranding } from '../../branding'

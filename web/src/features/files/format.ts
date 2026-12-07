@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { components } from '../../api/schema'
 
 export type Node = components['schemas']['Node']

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { client, unwrap } from '../../api/client'

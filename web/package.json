@@ -46,5 +46,6 @@
     "openapi-typescript": {
       "typescript": "$typescript"
     }
-  }
+  },
+  "license": "AGPL-3.0-only"
 }

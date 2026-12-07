@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { test, expect, login, readState, writeState, confirmPassword, CLIENT_PASSWORD, SHOTS } from './helpers'
 import fs from 'node:fs'
 

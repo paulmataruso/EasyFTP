@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect, login, readState, ADMIN_USER, ADMIN_PASSWORD, CLIENT_PASSWORD, SHOTS } from './helpers'
 import type { Browser, Page } from '@playwright/test'

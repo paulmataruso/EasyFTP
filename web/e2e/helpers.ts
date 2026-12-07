@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { test as base, expect, type Page, type BrowserContext } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'

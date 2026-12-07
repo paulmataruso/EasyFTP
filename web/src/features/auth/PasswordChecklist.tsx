@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useEffect, useState } from 'react'
 import { client, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createRoute, type AnyRoute } from '@tanstack/react-router'
 import { rootRoute, shellRoute } from '../../routes/tree'
 import { PublicSharePage } from './PublicSharePage'

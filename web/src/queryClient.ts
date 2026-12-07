@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { QueryClient } from '@tanstack/react-query'
 
 const isClientError = (err: unknown) =>

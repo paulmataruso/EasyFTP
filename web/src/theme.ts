@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 export type ThemePref = 'light' | 'dark' | 'system'
 export const THEME_KEY = 'ef-theme'
 

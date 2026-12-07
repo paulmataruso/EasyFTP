@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { Fragment, type ReactNode } from 'react'
 
 /** Inserts a word-break opportunity after "/" and "_" so long paths wrap inside narrow cells. */

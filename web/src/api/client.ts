@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import createClient, { type Middleware } from 'openapi-fetch'
 import type { paths } from './schema'
 

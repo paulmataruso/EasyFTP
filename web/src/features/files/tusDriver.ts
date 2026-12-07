@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { Upload, type HttpRequest } from 'tus-js-client'
 import { queryClient } from '../../queryClient'
 import { sessionQuery } from '../../session'

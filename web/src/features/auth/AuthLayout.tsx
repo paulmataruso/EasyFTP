@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { BrandLogo } from '../../components/BrandLogo'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'

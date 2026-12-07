@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import * as tus from 'tus-js-client'
 
 /** tus chunk size for share uploads (api.md §3 default). The public page cannot read /uploads/config, which needs a session. */

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Regenerates the README screenshots in docs/screenshots/ against a running stack.
  *

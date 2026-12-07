@@ -1,25 +1,26 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import { useAbout, type AboutInfo } from '../api/endpoints'
 import { useBranding } from '../branding'
 import { Icon } from '../components/Icon'
 
 const REPO = 'https://github.com/paulmataruso/EasyFTP'
 
-const COMPONENTS: [string, string, string][] = [
-  ['Inter', 'Typeface', 'SIL Open Font License 1.1'],
-  ['Lucide', 'Icons', 'ISC License'],
-  ['PostgreSQL', 'Database', 'PostgreSQL License'],
-  ['Caddy', 'Web server and automatic HTTPS', 'Apache-2.0'],
-  ['React', 'Web interface', 'MIT'],
-  ['TanStack Router, Query and Virtual', 'Web interface', 'MIT'],
-  ['tus-js-client and tusd', 'Resumable uploads', 'MIT'],
-  ['PDF.js', 'PDF preview', 'Apache-2.0'],
-  ['Go standard library and golang.org/x', 'Server', 'BSD-3-Clause'],
-  ['pgx', 'Database driver', 'MIT'],
-  ['ClamAV', 'Optional virus scanning, runs as a separate program', 'GPL-2.0'],
-]
+// Shown until GET /about answers (or if it cannot), so the licence notice,
+// source offer and SFTPGo attribution are never missing from this page.
+const FALLBACK: AboutInfo = {
+  product_name: 'EasyFTP',
+  version: '',
+  license: { spdx: 'AGPL-3.0-only', source_url: REPO },
+  sftpgo: { version: '2.7.6', source_url: 'https://github.com/drakkan/sftpgo/tree/v2.7.6' },
+  components: [],
+}
 
 export function AboutPage() {
   const brand = useBranding()
-  // TODO: version and build come from GET /api/v1/meta once it reports build info.
+  const about = useAbout().data ?? FALLBACK
+  const sftpgo = about.sftpgo
+  const build = [about.version, about.build_commit?.slice(0, 12)].filter(Boolean).join(' · ')
   return (
     <main className="page">
       <div className="page-title">
@@ -37,6 +38,12 @@ export function AboutPage() {
             <dl className="kv kv--wide">
               <dt>Product</dt>
               <dd>EasyFTP, branded for {brand.companyName}</dd>
+              {build && (
+                <>
+                  <dt>Version</dt>
+                  <dd>{build}</dd>
+                </>
+              )}
               <dt>Licence</dt>
               <dd>GNU Affero General Public License v3.0 only (AGPL-3.0-only)</dd>
             </dl>
@@ -47,7 +54,7 @@ export function AboutPage() {
               that offer.
             </p>
             <p style={{ margin: 0 }}>
-              <a className="btn btn--primary" href={REPO} rel="noreferrer">
+              <a className="btn btn--primary" href={about.license.source_url} rel="noreferrer">
                 <Icon name="download" />
                 Download the source code for this version
               </a>{' '}
@@ -61,11 +68,11 @@ export function AboutPage() {
         <section className="panel" aria-labelledby="p2">
           <div className="panel__head">
             <h2 id="p2">File transfer engine</h2>
-            <span className="badge badge--outline">SFTPGo 2.7.6</span>
+            <span className="badge badge--outline">SFTPGo {sftpgo.version}</span>
           </div>
           <div className="panel__body">
             <p className="prose">
-              File transfer powered by SFTPGo 2.7.6. SFTP, FTPS and WebDAV access in this portal is provided by SFTPGo,
+              File transfer powered by SFTPGo {sftpgo.version}. SFTP, FTPS and WebDAV access in this portal is provided by SFTPGo,
               by Nicola Murino and contributors, used here unmodified. SFTPGo is licensed under the AGPL-3.0-only with
               additional terms that require this attribution and a link to its source code.
             </p>
@@ -74,9 +81,9 @@ export function AboutPage() {
               project and are not affiliated with, endorsed by or sponsored by it.
             </p>
             <p style={{ margin: 0 }}>
-              <a className="btn" href="https://github.com/drakkan/sftpgo/tree/v2.7.6" rel="noreferrer">
+              <a className="btn" href={sftpgo.source_url} rel="noreferrer">
                 <Icon name="external-link" />
-                Source code for SFTPGo 2.7.6
+                Source code for SFTPGo {sftpgo.version}
               </a>
             </p>
           </div>
@@ -99,11 +106,11 @@ export function AboutPage() {
                 </tr>
               </thead>
               <tbody>
-                {COMPONENTS.map(([c, u, l]) => (
-                  <tr key={c}>
-                    <td>{c}</td>
-                    <td>{u}</td>
-                    <td>{l}</td>
+                {about.components.map((c) => (
+                  <tr key={c.name}>
+                    <td>{c.name}</td>
+                    <td>{c.used_for}</td>
+                    <td>{c.license}</td>
                   </tr>
                 ))}
               </tbody>

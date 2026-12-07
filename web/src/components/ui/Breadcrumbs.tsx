@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { Fragment } from 'react'
 import { Icon } from '../Icon'
 import { DropdownMenu, type MenuEntry } from './Menu'

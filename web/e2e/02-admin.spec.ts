@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { test, expect, loginAdmin, login, readState, writeState, inviteLink, CLIENT_PASSWORD, confirmPassword, signOut } from './helpers'
 
 test.describe.configure({ mode: 'serial' })

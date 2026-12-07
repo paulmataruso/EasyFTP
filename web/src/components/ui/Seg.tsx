@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { Icon } from '../Icon'
 
 export interface SegOption<V extends string = string> {

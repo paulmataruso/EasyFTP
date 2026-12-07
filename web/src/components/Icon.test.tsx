@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { render } from '@testing-library/react'
 import { Icon } from './Icon'
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createRoute, createRouter } from '@tanstack/react-router'
 import * as account from './features/account/routes'
 import * as admin from './features/admin/routes'

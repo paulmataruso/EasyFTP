@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
 /* Admin-area additions that screens.css lacks. Prefer the existing classes. */
 .admin-meta-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .admin-inline-form { display: grid; gap: var(--space-3); }

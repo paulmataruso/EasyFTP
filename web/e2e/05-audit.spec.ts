@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { test, expect, loginAdmin, confirmPassword, SHOTS } from './helpers'
 
 test('audit viewer: filter, verify now, export', async ({ page, watch }) => {

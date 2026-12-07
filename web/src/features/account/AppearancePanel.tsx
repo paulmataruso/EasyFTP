@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { getThemePref, setThemePref, type ThemePref } from '../../theme'

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { ApiError, client, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'
 import type { Node } from './format'

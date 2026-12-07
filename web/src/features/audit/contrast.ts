@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 /** WCAG 2.2 contrast, computed in the browser so the form can warn before anything is saved. */
 
 export function parseHex(input: string): [number, number, number] | null {

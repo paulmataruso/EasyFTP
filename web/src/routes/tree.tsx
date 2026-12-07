@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { createRootRoute, createRoute, Outlet, redirect } from '@tanstack/react-router'
 import { Shell } from '../components/Shell'
 import { queryClient } from '../queryClient'

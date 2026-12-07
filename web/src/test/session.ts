@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import type { SessionInfo } from '../session'
 
 /** A signed-in session for tests. Override any part: fakeSession({ user: { kind: 'admin' } }). */

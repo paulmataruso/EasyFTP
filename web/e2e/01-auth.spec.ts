@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { test, expect, login, ADMIN_USER, ADMIN_INITIAL, ADMIN_PASSWORD, signOut, loginAdmin, SHOTS } from './helpers'
 
 test('login page follows the owner design decisions', async ({ page }) => {

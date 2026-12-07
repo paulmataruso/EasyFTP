@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useRef, useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { DropdownMenu, type MenuEntry } from '../../components/ui'

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Banner, Badge, Button, EmptyState, Skeleton } from '../../components/ui'
 import { client, unwrap } from '../../api/client'

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 import { renderRoute } from '../../test/helpers'
 import { fakeSession } from '../../test/session'
 import type { SessionInfo } from '../../session'

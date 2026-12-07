@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
 /* Only what screens.css lacks for the audit viewer. */
 .audit-filters .menu { max-height: 320px; overflow: auto; }
 .audit-filters .search-inline input { min-width: 140px; }
