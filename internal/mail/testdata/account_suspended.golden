@@ -1,0 +1,31 @@
+Subject: Your Acme Files account is suspended
+
+Acme Files
+
+Hello Sam,
+
+Your account was suspended on 2026-12-06 09:30 UTC. You cannot sign in or transfer files until it is restored.
+
+Contact your administrator to ask why.
+
+--
+Secure file exchange
+Questions? Contact help@acme.test.
+Acme Ltd, 1 Main Street
+
+=====HTML=====
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your Acme Files account is suspended</title></head>
+<body style="margin:0;padding:0;background:#f4f5f7;font-family:Arial,Helvetica,sans-serif;color:#1c2026;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f5f7;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-top:4px solid #0a7c5a;">
+<tr><td style="padding:24px 28px 8px 28px;"><img src="https://files.example.test/api/v1/branding/assets/logo?variant=h64" alt="Acme Files" height="32" style="display:block;border:0;height:32px;"></td></tr>
+<tr><td style="padding:8px 28px 24px 28px;font-size:15px;line-height:1.5;">
+<p style="margin:0 0 14px 0;">Hello Sam,</p>
+<p style="margin:0 0 14px 0;">Your account was suspended on 2026-12-06 09:30 UTC. You cannot sign in or transfer files until it is restored.</p>
+<p style="margin:0 0 14px 0;">Contact your administrator to ask why.</p>
+
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e3e6ea;font-size:12px;color:#5a6270;line-height:1.5;">
+Secure file exchange<br>Questions? Contact help@acme.test.<br>Acme Ltd, 1 Main Street</td></tr>
+</table></td></tr></table></body></html>
