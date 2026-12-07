@@ -102,19 +102,23 @@ func (h *handler) action(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "not configured"})
 		return
 	}
-	if _, err := h.d.Capture.Record(r.Context(), op, false, nil); err != nil {
+	t, err := h.d.Capture.Resolve(r.Context(), op)
+	if err == nil {
+		_, err = h.d.Capture.RecordResolved(r.Context(), op, t, false, nil)
+	}
+	if err != nil {
 		h.log.Error("sftpgo action hook: audit write failed", "action", op.Action, "session", op.SessionID, "err", err)
 		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "audit unavailable"})
 		return
 	}
-	h.syncIndex(r.Context(), op)
+	h.syncIndex(r.Context(), op, t)
 	w.WriteHeader(http.StatusOK)
 }
 
 // syncIndex updates the file index after a successful protocol operation so the web
 // listing shows it at once. Failures are logged only: the operation already happened,
 // the audit is written, and the periodic reconciler repairs any miss.
-func (h *handler) syncIndex(ctx context.Context, op capture.Op) {
+func (h *handler) syncIndex(ctx context.Context, op capture.Op, t capture.Target) {
 	if h.d.Index == nil || op.Status != 1 {
 		return
 	}
@@ -123,8 +127,7 @@ func (h *handler) syncIndex(ctx context.Context, op capture.Op) {
 	default:
 		return
 	}
-	t, err := h.d.Capture.Resolve(ctx, op)
-	if err != nil || t.Proj == nil {
+	if t.Proj == nil {
 		return
 	}
 	var uid, uname string
@@ -182,6 +185,17 @@ func (h *handler) preCheck(ctx context.Context, op capture.Op) int {
 		h.deny(ctx, op, t, "permission_revoked")
 		return http.StatusForbidden
 	}
+	if op.Action == capture.ActPreUpload && h.d.Floor != nil {
+		ok, err := h.d.Floor.Check(ctx, op.Size)
+		if err != nil {
+			h.log.Error("sftpgo pre-hook: disk floor check failed", "err", err)
+			return http.StatusServiceUnavailable
+		}
+		if !ok {
+			h.deny(ctx, op, t, "disk_floor")
+			return http.StatusForbidden
+		}
+	}
 	if op.Action == capture.ActPreDownload {
 		gate := h.d.Scan
 		if gate == nil {
@@ -210,7 +224,7 @@ func (h *handler) preCheck(ctx context.Context, op capture.Op) int {
 		return http.StatusOK
 	}
 	// Commit the "started" event before allowing the transfer: no event, no transfer.
-	if _, err := h.d.Capture.Record(ctx, op, false, nil); err != nil {
+	if _, err := h.d.Capture.RecordResolved(ctx, op, t, false, nil); err != nil {
 		h.log.Error("sftpgo pre-hook denied: audit write failed", "action", op.Action, "err", err)
 		return http.StatusServiceUnavailable
 	}

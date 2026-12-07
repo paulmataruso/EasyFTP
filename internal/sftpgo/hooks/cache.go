@@ -1,9 +1,11 @@
 package hooks
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"errors"
 	"sync"
 	"time"
 
@@ -35,6 +37,15 @@ type CredCache struct {
 	entries map[[32]byte]credEntry
 	byUser  map[string]map[[32]byte]struct{}
 	gen     map[string]uint64
+	flights map[[32]byte]*flight
+}
+
+// flight is one in-progress credential verification that identical concurrent
+// logins wait on.
+type flight struct {
+	done          chan struct{}
+	userID, stamp string
+	err           error
 }
 
 type credEntry struct {
@@ -48,7 +59,8 @@ func NewCredCache(ttl time.Duration) *CredCache {
 		ttl = DefaultCredCacheTTL
 	}
 	c := &CredCache{ttl: ttl, now: time.Now, entries: map[[32]byte]credEntry{},
-		byUser: map[string]map[[32]byte]struct{}{}, gen: map[string]uint64{}}
+		byUser: map[string]map[[32]byte]struct{}{}, gen: map[string]uint64{},
+		flights: map[[32]byte]*flight{}}
 	if _, err := rand.Read(c.key[:]); err != nil {
 		panic("hooks: no entropy for credential cache key: " + err.Error())
 	}
@@ -157,4 +169,44 @@ func (c *CredCache) Generation(userID string) uint64 {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.gen[userID]
+}
+
+// Verify single-flights credential-cache misses: concurrent logins with the
+// same (username, password) share one run of fn (one argon2id verification)
+// instead of queueing one each. The result, success or failure, is handed to
+// every waiter; a failure is not cached and the next login verifies again. If
+// the leader's own request was cancelled, a waiter whose context is still alive
+// verifies for itself rather than inheriting the cancellation.
+func (c *CredCache) Verify(ctx context.Context, username, password string,
+	fn func(ctx context.Context) (userID, stamp string, err error)) (string, string, error) {
+	if c == nil || password == "" {
+		return fn(ctx)
+	}
+	k := c.keyOf(username, password)
+	for {
+		c.mu.Lock()
+		if f, ok := c.flights[k]; ok {
+			c.mu.Unlock()
+			select {
+			case <-f.done:
+			case <-ctx.Done():
+				return "", "", ctx.Err()
+			}
+			if f.err != nil && (errors.Is(f.err, context.Canceled) || errors.Is(f.err, context.DeadlineExceeded)) && ctx.Err() == nil {
+				continue // the leader was cancelled, not the credential wrong
+			}
+			return f.userID, f.stamp, f.err
+		}
+		f := &flight{done: make(chan struct{})}
+		c.flights[k] = f
+		c.mu.Unlock()
+		defer func() {
+			c.mu.Lock()
+			delete(c.flights, k)
+			c.mu.Unlock()
+			close(f.done)
+		}()
+		f.userID, f.stamp, f.err = fn(ctx)
+		return f.userID, f.stamp, f.err
+	}
 }

@@ -15,7 +15,13 @@ WHERE p.status IN ('active', 'archived')
       WHERE g.project_id = p.id AND g.revoked_at IS NULL
         AND ((g.principal_type = 'user' AND g.principal_id = @user_id)
           OR (g.principal_type = 'client'
-              AND g.principal_id = (SELECT u2.client_id FROM app.users u2 WHERE u2.id = @user_id)))
+              AND EXISTS (SELECT 1 FROM app.users u2
+                          WHERE u2.id = @user_id AND u2.client_id = g.principal_id
+                            AND (u2.client_role = 'master' OR u2.member_access_mode = 'all_client_projects'
+                                 -- a 'selected' member (or an unset mode, which fails closed) only holds
+                                 -- projects the master picked: internal/authz narrows to these anyway
+                                 OR EXISTS (SELECT 1 FROM app.client_member_access a
+                                            WHERE a.user_id = u2.id AND a.project_id = p.id AND a.revoked_at IS NULL)))))
     )
   )
 ORDER BY p.created_at, p.id;
@@ -41,3 +47,8 @@ SELECT cidr::text AS cidr, action FROM app.ip_rules WHERE scope IN ('protocols',
 -- name: ListLiveProjectStorageKeys :many
 -- Storage keys of every project that needs an SFTPGo folder object.
 SELECT storage_key FROM app.projects WHERE status IN ('active', 'archived') ORDER BY created_at, id;
+
+-- name: GetAccessRev :one
+-- The access revision (migration 00025): moves whenever a user, client, role, project, grant,
+-- member access, folder rule, ip rule or setting changes. Read it BEFORE loading what it keys.
+SELECT rev FROM app.access_state WHERE id = 1;

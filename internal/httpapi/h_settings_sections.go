@@ -353,7 +353,7 @@ type storageSection struct {
 }
 
 func newStorage() *storageSection {
-	return &storageSection{DiskFreeFloorPercent: 10, ProtocolCopyMaxBytes: 5 << 30, TrashFailMode: "deny"}
+	return &storageSection{DiskFreeFloorPercent: 5, ProtocolCopyMaxBytes: 5 << 30, TrashFailMode: "deny"}
 }
 
 func (s *storageSection) validate(v *vErrs) {

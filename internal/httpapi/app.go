@@ -2,8 +2,10 @@ package httpapi
 
 import (
 	"context"
+	"github.com/paulmataruso/easyftp/internal/diskfloor"
 	"log/slog"
 	"net/netip"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -69,16 +71,18 @@ type Deps struct {
 
 // core is the state shared by the handlers (embedded in Server).
 type core struct {
-	d        Deps
-	q        *sqlc.Queries
-	users    *authnstore.Users
-	sessions *authn.SessionManager
-	auth     *authn.Authenticator
-	tokens   *authn.TokenService
-	cookies  authn.CookieConfig
-	reauth   *reauthStore
-	limits   *limiter
-	denials  *limiter
+	d         Deps
+	floor     *diskfloor.Floor // free-space floor; tests may preset it
+	floorOnce sync.Once
+	q         *sqlc.Queries
+	users     *authnstore.Users
+	sessions  *authn.SessionManager
+	auth      *authn.Authenticator
+	tokens    *authn.TokenService
+	cookies   authn.CookieConfig
+	reauth    *reauthStore
+	limits    *limiter
+	denials   *limiter
 	// authz is the shared authorization helper for handlers.
 	authz *authzHelper
 	// prop is never nil.

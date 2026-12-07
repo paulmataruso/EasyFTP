@@ -768,3 +768,74 @@ func TestSettingsAPIFieldNames(t *testing.T) {
 		t.Fatalf("%+v", s)
 	}
 }
+
+// Keyset paging must walk exactly the same sequence as one big page, for every
+// sort and direction, at the root and inside a folder, with tied keys, NULL
+// sizes (folders) and mixed case names; folders always come first.
+func TestListKeysetPagingAllSorts(t *testing.T) {
+	e := filestest.New(t, false)
+	p := e.Proj
+	sub := e.MustFolder(p, noID, "sub")
+	fill := func(parent pgtype.UUID, prefix string) {
+		for _, d := range []string{"Beta", "alpha", "Gamma"} {
+			e.MustFolder(p, parent, prefix+d)
+		}
+		for i, n := range []string{"b.txt", "A.txt", "c.txt", "d.txt", "E.txt", "f.txt", "g.txt"} {
+			path := "/" + prefix + n
+			if parent.Valid {
+				path = "/sub/" + prefix + n
+			}
+			e.MustUpload(p, path, strings.Repeat("x", 5+(i%3)*5)) // tied sizes
+		}
+	}
+	fill(noID, "")
+	fill(sub.ID, "s_")
+	for _, parent := range []pgtype.UUID{noID, sub.ID} {
+		for _, sortBy := range []string{"name", "size", "modified", ""} {
+			for _, desc := range []bool{false, true} {
+				base := files.ListParams{ProjectID: p.ID, ParentID: parent, SortBy: sortBy, Desc: desc}
+				full := base
+				full.Limit = 500
+				all, err := e.Svc.List(ctx, full)
+				if err != nil || all.NextCursor != "" {
+					t.Fatal(err, all.NextCursor)
+				}
+				var got []string
+				cur := ""
+				for pages := 0; pages < 20; pages++ {
+					q := base
+					q.Limit, q.Cursor = 3, cur
+					l, err := e.Svc.List(ctx, q)
+					if err != nil {
+						t.Fatal(err)
+					}
+					for _, it := range l.Items {
+						got = append(got, it.Name)
+					}
+					if cur = l.NextCursor; cur == "" {
+						break
+					}
+				}
+				var want []string
+				seenFile := false
+				for _, it := range all.Items {
+					want = append(want, it.Name)
+					if it.Kind == "dir" && seenFile {
+						t.Fatalf("%v %q desc=%v: folder after file", parent.Valid, sortBy, desc)
+					}
+					seenFile = seenFile || it.Kind != "dir"
+				}
+				if strings.Join(got, ",") != strings.Join(want, ",") || len(want) < 10 {
+					t.Fatalf("parent=%v sort=%q desc=%v\n got  %v\n want %v", parent.Valid, sortBy, desc, got, want)
+				}
+			}
+		}
+	}
+	// A cursor from another sort (or garbage) restarts at the first page.
+	l, _ := e.Svc.List(ctx, files.ListParams{ProjectID: p.ID, Limit: 3})
+	other, _ := e.Svc.List(ctx, files.ListParams{ProjectID: p.ID, Limit: 3, SortBy: "size", Cursor: l.NextCursor})
+	first, _ := e.Svc.List(ctx, files.ListParams{ProjectID: p.ID, Limit: 3, SortBy: "size"})
+	if other.Items[0].ID != first.Items[0].ID {
+		t.Fatal("foreign cursor must restart")
+	}
+}

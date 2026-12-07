@@ -23,6 +23,7 @@ import (
 
 	"github.com/paulmataruso/easyftp/internal/audit"
 	"github.com/paulmataruso/easyftp/internal/audit/writer"
+	"github.com/paulmataruso/easyftp/internal/diskfloor"
 	"github.com/paulmataruso/easyftp/internal/files"
 	"github.com/paulmataruso/easyftp/internal/platform/ids"
 	"github.com/paulmataruso/easyftp/internal/store"
@@ -738,4 +739,31 @@ func TestUploadsUploadRequestAnonymous(t *testing.T) {
 	if rec := u.tusCreate(anon, 3, meta("again.txt")...); rec.Code != 404 {
 		t.Fatalf("create on a revoked link: %d", rec.Code)
 	}
+}
+
+// The upload free-space floor follows the `storage` settings section: 5 % by
+// default, lowerable by an admin (storage.md section 9).
+func TestUploadsDiskFloorFollowsStorageSettings(t *testing.T) {
+	u := uploadsSetup(t)
+	const gib = uint64(1 << 30)
+	free := 4 * gib // 4 % of a 100 GiB filesystem
+	u.app.API.core.floor = &diskfloor.Floor{Dir: u.staging, TTL: time.Millisecond, Load: diskfloor.FromDB(u.pool),
+		Statfs: func(string) (uint64, uint64, error) { return free, 100 * gib, nil }}
+	create := func() *httptest.ResponseRecorder {
+		return u.tusCreate(u.masterA, 10, "project_id", u.pFull.IDString(), "filename", "f"+ids.New()[:6]+".bin")
+	}
+	expect(t, create(), 507, "insufficient_storage") // default 5 %
+	set := func(v string) {
+		if _, err := u.pool.Exec(context.Background(), `INSERT INTO app.settings (section, value, version, updated_at) VALUES ('storage', $1, 1, now())
+			ON CONFLICT (section) DO UPDATE SET value = EXCLUDED.value`, v); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	set(`{"disk_free_floor_percent":2}`)
+	if rec := create(); rec.Code != 201 {
+		t.Fatalf("2%% floor with 4%% free: %d %s", rec.Code, rec.Body)
+	}
+	set(`{"disk_free_floor_percent":2,"disk_free_floor_bytes":` + "5368709120" + `}`) // absolute 5 GiB wins
+	expect(t, create(), 507, "insufficient_storage")
 }

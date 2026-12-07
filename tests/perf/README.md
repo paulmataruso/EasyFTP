@@ -18,7 +18,7 @@ database directly; fixtures are created through the admin API and uploads go thr
 ## Prerequisites
 
 * A stack from `deploy/` (`easyftp init`, `docker compose up -d --wait`, `easyftp admin bootstrap`), HTTP mode on loopback.
-  Put `EASYFTP_DATA_ROOT` on a real disk with more than the SFTPGo/app free-space floor free (default floor: 10 % free; a
+  Put `EASYFTP_DATA_ROOT` on a real disk with more than the SFTPGo/app free-space floor free (default floor: 5 % free, `storage` settings; a
   host disk that is 90 % full makes every upload fail with 507) and NOT on tmpfs (tmpfs pages are charged to the
   container's memory cgroup and cause bogus OOM kills). A loop-mounted ext4 image works.
 * Docker; k6 is run as `grafana/k6` (hooks inside the backend network, the rest with `--network host`).

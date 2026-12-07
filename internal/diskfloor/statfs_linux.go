@@ -1,11 +1,10 @@
 //go:build linux
 
-package httpapi
+package diskfloor
 
 import "syscall"
 
-// upDiskFree returns free and total bytes of the filesystem holding dir.
-func upDiskFree(dir string) (free, total uint64, err error) {
+func statfs(dir string) (free, total uint64, err error) {
 	var st syscall.Statfs_t
 	if err := syscall.Statfs(dir, &st); err != nil {
 		return 0, 0, err

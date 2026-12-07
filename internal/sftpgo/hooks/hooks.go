@@ -45,9 +45,18 @@ type Deps struct {
 	Authz Authorizer
 	// Scan is the hold-until-scanned gate for pre-download; nil allows all.
 	Scan ScanGate
+	// Floor enforces the global free-space floor in pre-upload (storage.md section 9);
+	// nil skips the check.
+	Floor DiskFloor
 	// Index brings the file index in line after a successful protocol operation
 	// (nil: the index only catches up with the periodic reconciler).
 	Index IndexSyncer
+}
+
+// DiskFloor answers whether an upload of size bytes keeps free space above the
+// configured floor (*diskfloor.Floor).
+type DiskFloor interface {
+	Check(ctx context.Context, size int64) (bool, error)
 }
 
 // IndexSyncer updates the file index after a protocol operation that the capture

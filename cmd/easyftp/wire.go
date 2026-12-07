@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"github.com/paulmataruso/easyftp/internal/diskfloor"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -90,6 +91,7 @@ type serveWiring struct {
 	Capture *capture.Recorder
 	Index   *hookIndexer
 	Authz   authz.Authorizer
+	Floor   *diskfloor.Floor
 	Close   func()
 }
 
@@ -122,7 +124,8 @@ func wireServe(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, buil
 	} else {
 		log.Warn("mail service unavailable", "err", err)
 	}
-	w.Authz = authz.Authorizer{Store: authzstore.New(pool)}
+	w.Floor = &diskfloor.Floor{Dir: cfg.DataRoot, Load: diskfloor.FromDB(pool)}
+	w.Authz = authz.Authorizer{Store: authzstore.NewCached(pool)} // revision-keyed (migration 00025)
 	w.Capture = &capture.Recorder{
 		DB: pool, Resolver: capture.PGResolver{DB: pool}, Log: log,
 		FTPPlain: func(ctx context.Context) (bool, error) {
@@ -143,6 +146,7 @@ func (w *serveWiring) hookDeps(d hooks.Deps) hooks.Deps {
 	d.Capture, d.Kill, d.Authz, d.Scan = w.Capture, w.Monitor, w.Authz, scanGateAdapter{w.Gate}
 	d.KillSwitch = killAllow{w.Monitor}
 	d.Index = w.Index
+	d.Floor = w.Floor
 	return d
 }
 

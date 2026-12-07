@@ -155,6 +155,13 @@ func (r *Recorder) Record(ctx context.Context, op Op, witness bool, after func(c
 	if err != nil {
 		return Result{}, err
 	}
+	return r.RecordResolved(ctx, op, t, witness, after)
+}
+
+// RecordResolved is Record for a caller that already ran Resolve for op (the
+// hooks resolve once per call and reuse the target instead of repeating the
+// user, project and settings lookups).
+func (r *Recorder) RecordResolved(ctx context.Context, op Op, t Target, witness bool, after func(ctx context.Context, tx pgx.Tx, res Result) error) (Result, error) {
 	t.Backfill = witness || op.Recovered
 	res, err := r.recordTx(ctx, op, t, witness, after)
 	if err != nil && errors.Is(err, writer.ErrInvalidEvent) && !t.ForceFallback {

@@ -76,9 +76,8 @@ func page(rows []Node, off, size int32) ([]Node, string) {
 	return rows, ""
 }
 
-// List returns the children of a folder, sorted and offset-paginated (the
-// cursor is opaque; it encodes the offset, which is stable enough for a
-// listing and keeps folders-first ordering with any sort key).
+// List returns the children of a folder, sorted and keyset-paginated (the
+// cursor is opaque, see list.go).
 func (s *Service) List(ctx context.Context, p ListParams) (*Listing, error) {
 	q := sqlc.New(s.DB)
 	l := &Listing{}
@@ -94,14 +93,28 @@ func (s *Service) List(ctx context.Context, p ListParams) (*Listing, error) {
 	default:
 		p.SortBy = "name"
 	}
-	size, off := pageSize(p.Limit), decodeOffset(p.Cursor)
-	rows, err := q.ListChildren(ctx, sqlc.ListChildrenParams{ProjectID: p.ProjectID, ParentID: p.ParentID, SortBy: p.SortBy,
-		Descending: p.Desc, Off: off, Lim: size + 1})
+	size := pageSize(p.Limit)
+	var cur *listCursor
+	if c, ok := decodeCursor(p.Cursor, p.SortBy, p.Desc); ok && p.Cursor != "" {
+		cur = &c
+	}
+	rows, err := listChildren(ctx, s.DB, p.ProjectID, p.ParentID, p.SortBy, p.Desc, cur, size+1)
 	if err != nil {
 		return nil, err
 	}
-	l.Items, l.NextCursor = page(rows, off, size)
-	if l.Totals, err = q.ChildTotals(ctx, sqlc.ChildTotalsParams{ProjectID: p.ProjectID, ParentID: p.ParentID}); err != nil {
+	l.Items = rows
+	if int32(len(rows)) > size {
+		l.Items = rows[:size]
+		l.NextCursor = encodeCursor(cursorOf(l.Items[size-1], p.SortBy, p.Desc))
+	}
+	if p.ParentID.Valid {
+		l.Totals, err = q.ChildTotals(ctx, sqlc.ChildTotalsParams{ProjectID: p.ProjectID, ParentID: p.ParentID})
+	} else {
+		var r sqlc.ChildTotalsRootRow
+		r, err = q.ChildTotalsRoot(ctx, p.ProjectID)
+		l.Totals = sqlc.ChildTotalsRow(r)
+	}
+	if err != nil {
 		return nil, err
 	}
 	return l, nil

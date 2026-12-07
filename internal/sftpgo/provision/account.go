@@ -12,7 +12,10 @@ import (
 	"fmt"
 	"net/netip"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/paulmataruso/easyftp/internal/authz"
 	"github.com/paulmataruso/easyftp/internal/platform/ids"
@@ -78,11 +81,44 @@ type Builder struct {
 	q   *sqlc.Queries
 	az  *authzstore.Store
 	Now func() time.Time
+
+	mu     sync.Mutex
+	views  map[string]*view // per user id, see view
+	protos protoEntry
 }
 
 // NewBuilder builds a Builder on a pool.
 func NewBuilder(db sqlc.DBTX) *Builder {
-	return &Builder{q: store.Queries(db), az: authzstore.New(db), Now: time.Now}
+	return &Builder{q: store.Queries(db), az: authzstore.New(db), Now: time.Now, views: map[string]*view{}}
+}
+
+const viewsMax = 4096
+
+// view is the loaded, clock-free input of one user's protocol view: the
+// client row, global protocol settings, protocol ip rules, the candidate
+// projects and one authz snapshot per candidate. It is valid for one access
+// revision (migration 00025, moved atomically with every write to a user,
+// client, role, project, grant, member access, folder rule, ip rule or
+// setting) and one security stamp; both are checked on every use, so a revoked
+// grant, a changed user or a changed project is never served from it. The
+// user row itself and everything that depends on the clock (lock expiry, grant
+// expiry) are evaluated per call, outside the view.
+type view struct {
+	rev      int64
+	stamp    string
+	clientID pgtype.UUID
+	client   *sqlc.AppClient
+	gs       ProtocolSettings
+	ipAllow  []netip.Prefix
+	ipDeny   []netip.Prefix
+	cands    []sqlc.ListSFTPGoCandidateProjectsRow
+	snaps    map[string]authz.Snapshot // by project id
+}
+
+type protoEntry struct {
+	rev int64
+	ok  bool
+	val ProtocolSettings
 }
 
 // ProtocolSettings is the global protocol enablement (app.settings 'protocols').
@@ -108,7 +144,29 @@ func (s ProtocolSettings) Enabled(p userdef.Protocol) bool {
 
 // Protocols loads the global protocol settings. Defaults when the section or a
 // key is missing: SFTP, FTPS and WebDAV on, plain FTP off (owner decision D4).
+// The answer is cached per access revision (one cheap revision read per call).
 func (b *Builder) Protocols(ctx context.Context) (ProtocolSettings, error) {
+	rev, err := b.az.Revision(ctx)
+	if err != nil {
+		return ProtocolSettings{}, err
+	}
+	b.mu.Lock()
+	pe := b.protos
+	b.mu.Unlock()
+	if pe.ok && pe.rev == rev {
+		return pe.val, nil
+	}
+	s, err := b.loadProtocols(ctx)
+	if err != nil {
+		return ProtocolSettings{}, err
+	}
+	b.mu.Lock()
+	b.protos = protoEntry{rev: rev, ok: true, val: s}
+	b.mu.Unlock()
+	return s, nil
+}
+
+func (b *Builder) loadProtocols(ctx context.Context) (ProtocolSettings, error) {
 	s := ProtocolSettings{SFTP: true, FTPS: true, WebDAV: true}
 	row, err := b.q.GetSettingsSection(ctx, "protocols")
 	if err != nil {
@@ -174,34 +232,27 @@ func (b *Builder) build(ctx context.Context, u sqlc.AppUser) (*Account, error) {
 		t := u.LockedUntil.Time
 		a.LockedUntil = &t
 	}
-	in := userdef.Input{UserID: a.UserID, Username: u.Username, ClientID: a.ClientID, Status: userdef.StatusSuspended}
-	a.Input = in
-
-	active := u.Status == "active" && (a.LockedUntil == nil || !now.Before(*a.LockedUntil))
-	userProtos := u.AllowedProtocols
-	if u.ClientID.Valid {
-		c, err := b.q.GetClient(ctx, u.ClientID)
-		if err != nil {
-			return nil, err // includes not-found: a client user without a client is inconsistent, deny
-		}
-		if c.Status != "active" {
-			active = false
-		}
-		userProtos = intersect(userProtos, c.AllowedProtocols)
-	}
-	gs, err := b.Protocols(ctx)
+	v, err := b.viewOf(ctx, u)
 	if err != nil {
 		return nil, err
 	}
-	in.PolicyRev = gs.Version
+	in := userdef.Input{UserID: a.UserID, Username: u.Username, ClientID: a.ClientID, Status: userdef.StatusSuspended}
+
+	active := u.Status == "active" && (a.LockedUntil == nil || !now.Before(*a.LockedUntil))
+	userProtos := u.AllowedProtocols
+	if v.client != nil {
+		if v.client.Status != "active" {
+			active = false
+		}
+		userProtos = intersect(userProtos, v.client.AllowedProtocols)
+	}
+	in.PolicyRev = v.gs.Version
 	for _, p := range userProtos {
-		if pr := userdef.Protocol(p); gs.Enabled(pr) {
+		if pr := userdef.Protocol(p); v.gs.Enabled(pr) {
 			in.Protocols = append(in.Protocols, pr)
 		}
 	}
-	if err := b.loadIPRules(ctx, a); err != nil {
-		return nil, err
-	}
+	a.IPAllow, a.IPDeny = v.ipAllow, v.ipDeny
 	for _, p := range a.IPAllow {
 		in.AllowedIPs = append(in.AllowedIPs, p.String())
 	}
@@ -210,11 +261,70 @@ func (b *Builder) build(ctx context.Context, u sqlc.AppUser) (*Account, error) {
 		return a, nil
 	}
 	in.Status = userdef.StatusActive
-	if in.Projects, err = b.projects(ctx, a.UserID, now); err != nil {
-		return nil, err
-	}
+	in.Projects = projectsFor(v, a.UserID, now)
 	a.Input = in
 	return a, nil
+}
+
+// viewOf returns the user's loaded view: from memory while the access
+// revision and security stamp still match, else freshly loaded. The revision
+// is read BEFORE the data, so a cached entry can only be older than what it
+// holds, never newer.
+func (b *Builder) viewOf(ctx context.Context, u sqlc.AppUser) (*view, error) {
+	rev, err := b.az.Revision(ctx)
+	if err != nil {
+		return nil, err
+	}
+	uid, stamp := ids.String(u.ID), ids.String(u.SecurityStamp)
+	b.mu.Lock()
+	v := b.views[uid]
+	b.mu.Unlock()
+	if v != nil && v.rev == rev && v.stamp == stamp && v.clientID == u.ClientID {
+		return v, nil
+	}
+	v, err = b.loadView(ctx, u, rev)
+	if err != nil {
+		return nil, err
+	}
+	b.mu.Lock()
+	if len(b.views) >= viewsMax {
+		b.views = map[string]*view{}
+	}
+	b.views[uid] = v
+	b.mu.Unlock()
+	return v, nil
+}
+
+func (b *Builder) loadView(ctx context.Context, u sqlc.AppUser, rev int64) (*view, error) {
+	v := &view{rev: rev, stamp: ids.String(u.SecurityStamp), clientID: u.ClientID}
+	if u.ClientID.Valid {
+		c, err := b.q.GetClient(ctx, u.ClientID)
+		if err != nil {
+			return nil, err // includes not-found: a client user without a client is inconsistent, deny
+		}
+		v.client = &c
+	}
+	var err error
+	if v.gs, err = b.loadProtocols(ctx); err != nil {
+		return nil, err
+	}
+	if err := b.loadIPRules(ctx, v); err != nil {
+		return nil, err
+	}
+	// Candidates are loaded for every user (not only active ones): the view is
+	// shared by calls that see the user as active or locked, and status changes move
+	// the revision.
+	if v.cands, err = b.q.ListSFTPGoCandidateProjects(ctx, u.ID); err != nil {
+		return nil, err
+	}
+	pids := make([]string, len(v.cands))
+	for i, r := range v.cands {
+		pids[i] = ids.String(r.ID)
+	}
+	if v.snaps, err = b.az.LoadSnapshots(ctx, ids.String(u.ID), pids); err != nil {
+		return nil, err
+	}
+	return v, nil
 }
 
 func intersect(a, b []string) []string {
@@ -230,7 +340,7 @@ func intersect(a, b []string) []string {
 	return out
 }
 
-func (b *Builder) loadIPRules(ctx context.Context, a *Account) error {
+func (b *Builder) loadIPRules(ctx context.Context, v *view) error {
 	rows, err := b.q.ListProtocolIPRules(ctx)
 	if err != nil {
 		return err
@@ -241,36 +351,27 @@ func (b *Builder) loadIPRules(ctx context.Context, a *Account) error {
 			return fmt.Errorf("provision: bad ip rule %q: %w", r.Cidr, err)
 		}
 		if r.Action == "deny" {
-			a.IPDeny = append(a.IPDeny, p)
+			v.ipDeny = append(v.ipDeny, p)
 		} else {
-			a.IPAllow = append(a.IPAllow, p)
+			v.ipAllow = append(v.ipAllow, p)
 		}
 	}
 	return nil
 }
 
-// projects computes the user's protocol view with authz, one snapshot per
-// candidate project. Folder rules become FolderRules carrying the effective
-// permission set at the rule's path (authz already applied audience, grants,
-// ceilings and archive narrowing), so the compiler's intersection is exact.
-func (b *Builder) projects(ctx context.Context, userID string, now time.Time) ([]userdef.Project, error) {
-	uid, err := ids.Parse(userID)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := b.q.ListSFTPGoCandidateProjects(ctx, uid)
-	if err != nil {
-		return nil, err
-	}
+// projectsFor computes the user's protocol view with authz from the loaded
+// snapshots (one per candidate project, loaded in one statement). Folder rules
+// become FolderRules carrying the effective permission set at the rule's path
+// (authz already applied audience, grants, ceilings and archive narrowing), so
+// the compiler's intersection is exact. Evaluation runs per call with the
+// caller's clock, so grant expiry is exact even for a cached view.
+func projectsFor(v *view, userID string, now time.Time) []userdef.Project {
 	var out []userdef.Project
-	for _, r := range rows {
+	for _, r := range v.cands {
 		pid := ids.String(r.ID)
-		snap, err := b.az.LoadSnapshot(ctx, userID, pid)
-		if err != nil {
-			if errors.Is(err, authz.ErrNotFound) {
-				continue
-			}
-			return nil, err
+		snap, ok := v.snaps[pid]
+		if !ok {
+			continue
 		}
 		root := authz.Evaluate(snap, "/", now)
 		if !root.Visible() {
@@ -304,7 +405,7 @@ func (b *Builder) projects(ctx context.Context, userID string, now time.Time) ([
 		}
 		out = append(out, p)
 	}
-	return out, nil
+	return out
 }
 
 func toPerms(s authz.PermSet) []userdef.Permission {

@@ -288,3 +288,60 @@ func TestChannelMapping(t *testing.T) {
 		t.Fatal("HTTP must not map")
 	}
 }
+
+// slowVerifier holds every Verify until released, to pile logins up behind it.
+type slowVerifier struct {
+	fakeVerifier
+	release chan struct{}
+	started chan struct{}
+}
+
+func (s *slowVerifier) Verify(ctx context.Context, name, pw string, m authn.Meta) (*authn.User, error) {
+	select {
+	case s.started <- struct{}{}:
+	default:
+	}
+	<-s.release
+	return s.fakeVerifier.Verify(ctx, name, pw, m)
+}
+
+// A burst of the same user's cold logins runs one verification (one argon2id),
+// and every login in the burst still succeeds.
+func TestColdLoginBurstSingleFlights(t *testing.T) {
+	e := newEnv(nil)
+	sv := &slowVerifier{release: make(chan struct{}), started: make(chan struct{}, 1)}
+	e.v = &sv.fakeVerifier
+	e.h = New(Deps{Secret: "s", Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Verifier: sv, Accounts: e.a,
+		Audit: e.au, DB: fakeDB{}, Cache: e.c})
+	const n = 20
+	codes := make(chan int, n)
+	for i := 0; i < n; i++ {
+		go func() { c, _ := e.login("alice", pwOK, "SSH"); codes <- c }()
+	}
+	<-sv.started
+	time.Sleep(100 * time.Millisecond) // let the others queue behind the leader
+	close(sv.release)
+	for i := 0; i < n; i++ {
+		if c := <-codes; c != 200 {
+			t.Fatalf("login %d got %d", i, c)
+		}
+	}
+	sv.mu.Lock()
+	defer sv.mu.Unlock()
+	if sv.calls > 2 { // the leader, plus at most a straggler that arrived after it finished
+		t.Fatalf("%d verifications for %d identical logins, want 1", sv.calls, n)
+	}
+}
+
+// A wrong password is shared with the burst too and never cached.
+func TestColdLoginBurstFailureNotCached(t *testing.T) {
+	e := newEnv(nil)
+	for i := 0; i < 3; i++ {
+		if c, _ := e.login("alice", "wrong", "SSH"); c == 200 {
+			t.Fatal("wrong password accepted")
+		}
+	}
+	if e.v.calls != 3 {
+		t.Fatalf("failures must not be cached: %d verifications, want 3", e.v.calls)
+	}
+}

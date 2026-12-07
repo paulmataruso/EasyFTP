@@ -76,23 +76,19 @@ DELETE FROM app.file_nodes WHERE project_id = @project_id AND path LIKE @pattern
 -- name: ListAllNodesForProject :many
 SELECT * FROM app.file_nodes WHERE project_id = @project_id ORDER BY path;
 
--- name: ListChildren :many
-SELECT * FROM app.file_nodes
-WHERE project_id = @project_id AND parent_id IS NOT DISTINCT FROM sqlc.narg('parent_id')::uuid
-ORDER BY (kind = 'dir') DESC,
-  CASE WHEN @sort_by::text = 'name' AND NOT @descending::boolean THEN name_fold END ASC NULLS LAST,
-  CASE WHEN @sort_by::text = 'name' AND @descending::boolean THEN name_fold END DESC NULLS LAST,
-  CASE WHEN @sort_by::text = 'size' AND NOT @descending::boolean THEN size_bytes END ASC NULLS LAST,
-  CASE WHEN @sort_by::text = 'size' AND @descending::boolean THEN size_bytes END DESC NULLS LAST,
-  CASE WHEN @sort_by::text = 'modified' AND NOT @descending::boolean THEN modified_at END ASC NULLS LAST,
-  CASE WHEN @sort_by::text = 'modified' AND @descending::boolean THEN modified_at END DESC NULLS LAST,
-  name_fold, id
-LIMIT @lim OFFSET @off;
+-- ListChildren is not a sqlc query: its ORDER BY and keyset predicate depend on
+-- the sort mode, so internal/files/list.go builds it (matching indexes
+-- file_nodes_list_* from migration 00024).
 
 -- name: ChildTotals :one
 SELECT count(*) FILTER (WHERE kind = 'dir')::bigint AS folders, count(*) FILTER (WHERE kind = 'file')::bigint AS files,
   COALESCE(sum(size_bytes) FILTER (WHERE kind = 'file'), 0)::bigint AS bytes
-FROM app.file_nodes WHERE project_id = @project_id AND parent_id IS NOT DISTINCT FROM sqlc.narg('parent_id')::uuid;
+FROM app.file_nodes WHERE project_id = @project_id AND parent_id = @parent_id;
+
+-- name: ChildTotalsRoot :one
+SELECT count(*) FILTER (WHERE kind = 'dir')::bigint AS folders, count(*) FILTER (WHERE kind = 'file')::bigint AS files,
+  COALESCE(sum(size_bytes) FILTER (WHERE kind = 'file'), 0)::bigint AS bytes
+FROM app.file_nodes WHERE project_id = @project_id AND parent_id IS NULL;
 
 -- name: CountChildren :one
 SELECT count(*)::bigint FROM app.file_nodes WHERE parent_id = @id;

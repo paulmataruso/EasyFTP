@@ -10,6 +10,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AppAccessState struct {
+	ID  int16
+	Rev int64
+}
+
 type AppAuthThrottle struct {
 	Scope       string
 	Key         string

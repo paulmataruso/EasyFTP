@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/paulmataruso/easyftp/internal/diskfloor"
 	"net/http"
 	"path"
 	"strings"
@@ -70,6 +71,17 @@ func (c *core) upLoadSettings(ctx context.Context) (upSettings, error) {
 		s.AbandonAfterHours = 24
 	}
 	return s, nil
+}
+
+// upDiskFloor is the free-space floor of the upload staging filesystem
+// (storage.md section 9), configured by the `storage` settings section.
+func (c *core) upDiskFloor() *diskfloor.Floor {
+	c.floorOnce.Do(func() {
+		if c.floor == nil {
+			c.floor = &diskfloor.Floor{Dir: c.d.Ext.UploadStagingDir, Load: diskfloor.FromDB(c.d.DB)}
+		}
+	})
+	return c.floor
 }
 
 // ------------------------------------------------------- shared helpers
@@ -629,11 +641,8 @@ func (h *upHooks) Create(r *http.Request, up *tusd.Upload) error {
 		return &ProblemError{Status: http.StatusRequestEntityTooLarge, Code: "file_too_large",
 			Metadata: map[string]any{"limit": share.MaxUploadBytes}}
 	}
-	if free, total, derr := upDiskFree(c.d.Ext.UploadStagingDir); derr == nil {
-		floor := total / 20 // 5% of the filesystem (storage.md section 9)
-		if free < floor || free < uint64(up.Length) || uint64(up.Length) > free-floor {
-			return &ProblemError{Status: http.StatusInsufficientStorage, Code: "insufficient_storage", RetryAfterSeconds: 60}
-		}
+	if ok, _ := c.upDiskFloor().Check(ctx, up.Length); !ok {
+		return &ProblemError{Status: http.StatusInsufficientStorage, Code: "insufficient_storage", RetryAfterSeconds: 60}
 	}
 	if t.dirExists {
 		res, err := svc.NameCheck(ctx, t.project, t.dirID, []string{t.name})

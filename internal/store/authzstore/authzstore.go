@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/paulmataruso/easyftp/internal/authz"
 	"github.com/paulmataruso/easyftp/internal/platform/ids"
 	"github.com/paulmataruso/easyftp/internal/store"
@@ -109,6 +111,40 @@ func str(p *string) string {
 		return ""
 	}
 	return *p
+}
+
+// Revision is the access revision (migration 00025). Read it BEFORE loading
+// anything it is meant to key.
+func (s *Store) Revision(ctx context.Context) (int64, error) { return s.q.GetAccessRev(ctx) }
+
+// LoadSnapshots loads the snapshots of one user for many projects in ONE
+// statement. Projects that do not exist are absent from the result; a missing
+// user yields an empty map.
+func (s *Store) LoadSnapshots(ctx context.Context, userID string, projectIDs []string) (map[string]authz.Snapshot, error) {
+	out := map[string]authz.Snapshot{}
+	uid, err := ids.Parse(userID)
+	if err != nil || len(projectIDs) == 0 {
+		return out, nil
+	}
+	pids := make([]pgtype.UUID, 0, len(projectIDs))
+	for _, p := range projectIDs {
+		if id, err := ids.Parse(p); err == nil {
+			pids = append(pids, id)
+		}
+	}
+	rows, err := s.q.LoadAuthzSnapshotsBatch(ctx, sqlc.LoadAuthzSnapshotsBatchParams{UserID: uid, ProjectIds: pids})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		snap, err := decode(sqlc.LoadAuthzSnapshotRow{Subject: r.Subject, Client: r.Client, Project: r.Project,
+			Grants: r.Grants, MemberAccess: r.MemberAccess, Rules: r.Rules, SharingEnabled: r.SharingEnabled})
+		if err != nil {
+			return nil, fmt.Errorf("authzstore: decode snapshot: %w", err)
+		}
+		out[ids.String(r.ProjectID)] = snap
+	}
+	return out, nil
 }
 
 func decode(r sqlc.LoadAuthzSnapshotRow) (authz.Snapshot, error) {

@@ -11,6 +11,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getAccessRev = `-- name: GetAccessRev :one
+SELECT rev FROM app.access_state WHERE id = 1
+`
+
+// The access revision (migration 00025): moves whenever a user, client, role, project, grant,
+// member access, folder rule, ip rule or setting changes. Read it BEFORE loading what it keys.
+func (q *Queries) GetAccessRev(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, getAccessRev)
+	var rev int64
+	err := row.Scan(&rev)
+	return rev, err
+}
+
 const listAllUserIDsOfClient = `-- name: ListAllUserIDsOfClient :many
 SELECT id FROM app.users WHERE client_id = $1
 `
@@ -103,7 +116,13 @@ WHERE p.status IN ('active', 'archived')
       WHERE g.project_id = p.id AND g.revoked_at IS NULL
         AND ((g.principal_type = 'user' AND g.principal_id = $1)
           OR (g.principal_type = 'client'
-              AND g.principal_id = (SELECT u2.client_id FROM app.users u2 WHERE u2.id = $1)))
+              AND EXISTS (SELECT 1 FROM app.users u2
+                          WHERE u2.id = $1 AND u2.client_id = g.principal_id
+                            AND (u2.client_role = 'master' OR u2.member_access_mode = 'all_client_projects'
+                                 -- a 'selected' member (or an unset mode, which fails closed) only holds
+                                 -- projects the master picked: internal/authz narrows to these anyway
+                                 OR EXISTS (SELECT 1 FROM app.client_member_access a
+                                            WHERE a.user_id = u2.id AND a.project_id = p.id AND a.revoked_at IS NULL)))))
     )
   )
 ORDER BY p.created_at, p.id

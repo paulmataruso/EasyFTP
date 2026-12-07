@@ -17,7 +17,11 @@ type Querier interface {
 	AdjustUsage(ctx context.Context, arg AdjustUsageParams) error
 	ArchiveProject(ctx context.Context, arg ArchiveProjectParams) (AppProject, error)
 	BumpScanAttempt(ctx context.Context, arg BumpScanAttemptParams) (AppFileNode, error)
+	// ListChildren is not a sqlc query: its ORDER BY and keyset predicate depend on
+	// the sort mode, so internal/files/list.go builds it (matching indexes
+	// file_nodes_list_* from migration 00024).
 	ChildTotals(ctx context.Context, arg ChildTotalsParams) (ChildTotalsRow, error)
+	ChildTotalsRoot(ctx context.Context, projectID pgtype.UUID) (ChildTotalsRootRow, error)
 	// Takes a lease on due rows; concurrent workers skip rows locked by each other and rows under lease.
 	ClaimEmails(ctx context.Context, arg ClaimEmailsParams) ([]ClaimEmailsRow, error)
 	// Atomic counter: fails (no row) when the link was revoked or the cap is reached.
@@ -93,6 +97,9 @@ type Querier interface {
 	FilesUserRefs(ctx context.Context, ids []pgtype.UUID) ([]FilesUserRefsRow, error)
 	// Case-collision lookup inside one folder.
 	FindSiblingsByFold(ctx context.Context, arg FindSiblingsByFoldParams) ([]AppFileNode, error)
+	// The access revision (migration 00025): moves whenever a user, client, role, project, grant,
+	// member access, folder rule, ip rule or setting changes. Read it BEFORE loading what it keys.
+	GetAccessRev(ctx context.Context) (int64, error)
 	GetActiveBrandingAsset(ctx context.Context, arg GetActiveBrandingAssetParams) (AppBrandingAsset, error)
 	GetBrandingAsset(ctx context.Context, id pgtype.UUID) (AppBrandingAsset, error)
 	// A variant of an upload shares kind and sha256 (of the sanitised original) with its original row.
@@ -190,7 +197,6 @@ type Querier interface {
 	ListAdminRecipients(ctx context.Context) ([]ListAdminRecipientsRow, error)
 	ListAllNodesForProject(ctx context.Context, projectID pgtype.UUID) ([]AppFileNode, error)
 	ListAllUserIDsOfClient(ctx context.Context, clientID pgtype.UUID) ([]pgtype.UUID, error)
-	ListChildren(ctx context.Context, arg ListChildrenParams) ([]AppFileNode, error)
 	// Active grants held by the client itself, with the project name and code.
 	ListClientGrantsAPI(ctx context.Context, clientID pgtype.UUID) ([]ListClientGrantsAPIRow, error)
 	// Grants held by the client itself (principal_type = 'client'), with the project.
@@ -290,6 +296,9 @@ type Querier interface {
 	// trivially snapshot-consistent. Missing user or project yields no row (authz.ErrNotFound).
 	// subject / project / client are single JSON objects, grants / member_access / rules arrays.
 	LoadAuthzSnapshot(ctx context.Context, arg LoadAuthzSnapshotParams) (LoadAuthzSnapshotRow, error)
+	// LoadAuthzSnapshot for one user and many projects in one statement: one row per existing
+	// project in @project_ids (a missing user yields no rows). Same JSON shapes as the single form.
+	LoadAuthzSnapshotsBatch(ctx context.Context, arg LoadAuthzSnapshotsBatchParams) ([]LoadAuthzSnapshotsBatchRow, error)
 	// Serialises team mutations that must keep the one-master invariant.
 	LockClientForTeam(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	LockClientForUpdateAPI(ctx context.Context, id pgtype.UUID) (AppClient, error)

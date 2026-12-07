@@ -124,12 +124,20 @@ func (h *handler) authenticate(ctx context.Context, req *authRequest) (int, []by
 		userID, stamp, fromCache = uid, st, true
 	}
 	if !fromCache {
-		u, err := h.d.Verifier.Verify(ctx, req.Username, req.Password, meta)
+		// Single-flight: a burst of the same user's logins does one argon2id verify.
+		var err error
+		userID, stamp, err = h.d.Cache.Verify(ctx, req.Username, req.Password,
+			func(ctx context.Context) (string, string, error) {
+				u, err := h.d.Verifier.Verify(ctx, req.Username, req.Password, meta)
+				if err != nil {
+					return "", "", err
+				}
+				return u.ID, u.SecurityStamp, nil
+			})
 		if err != nil {
 			h.auditFailure(ctx, req, ch, ip, err)
 			return http.StatusForbidden, nil
 		}
-		userID, stamp = u.ID, u.SecurityStamp
 	}
 
 	gen := h.d.Cache.Generation(userID)

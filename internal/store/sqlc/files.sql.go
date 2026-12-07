@@ -100,9 +100,10 @@ func (q *Queries) BumpScanAttempt(ctx context.Context, arg BumpScanAttemptParams
 }
 
 const childTotals = `-- name: ChildTotals :one
+
 SELECT count(*) FILTER (WHERE kind = 'dir')::bigint AS folders, count(*) FILTER (WHERE kind = 'file')::bigint AS files,
   COALESCE(sum(size_bytes) FILTER (WHERE kind = 'file'), 0)::bigint AS bytes
-FROM app.file_nodes WHERE project_id = $1 AND parent_id IS NOT DISTINCT FROM $2::uuid
+FROM app.file_nodes WHERE project_id = $1 AND parent_id = $2
 `
 
 type ChildTotalsParams struct {
@@ -116,9 +117,31 @@ type ChildTotalsRow struct {
 	Bytes   int64
 }
 
+// ListChildren is not a sqlc query: its ORDER BY and keyset predicate depend on
+// the sort mode, so internal/files/list.go builds it (matching indexes
+// file_nodes_list_* from migration 00024).
 func (q *Queries) ChildTotals(ctx context.Context, arg ChildTotalsParams) (ChildTotalsRow, error) {
 	row := q.db.QueryRow(ctx, childTotals, arg.ProjectID, arg.ParentID)
 	var i ChildTotalsRow
+	err := row.Scan(&i.Folders, &i.Files, &i.Bytes)
+	return i, err
+}
+
+const childTotalsRoot = `-- name: ChildTotalsRoot :one
+SELECT count(*) FILTER (WHERE kind = 'dir')::bigint AS folders, count(*) FILTER (WHERE kind = 'file')::bigint AS files,
+  COALESCE(sum(size_bytes) FILTER (WHERE kind = 'file'), 0)::bigint AS bytes
+FROM app.file_nodes WHERE project_id = $1 AND parent_id IS NULL
+`
+
+type ChildTotalsRootRow struct {
+	Folders int64
+	Files   int64
+	Bytes   int64
+}
+
+func (q *Queries) ChildTotalsRoot(ctx context.Context, projectID pgtype.UUID) (ChildTotalsRootRow, error) {
+	row := q.db.QueryRow(ctx, childTotalsRoot, projectID)
+	var i ChildTotalsRootRow
 	err := row.Scan(&i.Folders, &i.Files, &i.Bytes)
 	return i, err
 }
@@ -717,83 +740,6 @@ SELECT id, project_id, parent_id, kind, name, path, size_bytes, fs_mtime, fs_ino
 
 func (q *Queries) ListAllNodesForProject(ctx context.Context, projectID pgtype.UUID) ([]AppFileNode, error) {
 	rows, err := q.db.Query(ctx, listAllNodesForProject, projectID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []AppFileNode{}
-	for rows.Next() {
-		var i AppFileNode
-		if err := rows.Scan(
-			&i.ID,
-			&i.ProjectID,
-			&i.ParentID,
-			&i.Kind,
-			&i.Name,
-			&i.Path,
-			&i.SizeBytes,
-			&i.FsMtime,
-			&i.FsInode,
-			&i.Sha256,
-			&i.MimeType,
-			&i.NameIssue,
-			&i.ScanStatus,
-			&i.CreatedAt,
-			&i.CreatedBy,
-			&i.CreatedVia,
-			&i.ModifiedAt,
-			&i.ModifiedBy,
-			&i.ModifiedVia,
-			&i.IndexedAt,
-			&i.NameFold,
-			&i.VersionNo,
-			&i.ScanAttempts,
-			&i.ScanNextAt,
-			&i.ScanSignature,
-			&i.ScannedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listChildren = `-- name: ListChildren :many
-SELECT id, project_id, parent_id, kind, name, path, size_bytes, fs_mtime, fs_inode, sha256, mime_type, name_issue, scan_status, created_at, created_by, created_via, modified_at, modified_by, modified_via, indexed_at, name_fold, version_no, scan_attempts, scan_next_at, scan_signature, scanned_at FROM app.file_nodes
-WHERE project_id = $1 AND parent_id IS NOT DISTINCT FROM $2::uuid
-ORDER BY (kind = 'dir') DESC,
-  CASE WHEN $3::text = 'name' AND NOT $4::boolean THEN name_fold END ASC NULLS LAST,
-  CASE WHEN $3::text = 'name' AND $4::boolean THEN name_fold END DESC NULLS LAST,
-  CASE WHEN $3::text = 'size' AND NOT $4::boolean THEN size_bytes END ASC NULLS LAST,
-  CASE WHEN $3::text = 'size' AND $4::boolean THEN size_bytes END DESC NULLS LAST,
-  CASE WHEN $3::text = 'modified' AND NOT $4::boolean THEN modified_at END ASC NULLS LAST,
-  CASE WHEN $3::text = 'modified' AND $4::boolean THEN modified_at END DESC NULLS LAST,
-  name_fold, id
-LIMIT $6 OFFSET $5
-`
-
-type ListChildrenParams struct {
-	ProjectID  pgtype.UUID
-	ParentID   pgtype.UUID
-	SortBy     string
-	Descending bool
-	Off        int32
-	Lim        int32
-}
-
-func (q *Queries) ListChildren(ctx context.Context, arg ListChildrenParams) ([]AppFileNode, error) {
-	rows, err := q.db.Query(ctx, listChildren,
-		arg.ProjectID,
-		arg.ParentID,
-		arg.SortBy,
-		arg.Descending,
-		arg.Off,
-		arg.Lim,
-	)
 	if err != nil {
 		return nil, err
 	}

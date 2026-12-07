@@ -39,3 +39,24 @@ Test-environment note: the first attempt put the data directory on tmpfs; tmpfs 
 5. **Listing, dashboard cost grows with data.** `ListChildren` (`internal/store/queries/files.sql:79-90`) uses `parent_id IS NOT DISTINCT FROM` plus a CASE-based ORDER BY and OFFSET paging, so no index is usable: EXPLAIN shows a Seq Scan of every project row plus top-N sort (14-25 ms for 2,000 rows, 1,765 calls over the 15 ms log threshold in one run); `ChildTotals` rescans. Fix: separate `parent_id IS NULL` / `= $2` statements, one ORDER BY per sort mode matching an index `(project_id, parent_id, (kind<>'dir'), name_fold, id)`, keyset pagination. Dashboard: `internal/httpapi/h_dashboard.go:152` (recent security/failed audit events) has no supporting index and seq-scans every audit partition (7.6 ms with 13k rows, linear in audit size); `h_dashboard.go:194` counts `app.transfers` by `started_at` with no index (seq scan, 4.7 ms at 4.4k rows). Add partial index on `audit.events (recorded_at DESC, id DESC) WHERE category='security' OR outcome IN ('failure','denied')` and `app.transfers (started_at)`.
 6. **SFTP/WebDAV uploads are not in the web index until the nightly scan.** The hook upload path (`internal/sftpgo/hooks/capture.go` via `Capture.Record`) writes audit and transfers but no `app.file_nodes` row, and the `index_reconcile` worker job (`internal/worker/filejobs.go:62-72`) first runs 24 h after start. After SFTP puts the project listing and `project_usage` stay empty. docs/architecture/storage.md section 4 promises upsert in the hook and lazy per-directory reconcile on listing. Fix: call the files ingest in the upload hook, and run the reconcile once at worker start (`immediate`).
 7. Minor: a hook with an out-of-range `timestamp` returns 503 (audit "occurred_at year out of range") instead of a 4xx, which SFTPGo retries (`internal/sftpgo/hooks/capture.go:~104`). Minor: for an all-projects user the client group directory (`/Perf Client`) lists in `/` but `ls /Perf Client` answers "No such file".
+
+## After fixes (2026-12-07, compose project `efperf2`, same method, data on loop-mounted ext4)
+
+p99 in ms unless noted. "Before" is the table above. Hook runs were on an otherwise idle host (a first run with the Go test suite running alongside was discarded).
+
+| Target | Before | After fixes |
+|---|---|---|
+| Hook p99, serial (1 call/s/type): auth cached | 285 | **30** (avg 12.4) |
+| same: connect / disconnect / pre-upload / upload / pre-download / download | 16.6 / 14.0 / 33.1 / 34.5 / 37.9 / 26.5 | 23.5 / 19.0 / 31.4 / 35.2 / 37.6 / 23.8 |
+| Hook p99 at 10 calls/s per type: auth cached | 142.8 | 60-75 (avg 13-15) |
+| same: connect / disconnect / pre-upload / pre-download / upload / download | 45.9 / 33.3 / 70.2 / 70.0 / 58.8 / 47.1 | 60-75 / 41-74 / 60-95 / 60-95 / 67-83 / 40-80 (avg 10-21) |
+| SFTP 20 sessions, cold burst (app restarted) | 13/20 failed, p95 2.03 s | 0 failures, login p95 957 ms, ls+put p95 2.09 s |
+| SFTP 20 sessions, warm | login p95 320 ms, ls+put p95 1061 ms | 0 failures, login p95 555 ms, ls+put p95 1048 ms |
+| API p95 listing / listing-500 / search / session / dashboard | 161 / 305 / 142 / 49 / 201 | 149 / 289 / 146 / 52 / 194 (all pass) |
+
+Notes:
+* Average hook latency about halved and serial p99 is under 50 ms for every hook. At 10 calls/s per type the six scenarios fire in the same instants (40 requests at once) and p99 stays 60-95 ms. A diagnostic run with `synchronous_commit=off` (not a setting to ship) gave p99 3.4 ms for auth/connect/pre-upload/pre-download, so the remainder is queueing on the audit commit fsync (about 7 ms each on this loop-on-root-disk storage), the floor noted in finding 4.
+* A cached login went from about 25 statements (one authz snapshot per candidate project) to 3 (user, access revision, audit insert); candidates are filtered by grants and member access in SQL and snapshots are batch-loaded. Pre-hooks resolve the target once and read snapshots from a revision-keyed cache (migration 00025).
+* EXPLAIN on a 20k-node project / 200k transfers / 400k audit rows: listing page 37-70 ms to 0.7 ms (index scan), dashboard transfers 87-184 ms to 3-7 ms, recent security events 34 ms to about 1 ms.
+* The cold-auth hook scenario sends failing logins from one IP; the per-IP throttle then locks that IP for 15 minutes. Clear `app.auth_throttle` before the SFTP burst or use another source IP.
+* Finding 6 was fixed earlier (b4f5465). Finding 7: out-of-range hook timestamps now answer 400; `ls "/<client>"` for all-project users is an SFTPGo 2.7.6 limitation (virtual parent has no backing directory), documented in file-transfer.md 4.2.

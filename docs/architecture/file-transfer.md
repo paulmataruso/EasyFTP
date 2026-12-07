@@ -166,6 +166,7 @@ Notes on the example:
 | Collisions | Case-insensitive collision between two granted projects appends the project code: `Name (CODE)`; if still colliding, the short id |
 | Client users | `/<Project name>` for each granted project |
 | Admins and privileged staff | `/<Client name>/<Project name>`; projects with no client under `/_Internal` |
+| Known limitation | The client segment is a purely virtual directory (the empty home is read-only and has no such folder). SFTPGo 2.7.6 lists it in `/` and resolves every path below it, but a `readdir` of the segment itself (`ls "/<Client name>"`) answers "No such file". Use the full path (`ls "/<Client name>/<Project name>"`, `cd` straight to it, or a bookmark); this is SFTPGo behavior, not a permission problem (verified against 2.7.6, loopback stack, 2026-12-07). Unquoted names with spaces also need quoting in `sftp` itself. |
 | Project rename | Only `virtual_path` changes (`mapped_path` is keyed by the immutable storage key). Affected users are resynced via the pipeline; live sessions on the old name are closed |
 | Compilation | One function builds the "protocol view" (sorted, collision-resolved). Both login and every hook use that same compiled view (§5) |
 

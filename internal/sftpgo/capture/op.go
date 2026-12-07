@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/netip"
 	"strconv"
 	"strings"
@@ -73,6 +74,9 @@ type hookPayload struct {
 	Timestamp     int64  `json:"timestamp"`
 }
 
+// ErrBadTimestamp means the hook payload carried a timestamp outside the years 2000..9999.
+var ErrBadTimestamp = errors.New("capture: hook timestamp out of range")
+
 // ParseHook decodes an action hook body.
 func ParseHook(b []byte) (Op, error) {
 	var p hookPayload
@@ -84,6 +88,12 @@ func ParseHook(b []byte) (Op, error) {
 		Size: p.FileSize, Status: p.Status, ElapsedMS: p.Elapsed, HookNS: p.Timestamp}
 	if p.Timestamp > 0 {
 		o.TS = time.Unix(0, p.Timestamp).UTC()
+		// The audit schema accepts years 2000..9999; a timestamp outside it is a malformed
+		// payload (a client error the hook answers with 400), not a transient failure SFTPGo
+		// would retry against a 503.
+		if y := o.TS.Year(); y < 2000 || y > 9999 {
+			return Op{}, ErrBadTimestamp
+		}
 	} else {
 		o.TS = time.Now().UTC()
 	}

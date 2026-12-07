@@ -174,6 +174,20 @@ func TestPostActionAuditFailureIsNon2xx(t *testing.T) {
 	}
 }
 
+// An out-of-range timestamp is a client error (4xx, never retried), not a 503.
+func TestOutOfRangeTimestampIsA4xx(t *testing.T) {
+	h := newCaptureHandler(healthy(), fakeAuthz{perms: authz.PermAll}, nil, &fakeResolver{}, &noDB{})
+	for _, a := range []string{"upload", "pre-upload", "rename"} {
+		body := strings.Replace(preBody(a), `"timestamp":`, `"timestamp":9,"x":`, 1)
+		if !strings.Contains(body, `"timestamp":9`) {
+			body = `{"action":"` + a + `","username":"alice","timestamp":9}`
+		}
+		if c := call(h, "POST", "/internal/sftpgo/action", "s", body); c != 400 {
+			t.Errorf("%s with timestamp 9: %d, want 400", a, c)
+		}
+	}
+}
+
 func TestConnectDeniedWhenTrippedAndDisconnectParsesQuery(t *testing.T) {
 	h := newCaptureHandler(killswitch.Static{Level: killswitch.Tripped}, fakeAuthz{}, nil, &fakeResolver{}, &noDB{})
 	if c := call(h, "GET", "/internal/sftpgo/connect?ip=1.2.3.4&protocol=SSH", "s", ""); c != 403 {
@@ -220,10 +234,17 @@ func TestHookSyncsIndexAfterProtocolOps(t *testing.T) {
 		}
 		return op
 	}
-	h.syncIndex(context.Background(), mk("upload", 1))
-	h.syncIndex(context.Background(), mk("upload", 2))
-	h.syncIndex(context.Background(), mk("download", 1))
-	h.syncIndex(context.Background(), mk("rename", 1))
+	sync := func(op capture.Op) {
+		tg, err := h.d.Capture.Resolve(context.Background(), op)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.syncIndex(context.Background(), op, tg)
+	}
+	sync(mk("upload", 1))
+	sync(mk("upload", 2))
+	sync(mk("download", 1))
+	sync(mk("rename", 1))
 	if len(idx.paths) != 1 || idx.paths[0] != proj+"|/docs/a.txt|"+usr+"|sftp" {
 		t.Fatalf("paths %v", idx.paths)
 	}
@@ -245,5 +266,40 @@ func TestPreDeleteTrashesFile(t *testing.T) {
 	h.ServeHTTP(rr, req)
 	if rr.Code != 200 || len(idx.trashed) != 1 || idx.trashed[0] != proj+"|/a.txt" {
 		t.Fatalf("code %d trashed %v", rr.Code, idx.trashed)
+	}
+}
+
+type fakeFloor struct {
+	ok    bool
+	calls atomic.Int32
+}
+
+func (f *fakeFloor) Check(context.Context, int64) (bool, error) { f.calls.Add(1); return f.ok, nil }
+
+func TestPreUploadDiskFloor(t *testing.T) {
+	mk := func(fl DiskFloor) (http.Handler, *noDB) {
+		db := &noDB{}
+		return New(Deps{Secret: "s", Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Kill: healthy(),
+			Authz: fakeAuthz{perms: authz.PermAll}, Capture: &capture.Recorder{DB: db, Resolver: &fakeResolver{}}, Floor: fl}), db
+	}
+	// Below the floor: denied (403) and the denial is audited.
+	deny := &fakeFloor{ok: false}
+	h, db := mk(deny)
+	if c := call(h, "POST", "/internal/sftpgo/action", "s", preBody("pre-upload")); c != 403 {
+		t.Fatalf("pre-upload below the floor: %d, want 403", c)
+	}
+	if db.begins.Load() != 1 || deny.calls.Load() != 1 {
+		t.Errorf("denial not audited or floor not consulted")
+	}
+	// Above the floor the hook goes on to the started event (store is down here: 503, not 403).
+	allow := &fakeFloor{ok: true}
+	h, _ = mk(allow)
+	if c := call(h, "POST", "/internal/sftpgo/action", "s", preBody("pre-upload")); c != 503 {
+		t.Fatalf("pre-upload above the floor: %d, want to reach the audit write (503)", c)
+	}
+	// Downloads are never subject to the floor.
+	h, _ = mk(deny)
+	if c := call(h, "POST", "/internal/sftpgo/action", "s", preBody("pre-download")); c == 403 {
+		t.Fatalf("pre-download must not be denied by the disk floor")
 	}
 }
