@@ -13,8 +13,10 @@
 }
 
 # Not imported in http mode: HSTS over plain HTTP is meaningless and must stay off.
+# ">" defers and replaces, so proxied API responses (which already carry the
+# app's HSTS) end up with exactly one header.
 (hsts) {
-	header Strict-Transport-Security "max-age=31536000"
+	header >Strict-Transport-Security "max-age=31536000"
 }
 
 (routes) {

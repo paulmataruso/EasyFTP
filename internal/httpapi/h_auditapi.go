@@ -17,6 +17,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -71,7 +72,8 @@ func auditDecodeCursor(c *string, n int) ([]string, error) {
 		return nil, nil
 	}
 	b, err := base64.RawURLEncoding.DecodeString(*c)
-	if err != nil {
+	// Postgres text rejects invalid UTF-8 and NUL; a forged cursor is a 400, not a 500.
+	if err != nil || !utf8.Valid(b) || strings.ContainsRune(string(b), 0) {
 		return nil, auditBadCursor()
 	}
 	parts := strings.Split(string(b), "|")

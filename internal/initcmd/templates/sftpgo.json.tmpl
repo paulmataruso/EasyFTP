@@ -39,12 +39,14 @@
     "create_default_admin": false
   },
   "sftpd": {
+    "banner": "EasyFTP",
     "bindings": [{"port": 2022, "address": ""}],
     "host_keys": ["/config/sftpgo/keys/id_ed25519", "/config/sftpgo/keys/id_ecdsa"],
     "keyboard_interactive_authentication": false,
     "enabled_ssh_commands": ["md5sum", "sha1sum", "sha256sum", "cd", "pwd", "scp", "sftpgo-copy", "sftpgo-remove"]
   },
   "ftpd": {
+    "banner": "EasyFTP ready",
 {{- if .FTPEnabled}}
     "bindings": [
       {"port": 21, "address": "", "tls_mode": 1, "force_passive_ip": {{json .PassiveIP}}}{{if .FTPSImplicitPort}},

@@ -17,6 +17,10 @@ COPY --from=spa /web/dist/ /srv/www/
 COPY deploy/caddy/Caddyfile /etc/caddy/Caddyfile
 COPY deploy/caddy/common.caddy /etc/caddy/common.caddy
 COPY deploy/caddy/modes/ /etc/caddy/modes/
+COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /usr/share/licenses/easyftp/
+LABEL org.opencontainers.image.title="EasyFTP web" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.source="https://github.com/paulmataruso/EasyFTP"
 USER 10001:10001
 EXPOSE 80 443
 CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

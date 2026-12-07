@@ -13,6 +13,7 @@ import (
 
 	"github.com/paulmataruso/easyftp/internal/audit/killswitch"
 	"github.com/paulmataruso/easyftp/internal/audit/verifier"
+	"github.com/paulmataruso/easyftp/internal/audit/writer"
 	"github.com/paulmataruso/easyftp/internal/files"
 	"github.com/paulmataruso/easyftp/internal/files/reconcile"
 	"github.com/paulmataruso/easyftp/internal/notify"
@@ -78,6 +79,11 @@ func extraJobs(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, au *
 		}
 		go notifyKillSwitch(ctx, pool, cur, log)
 	})
+	// system.startup once per worker start, and security.insecure_transport at
+	// startup and daily while http mode is active (security.md T37).
+	tn := &transportNotice{pool: pool, mode: cfg.TLSMode}
+	jobs = append(jobs, worker.Job{Name: "audit.transport_notice", Interval: time.Hour, Immediate: true, Run: tn.run})
+
 	// "Verify now" from the API: the app role cannot run the verifier (no
 	// signing key, no write on verification_runs), so it leaves a request in
 	// app.settings and this job runs it.
@@ -159,3 +165,35 @@ func runVerifyRequest(ctx context.Context, pool *pgxpool.Pool, au *worker.Audit,
 
 // verifyRequestWindow matches the API's auditVerifyWindow (h_auditapi.go).
 const verifyRequestWindow = time.Hour
+
+// transportNotice records the transport mode in the audit log: system.startup
+// (metadata transport) once per start, and security.insecure_transport at
+// start and then every 24 hours while the mode is http. A failed write is
+// retried on the next hourly run.
+type transportNotice struct {
+	pool         *pgxpool.Pool
+	mode         string
+	started      bool
+	lastInsecure time.Time
+}
+
+func (t *transportNotice) run(ctx context.Context) error {
+	if !t.started {
+		ev := writer.SystemEvent("system.startup", "worker")
+		ev.Metadata = map[string]any{"transport": t.mode}
+		if err := writer.Record(ctx, t.pool, ev); err != nil {
+			return err
+		}
+		t.started = true
+	}
+	if t.mode != config.TLSHTTP || time.Since(t.lastInsecure) < 24*time.Hour {
+		return nil
+	}
+	ev := writer.SystemEvent("security.insecure_transport", "worker")
+	ev.Metadata = map[string]any{"mode": t.mode, "note": "plain HTTP is active: credentials, cookies and files cross the network unencrypted"}
+	if err := writer.Record(ctx, t.pool, ev); err != nil {
+		return err
+	}
+	t.lastInsecure = time.Now()
+	return nil
+}

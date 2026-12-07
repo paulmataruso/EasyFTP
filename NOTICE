@@ -1,0 +1,44 @@
+EasyFTP
+Copyright (C) the EasyFTP authors
+Licensed under the GNU Affero General Public License, version 3 only
+(SPDX-License-Identifier: AGPL-3.0-only). See the LICENSE file.
+
+Source code of the exact version you are running is offered through the
+"About and source code" page of the portal (GET /api/v1/about).
+
+------------------------------------------------------------------------
+Bundled and integrated components
+------------------------------------------------------------------------
+
+SFTPGo (https://github.com/drakkan/sftpgo), version 2.7.6, by Nicola Murino
+and contributors. Licensed under the GNU AGPL-3.0-only with additional terms
+(NOTICE, AGPL section 7.3(b) and 13.1). EasyFTP runs the unmodified SFTPGo
+image as a separate container and configures it through its REST API and
+hooks. SFTPGo is a trademark of Nicola Murino. EasyFTP is independent of the
+SFTPGo project and is not affiliated with, endorsed by or sponsored by it.
+Corresponding Source of the SFTPGo version included:
+https://github.com/drakkan/sftpgo/tree/v2.7.6
+
+The SFTPGo NOTICE, reproduced verbatim:
+
+    Additional terms under GNU AGPL version 3 section 7.3(b) and 13.1:
+    
+    If you have included SFTPGo so that it is offered through any network
+    interactions, including by means of an external user interface, or
+    any other integration, even without modifying its source code and then
+    SFTPGo is partially, fully or optionally configured via your frontend,
+    you must provide reasonable but clear attribution to the SFTPGo project
+    and its author(s), not imply any endorsement by or affiliation with the
+    SFTPGo project, and you must prominently offer all users interacting
+    with it remotely through a computer network an opportunity to receive
+    the Corresponding Source of the SFTPGo version you include by providing
+    a link to the Corresponding Source in the SFTPGo source code repository.
+
+Other components (full list and licence texts: THIRD_PARTY_NOTICES.md)
+  Caddy                 Apache-2.0        web container
+  PostgreSQL            PostgreSQL License database container
+  ClamAV (optional)     GPL-2.0           separate daemon, talks over the clamd
+                                          socket; not linked or combined
+  Inter typeface        SIL OFL 1.1       web/public/OFL-Inter.txt
+  Lucide icons          ISC               web/public/icons-LICENSE-lucide.txt
+  Go modules and npm packages: see THIRD_PARTY_NOTICES.md

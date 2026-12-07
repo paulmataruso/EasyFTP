@@ -196,7 +196,7 @@ type securitySection struct {
 
 func newSecurity() *securitySection {
 	s := &securitySection{PasswordMinLength: 12, BreachedPasswordCheck: true, NotifyOnNewIPLogin: true}
-	s.Lockout.Threshold, s.Lockout.DurationMinutes, s.Lockout.WindowMinutes = 5, 15, 15
+	s.Lockout.Threshold, s.Lockout.DurationMinutes, s.Lockout.WindowMinutes = 10, 15, 15 // matches authn.DefaultThrottle (IPUser.LockAt)
 	return s
 }
 

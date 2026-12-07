@@ -21,6 +21,10 @@ FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34
 RUN apk add --no-cache ca-certificates tzdata \
  && addgroup -g 1000 -S easyftp && adduser -u 1000 -S -G easyftp -H -s /sbin/nologin easyftp
 COPY --from=build /out/easyftp /usr/local/bin/easyftp
+COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /usr/share/licenses/easyftp/
+LABEL org.opencontainers.image.title="EasyFTP" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.source="https://github.com/paulmataruso/EasyFTP"
 USER 1000:1000
 EXPOSE 8080
 ENTRYPOINT ["easyftp"]

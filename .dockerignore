@@ -15,5 +15,6 @@ web/dist
 **/node_modules
 **/*.md
 !LICENSE
+!THIRD_PARTY_NOTICES.md
 deploy/postgres
 deploy/*.yml
