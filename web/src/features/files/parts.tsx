@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { Icon } from '../../components/Icon'
 import { Badge, Banner, Button } from '../../components/ui'
 import { errorMessage } from './api'
-import { filesLink, iconFor, scanState, type Node } from './format'
+import { filesLink, iconFor, previewLink, scanState, type Node } from './format'
 
 /** Scan outcome as a badge or a plain note, per the D9 hold-until-scanned states. */
 export function ScanBadge({ node }: { node: Pick<Node, 'scan_status' | 'download_blocked_reason' | 'kind'> }) {
@@ -54,6 +54,21 @@ export function NameCell({ node, to }: { node: Pick<Node, 'kind' | 'name' | 'mim
       {node.starred && <Icon name="star" size="sm" aria-label="Starred" />}
       <ScanBadge node={node} />
     </div>
+  )
+}
+
+/** NameCell whose name is a link: a folder opens in the file browser, a file in the preview. For lists outside a folder (search, recent, starred, home). */
+export function LinkedNameCell({ projectId, node }: { projectId: string; node: Parameters<typeof NameCell>[0]['node'] & { path: string } }) {
+  const link = node.kind === 'dir' ? filesLink(projectId, node.path) : previewLink(projectId, node.path)
+  return (
+    <NameCell
+      node={node}
+      to={
+        <Link {...link} style={{ color: 'inherit' }}>
+          {node.name}
+        </Link>
+      }
+    />
   )
 }
 

@@ -28,6 +28,13 @@ describe('search', () => {
     expect(document.title).toMatch(/^Search · /)
   })
 
+  it('a result name is a link: a file opens its preview with one click', async () => {
+    mockApi(fakeSession(), { 'GET /search': { body: { items: [hit('A-101 Plan.pdf')], next_cursor: null } } })
+    renderAt('/search?q=plan')
+    const link = await screen.findByRole('link', { name: 'A-101 Plan.pdf' })
+    expect(link.getAttribute('href')).toBe(`/p/${P1}/preview/02%20Drawings/A-101%20Plan.pdf`)
+  })
+
   it('pages with the cursor', async () => {
     const calls = mockApi(fakeSession(), {
       'GET /search': (c) => (c.query.get('cursor') ? { body: { items: [hit('Second.pdf')], next_cursor: null } } : { body: { items: [hit('First.pdf')], next_cursor: 'c2' } }),

@@ -7,7 +7,7 @@ import { client, unwrap } from '../../api/client'
 import { Button, EmptyState, Skeleton } from '../../components/ui'
 import { keys } from './api'
 import { dayLabel, filesLink, formatDateTime, previewLink } from './format'
-import { LocationCell, NameCell, QueryError } from './parts'
+import { LinkedNameCell, LocationCell, QueryError } from './parts'
 
 export function RecentPage() {
   const navigate = useNavigate()
@@ -70,7 +70,7 @@ export function RecentPage() {
                       {g.rows.map((r) => (
                         <tr key={`${r.node.id}-${r.at}`} onDoubleClick={() => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : previewLink(r.project.id, r.node.path))}>
                           <td>
-                            <NameCell node={r.node} />
+                            <LinkedNameCell projectId={r.project.id} node={r.node} />
                           </td>
                           <td>
                             <LocationCell projectId={r.project.id} project={r.project.name} location={r.location} path={r.node.path} />

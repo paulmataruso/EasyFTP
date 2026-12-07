@@ -8,7 +8,7 @@ import { Badge, DataTable, EmptyState, Skeleton, type Column } from '../../compo
 import { can, useSession } from '../../session'
 import { fetchAllProjects, keys, type Project } from './api'
 import { filesLink, formatBytes, formatDate, previewLink, type Permission } from './format'
-import { NameCell, LocationCell, QueryError } from './parts'
+import { LinkedNameCell, LocationCell, QueryError } from './parts'
 
 export const PROFILE_LABEL: Record<string, string> = {
   full: 'Full access',
@@ -132,7 +132,7 @@ export function RecentSection() {
             getRowLabel={(r) => r.node.name}
             onRowActivate={(r) => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : previewLink(r.project.id, r.node.path))}
             columns={[
-              { id: 'name', header: 'Name', cell: (r) => <NameCell node={r.node} /> },
+              { id: 'name', header: 'Name', cell: (r) => <LinkedNameCell projectId={r.project.id} node={r.node} /> },
               { id: 'loc', header: 'Location', cell: (r) => <LocationCell projectId={r.project.id} project={r.project.name} location={r.location} path={r.node.path} /> },
               { id: 'modified', header: 'Modified', width: '150px', cell: (r) => formatDate(r.node.modified_at) },
               { id: 'by', header: 'Modified by', width: '140px', cell: (r) => r.node.modified_by?.display_name ?? '—' },

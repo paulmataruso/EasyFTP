@@ -8,7 +8,7 @@ import { Button, DataTable, DropdownMenu, EmptyState, IconButton, Skeleton } fro
 import { useNodeActions } from './actions'
 import { keys } from './api'
 import { filesLink, formatDate, previewLink } from './format'
-import { LocationCell, NameCell, QueryError } from './parts'
+import { LinkedNameCell, LocationCell, QueryError } from './parts'
 
 function StarredInner() {
   const navigate = useNavigate()
@@ -56,7 +56,7 @@ function StarredInner() {
               getRowLabel={(r) => r.node.name}
               onRowActivate={open}
               columns={[
-                { id: 'name', header: 'Name', cell: (r) => <NameCell node={{ ...r.node, starred: false }} /> },
+                { id: 'name', header: 'Name', cell: (r) => <LinkedNameCell projectId={r.project.id} node={{ ...r.node, starred: false }} /> },
                 { id: 'loc', header: 'Location', cell: (r) => <LocationCell projectId={r.project.id} project={r.project.name} location={r.location} path={r.node.path} /> },
                 { id: 'modified', header: 'Modified', width: '150px', cell: (r) => formatDate(r.node.modified_at) },
               ]}

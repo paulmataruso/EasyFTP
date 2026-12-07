@@ -3,12 +3,13 @@
 /**
  * Regenerates the README screenshots in docs/screenshots/ against a running stack.
  *
- *   BASE_URL=http://127.0.0.1:8080 ADMIN_PASSWORD=... DB_CONTAINER=<postgres container> npm run screenshots
+ *   BASE_URL=http://127.0.0.1:8080 ADMIN_PASSWORD=... npm run screenshots
  *
  * The admin account must already exist (easyftp admin bootstrap) with ADMIN_PASSWORD. Everything else is seeded
- * through the API and the UI; the database is read only for invite tokens. Re-runnable: existing demo data is reused.
+ * through the API and the UI (client masters get their password set directly, so no email server is needed).
+ * Re-runnable: existing demo data is reused.
  */
-import { test, expect, inviteLink, ADMIN_PASSWORD } from './helpers'
+import { test, expect, ADMIN_PASSWORD } from './helpers'
 import { makeDrawingPdf, makeDocPdf } from './fixtures'
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 import fs from 'node:fs'
@@ -217,7 +218,7 @@ test('regenerate the README screenshots', async ({ browser, baseURL }) => {
     const found = await api.get<{ items: { id: string; name: string }[] }>(`/admin/clients?q=${encodeURIComponent(d.client)}`)
     let clientId = found.items.find((c) => c.name === d.client)?.id
     if (!clientId) {
-      const r = await api.send('POST', '/admin/clients', { name: d.client, code: d.code, contact_name: d.master.name, contact_email: d.master.email, master: { display_name: d.master.name, email: d.master.email } })
+      const r = await api.send('POST', '/admin/clients', { name: d.client, code: d.code, contact_name: d.master.name, contact_email: d.master.email, master: { display_name: d.master.name, email: d.master.email, initial_password: { password: PASSWORD, must_change_password: false } } })
       expect(r.status(), await r.text()).toBe(201)
       clientId = ((await r.json()) as { id?: string; client?: { id: string } }).id ?? ((await r.json()) as { client: { id: string } }).client.id
     }
@@ -232,22 +233,7 @@ test('regenerate the README screenshots', async ({ browser, baseURL }) => {
     ids[d.client] = { client: clientId, project: projectId }
   }
 
-  // 2. Each client master accepts the invitation (token from the outbox) unless the account already works.
-  for (const d of DEMOS) {
-    const probe = await browser.newContext()
-    const pp = await probe.newPage()
-    const ok = (await pp.request.post(`${base}/api/v1/auth/login`, { data: { username: d.master.email, password: PASSWORD }, headers: { Origin: base } })).ok()
-    await probe.close()
-    if (ok) continue
-    const c = await newCtx(browser)
-    const p = await c.newPage()
-    await p.goto(inviteLink(d.master.email))
-    await p.getByLabel('Password', { exact: true }).fill(PASSWORD)
-    await p.getByLabel('Confirm password').fill(PASSWORD)
-    await p.getByRole('button', { name: /create account|continue|set password/i }).click()
-    await p.waitForURL((u) => !u.pathname.startsWith('/invite'))
-    await c.close()
-  }
+  // 2. Masters are created with their password set (no email needed), so they can sign in straight away.
 
   // 3. Upload each project's files through the browser (folder upload keeps the structure).
   const harborPage: { ctx?: BrowserContext; page?: Page } = {}
