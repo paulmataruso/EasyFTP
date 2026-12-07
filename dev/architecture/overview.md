@@ -199,4 +199,4 @@ Exact patch versions and image digests are pinned in Phase 3. CI tracks updates.
 | [security.md](security.md) | Threat model, threat register, controls, residual risks, security tests |
 | [docker-deployment.md](docker-deployment.md) | Compose topology, ports and firewall, paths, config, TLS, health, backup strategy, upgrades |
 | [implementation-plan.md](implementation-plan.md) | Phases, dependencies, owner decisions, risks, uncertainties, testing strategy |
-| [../research/sftpgo-spike/FINDINGS.md](../research/sftpgo-spike/FINDINGS.md) | Empirical verification of SFTPGo hook behaviour against a real v2.7.6 instance |
+| [SFTPGo spike findings (v1.0.0)](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md) | Empirical verification of SFTPGo hook behaviour against a real v2.7.6 instance |

@@ -157,7 +157,7 @@ stateDiagram-v2
 - **Web download:** `file.download.started` is committed (with `transfer_id` and requested range) **before** `http.ServeContent` writes a byte. A counting writer then records `completed` (bytes = requested length) or `interrupted` (bytes sent, client gone) or `failed`.
 - **Ranged requests:** each request is one transfer, with `byte_range`. Viewers that issue many range requests (PDF, video) run under a short-lived **preview grant**. It produces one `file.previewed` event and folds subsequent ranges into the same transfer row, so the trail stays readable.
 - **Web upload (tus):** `started` at creation, `in_progress` per chunk (row update only, no events), `finalizing` → `completed` through Pattern B. `cancelled` comes from tus termination. `abandoned` comes from the staging purge job.
-- **Protocol transfers:** `started` from the pre-upload or pre-download hook; terminal state from the upload or download hook. The spike showed what SFTPGo reports ([spike Q3/Q8](../research/sftpgo-spike/FINDINGS.md)):
+- **Protocol transfers:** `started` from the pre-upload or pre-download hook; terminal state from the upload or download hook. The spike showed what SFTPGo reports ([spike Q3/Q8](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md)):
   - downloads: `file_size` = bytes **sent by the server**, and an aborted WebDAV download still reports status 1. So `completed` requires status 1 **and** bytes ≥ the indexed size; anything else is `interrupted` (outcome `partial`) with the byte count;
   - SFTP and WebDAV uploads report a client abort as status 2;
   - **FTP/FTPS commits an aborted upload as status 1**, so FTP completions carry `metadata.completeness="unverifiable"`;
@@ -312,7 +312,7 @@ Each hook handler resolves `username → user`, `virtual path → (project, proj
 
 ## 12. Verification status of protocol assumptions
 
-Every SFTPGo behaviour this design relies on was checked against a real v2.7.6 instance ([FINDINGS.md](../research/sftpgo-spike/FINDINGS.md); summary in [sftpgo-assessment §4](sftpgo-assessment.md#4-integration-hooks-verified-behaviour)). The spike changed three parts of the design:
+Every SFTPGo behaviour this design relies on was checked against a real v2.7.6 instance ([FINDINGS.md](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md); summary in [sftpgo-assessment §4](sftpgo-assessment.md#4-integration-hooks-verified-behaviour)). The spike changed three parts of the design:
 
 - versions are made by **copy or reflink**, not hardlink;
 - that copy is **mandatory**, because overwrites destroy the original at upload start, and the reconciler **auto-restores** it;

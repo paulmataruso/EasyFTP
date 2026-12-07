@@ -1,6 +1,6 @@
 # Docker Deployment Architecture
 
-Status: **Phase 1 proposal**. This document fixes topology, networks, ports, storage layout, configuration model and operational strategy. The real `compose.yaml`, image digests and `easyftp init` / `easyftp doctor` are built in Phase 3. Behaviour referenced as "spike Qn" is verified ([dev/research/sftpgo-spike/FINDINGS.md](../research/sftpgo-spike/FINDINGS.md)); anything still marked *unverified* or *NOT TESTED* must be checked then.
+Status: **Phase 1 proposal**. This document fixes topology, networks, ports, storage layout, configuration model and operational strategy. The real `compose.yaml`, image digests and `easyftp init` / `easyftp doctor` are built in Phase 3. Behaviour referenced as "spike Qn" is verified ([dev/research/sftpgo-spike/FINDINGS.md](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md)); anything still marked *unverified* or *NOT TESTED* must be checked then.
 Related: [overview](../architecture/overview.md) · [storage](../architecture/storage.md) · [database](../architecture/database.md) · [audit-system](../architecture/audit-system.md) · [sftpgo-assessment](../architecture/sftpgo-assessment.md) · [security](../architecture/security.md) · [backup-restore](backup-restore.md)
 
 ## 1. Topology
@@ -150,11 +150,11 @@ All state is in **bind mounts** (not named volumes): the paths are visible, back
 
 | Setting | Value | Why |
 |---|---|---|
-| HTTP client timeout (hooks) | **>= 60 s** | `pre-upload` makes the version copy before answering; on ext4 a large copy can take a while ([spike Q8/Q9](../research/sftpgo-spike/FINDINGS.md)) |
-| `http.retry_max` | `3` (explicit) | SFTPGo retries 5xx three times (+2, +6, +14 s; 4 deliveries) for pre-hooks, sync actions and post-connect; 4xx and external auth are never retried ([spike Q1/Q4/Q11](../research/sftpgo-spike/FINDINGS.md)). Hook handlers are idempotent; deliberate denies answer 403, transient failures 503 |
+| HTTP client timeout (hooks) | **>= 60 s** | `pre-upload` makes the version copy before answering; on ext4 a large copy can take a while ([spike Q8/Q9](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md)) |
+| `http.retry_max` | `3` (explicit) | SFTPGo retries 5xx three times (+2, +6, +14 s; 4 deliveries) for pre-hooks, sync actions and post-connect; 4xx and external auth are never retried ([spike Q1/Q4/Q11](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md)). Hook handlers are idempotent; deliberate denies answer 403, transient failures 503 |
 | `temp_path` | `/data/staging/sftpgo-tmp` (same device) | Keeps `.sftpgo-upload.*` temp files out of listings; honoured for virtual-folder overwrites: **NOT TESTED** (Phase 3) |
-| Log level | `info` | Failed logins are logged only at debug level; EasyFTP's external auth is the record of credential attempts ([spike Q12](../research/sftpgo-spike/FINDINGS.md)) |
-| `external_auth_cache_time` | `300` | Without it the hook (an argon2id verify) runs on every WebDAV request ([spike Q1](../research/sftpgo-spike/FINDINGS.md)) |
+| Log level | `info` | Failed logins are logged only at debug level; EasyFTP's external auth is the record of credential attempts ([spike Q12](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md)) |
+| `external_auth_cache_time` | `300` | Without it the hook (an argon2id verify) runs on every WebDAV request ([spike Q1](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md)) |
 | Hook auth header (`http.headers`) | shared secret | SFTPGo sends no auth header by default: **NOT TESTED** (Phase 3); network isolation remains the primary control |
 
 ## 5. Configuration
@@ -254,7 +254,7 @@ Operator-supplied certificates and the proxy variant:
 | `clamav` | `clamdscan --ping` or TCP `PING` -> `PONG` | Signature DB loaded (start period 2 to 5 minutes) |
 | `web` | `caddy validate` / admin endpoint `GET /config/` on localhost | Config loaded |
 
-Start order: `postgres` → `migrate` (completes) → `app` and `sftpgo` (`sftpgo` needs `app` to answer its hooks; with the audit store down the `upload` hook fails closed after its retries, and the kill switch below closes connections; other post-hooks cannot block a change that has already happened, see [spike Q4](../research/sftpgo-spike/FINDINGS.md)) → `worker` → `web`. Compose `depends_on: condition: service_healthy` (or `service_completed_successfully` for `migrate`) enforces this. **Migrations run only in the `migrate` service**, never at `app` or `worker` start, so two replicas cannot race and runtime roles never hold DDL rights. `app` refuses to start if the schema version is not the one it was built for. A failing `/readyz` on the audit dimension also triggers the audit kill switch: SFTPGo connections are closed and hooks deny until the store recovers.
+Start order: `postgres` → `migrate` (completes) → `app` and `sftpgo` (`sftpgo` needs `app` to answer its hooks; with the audit store down the `upload` hook fails closed after its retries, and the kill switch below closes connections; other post-hooks cannot block a change that has already happened, see [spike Q4](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md)) → `worker` → `web`. Compose `depends_on: condition: service_healthy` (or `service_completed_successfully` for `migrate`) enforces this. **Migrations run only in the `migrate` service**, never at `app` or `worker` start, so two replicas cannot race and runtime roles never hold DDL rights. `app` refuses to start if the schema version is not the one it was built for. A failing `/readyz` on the audit dimension also triggers the audit kill switch: SFTPGo connections are closed and hooks deny until the store recovers.
 
 ## 8. Reverse proxy and upload limits (Caddy)
 

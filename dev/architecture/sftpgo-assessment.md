@@ -1,6 +1,6 @@
 # SFTPGo Assessment
 
-Status: **Phase 1 research record**. Researched 2026-12-06 against SFTPGo OSS docs (`docs.sftpgo.com/latest`), the GitHub repository and releases, sftpgo.com, and an **empirical spike** against a real v2.7.6 container ([dev/research/sftpgo-spike](../research/sftpgo-spike/FINDINGS.md)).
+Status: **Phase 1 research record**. Researched 2026-12-06 against SFTPGo OSS docs (`docs.sftpgo.com/latest`), the GitHub repository and releases, sftpgo.com, and an **empirical spike** against a real v2.7.6 container ([dev/research/sftpgo-spike](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md)).
 Related: [licensing](licensing.md) · [file-transfer](file-transfer.md) · [audit-system](audit-system.md)
 
 ## 1. Verdict
@@ -62,7 +62,7 @@ None of the gaps silently weakens a requirement. Each has a concrete mitigation,
 
 ## 4. Integration hooks: verified behaviour
 
-**Spike setup:** a real `ghcr.io/drakkan/sftpgo:v2.7.6` container with a hook receiver, real SFTP, FTP/FTPS and WebDAV clients, 13 questions, each run twice. Full evidence: [FINDINGS.md](../research/sftpgo-spike/FINDINGS.md).
+**Spike setup:** a real `ghcr.io/drakkan/sftpgo:v2.7.6` container with a hook receiver, real SFTP, FTP/FTPS and WebDAV clients, 13 questions, each run twice. Full evidence: [FINDINGS.md](https://github.com/paulmataruso/EasyFTP/blob/v1.0.0/dev/research/sftpgo-spike/FINDINGS.md).
 
 | Q | What we relied on | Observed on 2.7.6 | Design consequence |
 |---|---|---|---|

@@ -10,9 +10,6 @@ secrets/
 /data/
 /var/
 
-# Spike runtime state
-dev/research/**/runtime/
-
 # Build output
 node_modules/
 **/dist/*
@@ -28,12 +25,6 @@ coverage/
 .idea/
 .vscode/
 .DS_Store
-
-# SFTPGo spike runtime artifacts (test data, host keys, self-signed certs, sqlite state)
-dev/research/sftpgo-spike/data/
-dev/research/sftpgo-spike/testfiles/
-dev/research/sftpgo-spike/state/
-dev/research/sftpgo-spike/certs/
 
 # Impeccable design-review artifacts (screenshots, decision mocks)
 dev/.impeccable/review/

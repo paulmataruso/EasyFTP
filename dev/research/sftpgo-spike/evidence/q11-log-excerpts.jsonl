@@ -1,4 +1,0 @@
-{"level":"warn","time":"2026-12-06T20:23:02.191","sender":"SSH","message":"Login from ip \"172.20.0.1\" denied, post connect hook response code: 403"}
-{"level":"warn","time":"2026-12-06T20:23:02.287","sender":"FTP","message":"Login from ip \"172.20.0.1\" denied, post connect hook response code: 403"}
-{"level":"warn","time":"2026-12-06T20:23:02.382","sender":"DAV","message":"Login from ip \"172.20.0.1\" denied, post connect hook response code: 403"}
-{"level":"warn","time":"2026-12-06T20:23:16.678","sender":"SSH","message":"Login from ip \"172.20.0.1\" denied, error executing post connect hook: GET http://hooks:8000/connect?ip=172.20.0.1&protocol=SSH giving up after 4 attempt(s)"}
