@@ -1,0 +1,319 @@
+// Package provision keeps SFTPGo consistent with EasyFTP: it builds the
+// protocol view of an account from the store and authz (Builder), creates the
+// per-project virtual folder objects (EnsureProjectFolder) and pushes access
+// changes to live protocol sessions (Propagator). docs/architecture
+// permissions.md section 5 and security.md T11 are the design.
+package provision
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/netip"
+	"strings"
+	"time"
+
+	"github.com/paulmataruso/easyftp/internal/authz"
+	"github.com/paulmataruso/easyftp/internal/platform/ids"
+	"github.com/paulmataruso/easyftp/internal/sftpgo/userdef"
+	"github.com/paulmataruso/easyftp/internal/store"
+	"github.com/paulmataruso/easyftp/internal/store/authzstore"
+	"github.com/paulmataruso/easyftp/internal/store/sqlc"
+)
+
+// ErrNoUser means the account does not exist.
+var ErrNoUser = errors.New("provision: no such user")
+
+// Account is the protocol view of one user: identity facts for the hook plus
+// the compiler input. Input.Status is StatusActive only when the user, and for
+// client users the client, is active.
+type Account struct {
+	UserID        string
+	Username      string
+	Kind          string
+	RawStatus     string // invited | active | suspended | deactivated
+	SecurityStamp string
+	LockedUntil   *time.Time
+	ClientID      string
+	Input         userdef.Input
+	// IPAllow and IPDeny are the protocol-scope ip_rules. A non-empty
+	// IPAllow means only those networks may log in; IPDeny always wins.
+	IPAllow, IPDeny []netip.Prefix
+}
+
+// Active reports whether the account may have a protocol session at all.
+func (a *Account) Active() bool { return a.Input.Status == userdef.StatusActive }
+
+// IPAllowed applies the protocol-scope IP rules to a client address. An
+// unparsable address is refused when any rule exists (fail closed).
+func (a *Account) IPAllowed(ip string) bool {
+	if len(a.IPAllow) == 0 && len(a.IPDeny) == 0 {
+		return true
+	}
+	addr, err := netip.ParseAddr(strings.TrimSpace(ip))
+	if err != nil {
+		return false
+	}
+	addr = addr.Unmap()
+	for _, p := range a.IPDeny {
+		if p.Contains(addr) {
+			return false
+		}
+	}
+	if len(a.IPAllow) == 0 {
+		return true
+	}
+	for _, p := range a.IPAllow {
+		if p.Contains(addr) {
+			return true
+		}
+	}
+	return false
+}
+
+// Builder turns store rows plus authz decisions into Accounts. Safe for
+// concurrent use.
+type Builder struct {
+	q   *sqlc.Queries
+	az  *authzstore.Store
+	Now func() time.Time
+}
+
+// NewBuilder builds a Builder on a pool.
+func NewBuilder(db sqlc.DBTX) *Builder {
+	return &Builder{q: store.Queries(db), az: authzstore.New(db), Now: time.Now}
+}
+
+// ProtocolSettings is the global protocol enablement (app.settings 'protocols').
+type ProtocolSettings struct {
+	SFTP, FTPS, FTP, WebDAV bool
+	Version                 int64
+}
+
+// Enabled reports whether p is globally enabled.
+func (s ProtocolSettings) Enabled(p userdef.Protocol) bool {
+	switch p {
+	case userdef.ProtoSFTP:
+		return s.SFTP
+	case userdef.ProtoFTPS:
+		return s.FTPS
+	case userdef.ProtoFTP:
+		return s.FTP
+	case userdef.ProtoWebDAV:
+		return s.WebDAV
+	}
+	return false
+}
+
+// Protocols loads the global protocol settings. Defaults when the section or a
+// key is missing: SFTP, FTPS and WebDAV on, plain FTP off (owner decision D4).
+func (b *Builder) Protocols(ctx context.Context) (ProtocolSettings, error) {
+	s := ProtocolSettings{SFTP: true, FTPS: true, WebDAV: true}
+	row, err := b.q.GetSettingsSection(ctx, "protocols")
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return s, nil
+		}
+		return ProtocolSettings{}, err
+	}
+	var doc map[string]struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if err := json.Unmarshal(row.Value, &doc); err != nil {
+		return ProtocolSettings{}, fmt.Errorf("provision: protocols settings: %w", err)
+	}
+	set := func(dst *bool, k string) {
+		if v, ok := doc[k]; ok && v.Enabled != nil {
+			*dst = *v.Enabled
+		}
+	}
+	set(&s.SFTP, "sftp")
+	set(&s.FTPS, "ftps")
+	set(&s.FTP, "ftp")
+	set(&s.WebDAV, "webdav")
+	s.Version = int64(row.Version)
+	return s, nil
+}
+
+// ByUsername builds the account for an EasyFTP/SFTPGo username.
+func (b *Builder) ByUsername(ctx context.Context, username string) (*Account, error) {
+	u, err := b.q.GetUserByUsername(ctx, strings.ToLower(username))
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, ErrNoUser
+		}
+		return nil, err
+	}
+	return b.build(ctx, u)
+}
+
+// ByUserID builds the account for a user id.
+func (b *Builder) ByUserID(ctx context.Context, userID string) (*Account, error) {
+	id, err := ids.Parse(userID)
+	if err != nil {
+		return nil, ErrNoUser
+	}
+	u, err := b.q.GetUser(ctx, id)
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, ErrNoUser
+		}
+		return nil, err
+	}
+	return b.build(ctx, u)
+}
+
+func (b *Builder) build(ctx context.Context, u sqlc.AppUser) (*Account, error) {
+	now := b.Now()
+	a := &Account{
+		UserID: ids.String(u.ID), Username: u.Username, Kind: u.Kind, RawStatus: u.Status,
+		SecurityStamp: ids.String(u.SecurityStamp), ClientID: ids.String(u.ClientID),
+	}
+	if u.LockedUntil.Valid {
+		t := u.LockedUntil.Time
+		a.LockedUntil = &t
+	}
+	in := userdef.Input{UserID: a.UserID, Username: u.Username, ClientID: a.ClientID, Status: userdef.StatusSuspended}
+	a.Input = in
+
+	active := u.Status == "active" && (a.LockedUntil == nil || !now.Before(*a.LockedUntil))
+	userProtos := u.AllowedProtocols
+	if u.ClientID.Valid {
+		c, err := b.q.GetClient(ctx, u.ClientID)
+		if err != nil {
+			return nil, err // includes not-found: a client user without a client is inconsistent, deny
+		}
+		if c.Status != "active" {
+			active = false
+		}
+		userProtos = intersect(userProtos, c.AllowedProtocols)
+	}
+	gs, err := b.Protocols(ctx)
+	if err != nil {
+		return nil, err
+	}
+	in.PolicyRev = gs.Version
+	for _, p := range userProtos {
+		if pr := userdef.Protocol(p); gs.Enabled(pr) {
+			in.Protocols = append(in.Protocols, pr)
+		}
+	}
+	if err := b.loadIPRules(ctx, a); err != nil {
+		return nil, err
+	}
+	for _, p := range a.IPAllow {
+		in.AllowedIPs = append(in.AllowedIPs, p.String())
+	}
+	if !active {
+		a.Input = in
+		return a, nil
+	}
+	in.Status = userdef.StatusActive
+	if in.Projects, err = b.projects(ctx, a.UserID, now); err != nil {
+		return nil, err
+	}
+	a.Input = in
+	return a, nil
+}
+
+func intersect(a, b []string) []string {
+	var out []string
+	for _, x := range a {
+		for _, y := range b {
+			if x == y {
+				out = append(out, x)
+				break
+			}
+		}
+	}
+	return out
+}
+
+func (b *Builder) loadIPRules(ctx context.Context, a *Account) error {
+	rows, err := b.q.ListProtocolIPRules(ctx)
+	if err != nil {
+		return err
+	}
+	for _, r := range rows {
+		p, err := netip.ParsePrefix(r.Cidr)
+		if err != nil {
+			return fmt.Errorf("provision: bad ip rule %q: %w", r.Cidr, err)
+		}
+		if r.Action == "deny" {
+			a.IPDeny = append(a.IPDeny, p)
+		} else {
+			a.IPAllow = append(a.IPAllow, p)
+		}
+	}
+	return nil
+}
+
+// projects computes the user's protocol view with authz, one snapshot per
+// candidate project. Folder rules become FolderRules carrying the effective
+// permission set at the rule's path (authz already applied audience, grants,
+// ceilings and archive narrowing), so the compiler's intersection is exact.
+func (b *Builder) projects(ctx context.Context, userID string, now time.Time) ([]userdef.Project, error) {
+	uid, err := ids.Parse(userID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := b.q.ListSFTPGoCandidateProjects(ctx, uid)
+	if err != nil {
+		return nil, err
+	}
+	var out []userdef.Project
+	for _, r := range rows {
+		pid := ids.String(r.ID)
+		snap, err := b.az.LoadSnapshot(ctx, userID, pid)
+		if err != nil {
+			if errors.Is(err, authz.ErrNotFound) {
+				continue
+			}
+			return nil, err
+		}
+		root := authz.Evaluate(snap, "/", now)
+		if !root.Visible() {
+			continue
+		}
+		p := userdef.Project{
+			ID: pid, Name: r.Name, Code: r.Code, StorageKey: ids.String(r.StorageKey),
+			Permissions: toPerms(root.Permissions),
+		}
+		if r.QuotaBytes.Valid {
+			p.QuotaBytes = r.QuotaBytes.Int64
+		}
+		if authz.Can(snap.Subject, authz.CapFilesAccessAll) {
+			p.Group = "_Internal"
+			if r.ClientName.Valid && r.ClientName.String != "" {
+				p.Group = r.ClientName.String
+			}
+		}
+		seen := map[string]bool{}
+		for _, fr := range snap.Rules {
+			np, err := authz.NormalizePath(fr.Path)
+			if err != nil || np == "/" || seen[np] {
+				continue
+			}
+			seen[np] = true
+			d := authz.Evaluate(snap, np, now)
+			if d.Permissions == root.Permissions {
+				continue
+			}
+			p.Rules = append(p.Rules, userdef.FolderRule{Path: np, Allowed: toPerms(d.Permissions)})
+		}
+		out = append(out, p)
+	}
+	return out, nil
+}
+
+func toPerms(s authz.PermSet) []userdef.Permission {
+	out := []userdef.Permission{}
+	for _, n := range s.Names() {
+		if n == "share" {
+			continue
+		}
+		out = append(out, userdef.Permission(n))
+	}
+	return out
+}

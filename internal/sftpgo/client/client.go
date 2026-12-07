@@ -337,6 +337,16 @@ type Connection struct {
 	ConnectionTime int64  `json:"connection_time"` // unix ms
 	LastActivity   int64  `json:"last_activity"`   // unix ms
 	Protocol       string `json:"protocol"`
+	// ActiveTransfers are the transfers in flight on this connection.
+	ActiveTransfers []ActiveTransfer `json:"active_transfers"`
+}
+
+// ActiveTransfer is one in-flight transfer of a connection.
+type ActiveTransfer struct {
+	OperationType string `json:"operation_type"` // upload | download
+	StartTime     int64  `json:"start_time"`     // unix ms
+	Size          int64  `json:"size"`
+	VirtualPath   string `json:"path"`
 }
 
 // ListConnections returns the active connections.

@@ -5,12 +5,12 @@ package hooks
 import (
 	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 
+	"github.com/paulmataruso/easyftp/internal/audit/killswitch"
 	"github.com/paulmataruso/easyftp/internal/platform/httpx"
+	"github.com/paulmataruso/easyftp/internal/sftpgo/capture"
 )
 
 // SecretHeader carries the shared secret on every hook call.
@@ -18,9 +18,56 @@ const SecretHeader = "X-EasyFTP-Hook-Secret"
 
 const maxBody = 1 << 20
 
-// NewHandler builds the hook router. Every /internal/sftpgo/* route requires
-// the shared secret. Phase 3 stubs: auth always denies, the rest accept.
+// Deps are the hook listener's dependencies. Auth needs Verifier, Accounts,
+// Audit and DB; without them every login is denied (fail closed).
+type Deps struct {
+	Secret   string
+	Log      *slog.Logger
+	Verifier Verifier // shared credential check: *authn.Authenticator
+	Accounts Accounts // *provision.Builder
+	Audit    AuditWriter
+	DB       Beginner // *pgxpool.Pool; audit events are written in their own tx
+	// KillSwitch is optional; when it answers false every login is denied.
+	KillSwitch KillSwitch
+	// Cache is the T11 verified-credential cache (nil disables caching).
+	Cache *CredCache
+	// CacheTimeSeconds is filters.external_auth_cache_time; 0 means 300.
+	CacheTimeSeconds int
+
+	// Phase 5 protocol audit capture. Without Capture every pre-hook denies and
+	// every action hook answers 503 (fail closed).
+	Capture *capture.Recorder
+	// Kill is the audit kill switch (*killswitch.Monitor). The pre-hooks and
+	// the connect hook deny when it is tripped or absent.
+	Kill killswitch.Checker
+	// Authz re-checks the permission on every pre-upload/download/delete.
+	Authz Authorizer
+	// Scan is the hold-until-scanned gate for pre-download; nil allows all.
+	Scan ScanGate
+}
+
+type handler struct {
+	d   Deps
+	log *slog.Logger
+}
+
+// NewHandler builds a hook router with no auth dependencies: every login is
+// denied. Kept for callers that only need the secret check and the stubs.
 func NewHandler(secret string, log *slog.Logger) http.Handler {
+	return New(Deps{Secret: secret, Log: log})
+}
+
+// New builds the hook router. Every /internal/sftpgo/* route requires the
+// shared secret. auth is the real external-auth handler; action records file operations and
+// the pre-* actions can deny; connect and disconnect record protocol sessions. SFTPGo calls connect and
+// disconnect with GET; POST is accepted too.
+func New(d Deps) http.Handler {
+	log := d.Log
+	if log == nil {
+		log = slog.Default()
+	}
+	h := &handler{d: d, log: log}
+	secret := d.Secret
 	want := sha256.Sum256([]byte(secret))
 	authed := func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
@@ -40,32 +87,13 @@ func NewHandler(secret string, log *slog.Logger) http.Handler {
 	mux.HandleFunc("GET /internal/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	mux.HandleFunc("POST /internal/sftpgo/auth", authed(func(w http.ResponseWriter, r *http.Request) {
-		var req struct {
-			Username string `json:"username"`
-			Protocol string `json:"protocol"`
-		}
-		// A malformed body still gets denied; only the username is logged.
-		_ = json.NewDecoder(r.Body).Decode(&req)
-		log.Info("sftpgo auth denied (phase 3 stub)", "username", req.Username, "protocol", req.Protocol)
-		httpx.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "authentication_not_available"})
-	}))
-	mux.HandleFunc("POST /internal/sftpgo/action", authed(stub("action", log)))
-	// SFTPGo calls the connection hooks with GET (query parameters, no body);
-	// POST is accepted too so the contract's documented method also works.
-	for _, name := range []string{"connect", "disconnect"} {
-		h := authed(stub(name, log))
-		mux.HandleFunc("GET /internal/sftpgo/"+name, h)
-		mux.HandleFunc("POST /internal/sftpgo/"+name, h)
+	mux.HandleFunc("POST /internal/sftpgo/auth", authed(h.auth))
+	mux.HandleFunc("POST /internal/sftpgo/action", authed(h.action))
+	mux.HandleFunc("POST /internal/sftpgo/provider", authed(h.provider))
+	for name, ended := range map[string]bool{"connect": false, "disconnect": true} {
+		hh := authed(h.session(ended))
+		mux.HandleFunc("GET /internal/sftpgo/"+name, hh)
+		mux.HandleFunc("POST /internal/sftpgo/"+name, hh)
 	}
 	return mux
-}
-
-// stub acknowledges a hook without acting on it (Phase 3).
-func stub(name string, log *slog.Logger) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.Copy(io.Discard, r.Body)
-		log.Info("sftpgo hook received", "hook", name, "method", r.Method)
-		w.WriteHeader(http.StatusOK)
-	}
 }
