@@ -102,6 +102,13 @@ func (r *Reconciler) RunAll(ctx context.Context) ([]Report, error) {
 
 // RunProject reconciles one project.
 func (r *Reconciler) RunProject(ctx context.Context, projectID pgtype.UUID) (Report, error) {
+	return r.RunProjectAs(ctx, projectID, files.SystemActor("reconciler"))
+}
+
+// RunProjectAs reconciles one project as the given actor. With a Quiet actor the
+// index is repaired without audit events (the SFTPGo hook already audited the
+// operation that caused the drift).
+func (r *Reconciler) RunProjectAs(ctx context.Context, projectID pgtype.UUID, a files.Actor) (Report, error) {
 	start := time.Now()
 	rep := Report{ProjectID: ids.String(projectID)}
 	p, err := r.Files.GetProject(ctx, projectID)
@@ -111,8 +118,6 @@ func (r *Reconciler) RunProject(ctx context.Context, projectID pgtype.UUID) (Rep
 	if err := r.Files.EnsureProjectDirs(p.Key); err != nil {
 		return rep, err
 	}
-	a := files.SystemActor("reconciler")
-
 	disk, err := r.walk(ctx, p, a, &rep)
 	if err != nil {
 		return rep, err

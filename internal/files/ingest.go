@@ -185,13 +185,13 @@ func (s *Service) IndexExternal(ctx context.Context, a Actor, projectID pgtype.U
 		}
 		return ExternalResult{}, err
 	}
-	if o.TransferID == "" {
+	if o.TransferID == "" && !a.Quiet {
 		a.Type = audit.ActorSystem
 		a.UserID, a.Username, a.Role = "", "", ""
 		if a.Source == "" || a.Source == "api" || a.Source == "web" {
 			a.Source = "reconciler"
 		}
-	} else if !ids.Valid(o.TransferID) {
+	} else if o.TransferID != "" && !ids.Valid(o.TransferID) {
 		return ExternalResult{}, errf(CodeInvalidRequest, "bad transfer_id")
 	}
 	var out ExternalResult

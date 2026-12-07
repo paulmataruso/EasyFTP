@@ -88,6 +88,7 @@ type serveWiring struct {
 	Gate    *scan.Gate
 	Mail    httpapi.MailService
 	Capture *capture.Recorder
+	Index   *hookIndexer
 	Authz   authz.Authorizer
 	Close   func()
 }
@@ -114,6 +115,7 @@ func wireServe(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, buil
 	settings := files.DBSettings{DB: pool, ClamEnabled: cfg.ClamAVEnabled}
 	w.Files = files.New(pool, fs, settings, log)
 	w.Gate = &scan.Gate{DB: pool, Settings: settings}
+	w.Index = newHookIndexer(w.Files, log)
 
 	if m, key, err := mailerFor(cfg, pool, log); err == nil {
 		w.Mail = mailAdapter{Mailer: m, key: key}
@@ -140,6 +142,7 @@ func wireServe(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, buil
 func (w *serveWiring) hookDeps(d hooks.Deps) hooks.Deps {
 	d.Capture, d.Kill, d.Authz, d.Scan = w.Capture, w.Monitor, w.Authz, scanGateAdapter{w.Gate}
 	d.KillSwitch = killAllow{w.Monitor}
+	d.Index = w.Index
 	return d
 }
 

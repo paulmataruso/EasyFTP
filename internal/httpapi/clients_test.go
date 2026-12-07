@@ -193,6 +193,9 @@ func TestClientsCreateListGetUpdate(t *testing.T) {
 	if n := e.count(`SELECT count(*) FROM app.email_outbox WHERE template='invitation_client' AND to_address='anna@harbor.example'`); n != 1 {
 		t.Fatalf("outbox rows %d", n)
 	}
+	if n := e.count(`SELECT count(*) FROM app.email_outbox WHERE template='invitation_client' AND to_address='anna@harbor.example' AND payload->>'link' LIKE '%/invite/%' AND payload->>'username' <> ''`); n != 1 {
+		t.Fatalf("master invitation payload lacks link/username")
+	}
 	for _, ev := range []string{"account.client.created", "account.user.created", "account.invitation.sent"} {
 		if n := e.count(`SELECT count(*) FROM audit.events WHERE event_type=$1 AND client_id=$2`, ev, mustPG(d.ID)); n != 1 {
 			t.Fatalf("audit %s: %d", ev, n)

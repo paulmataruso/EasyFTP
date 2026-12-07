@@ -11,7 +11,7 @@ make images                     # builds easyftp:dev and easyftp-web:dev
 make init DIR=/srv/easyftp INIT_ARGS="<flags for your TLS mode, see below>"
 make up   DIR=/srv/easyftp      # docker compose up -d with the right override files
 make ps DIR=/srv/easyftp        # wait until all services are healthy
-curl http://<host>/api/v1/meta  # then check /readyz through the app
+curl http://<host>/api/v1/meta  # reachable through Caddy; /readyz and /healthz are internal (not routed by Caddy)
 ```
 
 `easyftp init --dir DIR` writes `DIR/.env` (no secrets), `DIR/config/secrets/*`, `config/sftpgo/` (rendered SFTPGo config and SSH host keys), `config/tls/` and the `data/`, `postgres/`, `logs/` directories. `DIR` defaults to `/srv/easyftp`. Re-running `make up` after editing `.env` recreates changed containers.
@@ -80,7 +80,7 @@ Each container gets only the secret files it needs, mounted read-only at `/confi
 
 ## Health checks and startup order
 
-`postgres` (`pg_isready`) then `migrate` (exit 0) then `app` (`/healthz`) then `sftpgo` and `worker`, then `web`. Compose uses `/healthz` for `app` because `/readyz` also checks SFTPGo, which itself waits for `app` (hooks). Check `/readyz` through Caddy after startup.
+`postgres` (`pg_isready`) then `migrate` (exit 0) then `app` (`/healthz`) then `sftpgo` and `worker`, then `web`. Compose uses `/healthz` for `app` because `/readyz` also checks SFTPGo, which itself waits for `app` (hooks). Caddy does not route `/readyz` or `/healthz` to the internet; check readiness from the host with `docker compose exec web wget -qO- http://app:8080/readyz`.
 
 ## Image pins
 

@@ -220,10 +220,8 @@ func (s *Server) cpInvitedMaster(ctx context.Context, tx pgx.Tx, p Principal, ci
 	if err != nil {
 		return pgtype.UUID{}, "", err
 	}
-	if err := s.outbox(ctx, tx, email, "invitation_client", map[string]any{
-		"name": display, "inviter": p.User.Username, "client": clientName, "token": raw,
-		"expires": exp.UTC().Format("on 2 Jan 2006 at 15:04 UTC"),
-	}); err != nil {
+	if err := s.outbox(ctx, tx, email, "invitation_client", s.teamMailData(display, raw, "/invite/", exp,
+		map[string]any{"inviter": p.User.Username, "client": clientName, "username": uname})); err != nil {
 		return pgtype.UUID{}, "", err
 	}
 	cids := ids.String(cid)

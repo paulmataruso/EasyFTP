@@ -3,6 +3,7 @@
 package hooks
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"log/slog"
@@ -44,6 +45,23 @@ type Deps struct {
 	Authz Authorizer
 	// Scan is the hold-until-scanned gate for pre-download; nil allows all.
 	Scan ScanGate
+	// Index brings the file index in line after a successful protocol operation
+	// (nil: the index only catches up with the periodic reconciler).
+	Index IndexSyncer
+}
+
+// IndexSyncer updates the file index after a protocol operation that the capture
+// already audited. Implementations must not write audit events and must not fail the
+// hook: errors are logged by the caller.
+type IndexSyncer interface {
+	// SyncPath indexes one file or folder (upload, mkdir) as the given user.
+	SyncPath(ctx context.Context, projectID, path, userID, username, source string) error
+	// SyncProject repairs the whole project index (rename, copy, delete, rmdir); it may
+	// run in the background.
+	SyncProject(projectID, userID, username, source string)
+	// TrashPath moves a file to the project trash (pre-delete): SFTPGo then finds it gone
+	// and skips its own, permanent, removal.
+	TrashPath(ctx context.Context, projectID, path, userID, username, source string) error
 }
 
 type handler struct {

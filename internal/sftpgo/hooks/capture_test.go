@@ -189,3 +189,61 @@ func TestConnectDeniedWhenTrippedAndDisconnectParsesQuery(t *testing.T) {
 		t.Errorf("disconnect: %d, begins %d", rec.Code, db.begins.Load())
 	}
 }
+
+type fakeIndex struct {
+	paths    []string
+	projects []string
+	trashed  []string
+}
+
+func (f *fakeIndex) SyncPath(_ context.Context, project, path, user, _, source string) error {
+	f.paths = append(f.paths, project+"|"+path+"|"+user+"|"+source)
+	return nil
+}
+func (f *fakeIndex) SyncProject(project, _, _, _ string) { f.projects = append(f.projects, project) }
+func (f *fakeIndex) TrashPath(_ context.Context, project, path, _, _, _ string) error {
+	f.trashed = append(f.trashed, project+"|"+path)
+	return nil
+}
+
+// A successful protocol upload or mkdir indexes that path; rename/delete repair the
+// project; failures and pre-hooks do nothing. Without this the web listing misses
+// files uploaded over SFTP until the nightly reconciler.
+func TestHookSyncsIndexAfterProtocolOps(t *testing.T) {
+	idx := &fakeIndex{}
+	h := &handler{d: Deps{Index: idx, Capture: &capture.Recorder{Resolver: &fakeResolver{}}}, log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	mk := func(action string, status int) capture.Op {
+		op, err := capture.ParseHook([]byte(`{"action":"` + action + `","username":"alice","path":"` + userdef.MappedPath(pkey) +
+			`/docs/a.txt","virtual_path":"/Acme/Alpha/docs/a.txt","status":` + string(rune('0'+status)) + `,"protocol":"SFTP","ip":"10.0.0.1","session_id":"SFTP_1","timestamp":1796587601817516818}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return op
+	}
+	h.syncIndex(context.Background(), mk("upload", 1))
+	h.syncIndex(context.Background(), mk("upload", 2))
+	h.syncIndex(context.Background(), mk("download", 1))
+	h.syncIndex(context.Background(), mk("rename", 1))
+	if len(idx.paths) != 1 || idx.paths[0] != proj+"|/docs/a.txt|"+usr+"|sftp" {
+		t.Fatalf("paths %v", idx.paths)
+	}
+	if len(idx.projects) != 1 || idx.projects[0] != proj {
+		t.Fatalf("projects %v", idx.projects)
+	}
+}
+
+// pre-delete moves the file to the project trash through the index syncer, so a
+// protocol delete is restorable; a trash failure refuses the delete.
+func TestPreDeleteTrashesFile(t *testing.T) {
+	idx := &fakeIndex{}
+	h := New(Deps{Secret: "s", Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Kill: healthy(), Index: idx,
+		Authz:   fakeAuthz{perms: authz.PermDelete},
+		Capture: &capture.Recorder{DB: &noDB{}, Resolver: &fakeResolver{}}})
+	req := httptest.NewRequest("POST", "/internal/sftpgo/action", strings.NewReader(preBody("pre-delete")))
+	req.Header.Set(SecretHeader, "s")
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, req)
+	if rr.Code != 200 || len(idx.trashed) != 1 || idx.trashed[0] != proj+"|/a.txt" {
+		t.Fatalf("code %d trashed %v", rr.Code, idx.trashed)
+	}
+}

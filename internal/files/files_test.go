@@ -693,6 +693,44 @@ func TestIndexExternalIsIdempotentAndEmitsUploadCompleted(t *testing.T) {
 	}
 }
 
+func TestIndexExternalQuietIndexesWithoutAudit(t *testing.T) {
+	e := filestest.New(t, true)
+	p := e.Proj
+	if err := os.WriteFile(e.Live(p, "/q.bin"), []byte("sftp"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	a := e.Actor
+	a.Quiet = true
+	before := len(e.EventTypes(p))
+	r, err := e.Svc.IndexExternal(ctx, a, p.ID, "/q.bin", files.ExternalOpts{})
+	if err != nil || r.Change != files.ChangeCreated || r.Node.CreatedBy.Valid != (a.UserID != "") {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if len(e.EventTypes(p)) != before {
+		t.Fatalf("quiet index wrote audit events: %v", e.EventTypes(p))
+	}
+}
+
+func TestTrashPathTrashesUnindexedFile(t *testing.T) {
+	e := filestest.New(t, true)
+	p := e.Proj
+	if err := os.WriteFile(e.Live(p, "/gone.bin"), []byte("sftp"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	a := e.Actor
+	a.Quiet = true
+	if err := e.Svc.TrashPath(ctx, a, p.ID, "/gone.bin"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(e.Live(p, "/gone.bin")); !os.IsNotExist(err) {
+		t.Fatalf("file still at its path: %v", err)
+	}
+	items, _, err := e.Svc.ListTrash(ctx, p.ID, "", 10)
+	if err != nil || len(items) != 1 || items[0].OriginalPath != "/gone.bin" {
+		t.Fatalf("trash %+v %v", items, err)
+	}
+}
+
 func TestSettingsFromDatabase(t *testing.T) {
 	e := filestest.New(t, true)
 	ds := files.DBSettings{DB: e.Pool, ClamEnabled: true}

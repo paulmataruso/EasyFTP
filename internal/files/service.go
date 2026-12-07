@@ -142,6 +142,9 @@ type Actor struct {
 	SessionRef    string
 	RequestID     string
 	CorrelationID string
+	// Quiet suppresses audit events: the caller already audited the operation (SFTPGo hook
+	// index sync) and only the file index is brought in line.
+	Quiet bool
 	// InTx, when set, runs inside the operation's transaction just before the
 	// commit (e.g. mark the tus transfer completed). Its error aborts the operation.
 	InTx func(ctx context.Context, tx pgx.Tx) error
@@ -234,6 +237,9 @@ func (c *txc) onUndo(f func())   { c.undo = append(c.undo, f) }
 func (c *txc) onCommit(f func()) { c.post = append(c.post, f) }
 
 func (c *txc) emit(ev *audit.Event) error {
+	if c.a.Quiet {
+		return nil
+	}
 	return c.s.AuditWrite(c.ctx, c.tx, ev)
 }
 

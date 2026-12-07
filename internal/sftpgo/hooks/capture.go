@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/paulmataruso/easyftp/internal/audit/killswitch"
@@ -106,7 +107,39 @@ func (h *handler) action(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "audit unavailable"})
 		return
 	}
+	h.syncIndex(r.Context(), op)
 	w.WriteHeader(http.StatusOK)
+}
+
+// syncIndex updates the file index after a successful protocol operation so the web
+// listing shows it at once. Failures are logged only: the operation already happened,
+// the audit is written, and the periodic reconciler repairs any miss.
+func (h *handler) syncIndex(ctx context.Context, op capture.Op) {
+	if h.d.Index == nil || op.Status != 1 {
+		return
+	}
+	switch op.Action {
+	case capture.ActUpload, capture.ActMkdir, capture.ActRename, capture.ActCopy, capture.ActDelete, capture.ActRmdir:
+	default:
+		return
+	}
+	t, err := h.d.Capture.Resolve(ctx, op)
+	if err != nil || t.Proj == nil {
+		return
+	}
+	var uid, uname string
+	if t.User != nil {
+		uid, uname = t.User.ID, t.User.Username
+	}
+	src := string(t.Source)
+	if (op.Action == capture.ActUpload || op.Action == capture.ActMkdir) && t.Rel != "" {
+		p := "/" + strings.TrimPrefix(t.Rel, "/")
+		if err := h.d.Index.SyncPath(ctx, t.Proj.ID, p, uid, uname, src); err != nil {
+			h.log.Warn("sftpgo index sync failed", "action", op.Action, "path", p, "err", err)
+		}
+		return
+	}
+	h.d.Index.SyncProject(t.Proj.ID, uid, uname, src)
 }
 
 // preCheck decides a pre-upload, pre-download or pre-delete. It returns 200 to
@@ -165,7 +198,16 @@ func (h *handler) preCheck(ctx context.Context, op capture.Op) int {
 		}
 	}
 	if op.Action == capture.ActPreDelete {
-		return http.StatusOK // the delete action records the deletion
+		// The delete action records the deletion. The file goes to the project trash first
+		// so a protocol delete is restorable; if that fails the delete is refused.
+		if h.d.Index != nil {
+			p := "/" + strings.TrimPrefix(t.Rel, "/")
+			if err := h.d.Index.TrashPath(ctx, t.Proj.ID, p, t.User.ID, t.User.Username, string(t.Source)); err != nil {
+				h.log.Error("sftpgo pre-delete: trash failed", "path", p, "err", err)
+				return http.StatusServiceUnavailable
+			}
+		}
+		return http.StatusOK
 	}
 	// Commit the "started" event before allowing the transfer: no event, no transfer.
 	if _, err := h.d.Capture.Record(ctx, op, false, nil); err != nil {

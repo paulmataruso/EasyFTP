@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/paulmataruso/easyftp/internal/files/paths"
@@ -611,6 +612,52 @@ func (s *Service) Delete(ctx context.Context, a Actor, nodeIDs []pgtype.UUID) Bu
 		res.Results = append(res.Results, item)
 	}
 	return res
+}
+
+// TrashPath moves the file at a project path to the project trash (protocol deletes:
+// SFTPGo's pre-delete hook calls it so a deletion over SFTP, FTPS or WebDAV is
+// restorable like a web one). An unindexed file is indexed first. The caller's
+// audit event covers the deletion when the Actor is Quiet.
+func (s *Service) TrashPath(ctx context.Context, a Actor, projectID pgtype.UUID, path string) error {
+	cp, err := paths.CleanRaw(path)
+	if err != nil || cp == "/" {
+		return errf(CodeInvalidRequest, "bad path")
+	}
+	var id pgtype.UUID
+	err = s.run(ctx, a, func(c *txc) error {
+		p, err := c.project(projectID)
+		if err != nil {
+			return err
+		}
+		if err := c.lockProjects(p.Key); err != nil {
+			return err
+		}
+		n, err := c.q.GetNodeByPath(c.ctx, sqlc.GetNodeByPathParams{ProjectID: p.ID, Path: cp})
+		if errors.Is(err, pgx.ErrNoRows) {
+			n2, _, err2 := c.indexPath(p, cp, nil)
+			if err2 != nil {
+				return err2
+			}
+			id = n2.ID
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		id = n.ID
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	res := s.Delete(ctx, a, []pgtype.UUID{id})
+	if len(res.Results) != 1 || res.Results[0].Status != "ok" {
+		if len(res.Results) == 1 && res.Results[0].Err != nil {
+			return res.Results[0].Err
+		}
+		return errf(CodeInvalidRequest, "trash failed")
+	}
+	return nil
 }
 
 func (c *txc) deleteOne(id pgtype.UUID) (ItemResult, error) {
