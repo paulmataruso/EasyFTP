@@ -4662,6 +4662,7 @@ components:
         tls_mode: {$ref: '#/components/schemas/TlsMode'}
         insecure_transport: {type: boolean, description: "True in `http` mode. The UI shows the persistent warning banner (admins) and the sign-in notice."}
         api_version: {type: string, example: v1}
+        password_reset_available: {type: boolean, description: "Email is configured, so a forgotten-password request can send a reset link. When false the sign-in page tells people to ask an administrator instead."}
     BrandTokens:
       type: object
       description: "Derived colour tokens for one theme. All values are `#RRGGBB`, already adjusted to meet WCAG 2.2 AA."
@@ -4772,7 +4773,8 @@ components:
             protocols_available: {type: array, items: {$ref: '#/components/schemas/Protocol'}, description: "Intersection of globally enabled protocols and the user's allowed protocols. Drives the sidebar 'Connect' link."}
             clamav_enabled: {type: boolean}
             insecure_transport: {type: boolean}
-            email_configured: {type: boolean, description: "SMTP is configured (settings section `email`), so invitation and reset emails can be delivered. Company users only; omitted for client users."}
+            email_configured: {type: boolean, description: "SMTP is configured (settings section `email`), so invitation, reset, notification and share email-code messages can be delivered. Present for every user."}
+            trash_retention_days: {type: integer, minimum: 0, description: "Days a removed item stays in the trash before it is deleted permanently (retention settings). Present for every user."}
             protocols_enabled: {type: array, items: {$ref: '#/components/schemas/Protocol'}, description: "Protocols enabled globally (settings section `protocols`), in the order sftp, ftps, ftp, webdav. Company users only; omitted for client users."}
     ReauthRequest: {type: object, required: [password], properties: {password: {type: string, format: password}}}
     PasswordChangeRequest: {type: object, required: [current_password, new_password], properties: {current_password: {type: string, format: password}, new_password: {type: string, format: password, minLength: 12, maxLength: 128}}}

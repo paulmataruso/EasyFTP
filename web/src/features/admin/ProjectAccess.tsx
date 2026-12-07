@@ -5,6 +5,8 @@ import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { client, unwrap } from '../../api/client'
 import { fetchAllClients } from './clientsApi'
+import { EditProjectDialog } from './EditProject'
+import { filesLink } from '../files/format'
 import type { components } from '../../api/schema'
 import { Icon } from '../../components/Icon'
 import { Avatar, Badge, Banner, Button, Checkbox, ConfirmDialog, Dialog, EmptyState, Select, Skeleton, Switch, TextField, useToast } from '../../components/ui'
@@ -61,6 +63,7 @@ function ProjectAccess() {
   const qc = useQueryClient()
   const reauth = useReauth()
   const [grantDialog, setGrantDialog] = useState<null | 'new' | Grant>(null)
+  const [editing, setEditing] = useState(false)
   const [revoking, setRevoking] = useState<Grant | null>(null)
   const [ruleDialog, setRuleDialog] = useState<null | 'new' | Rule>(null)
   const [deletingRule, setDeletingRule] = useState<Rule | null>(null)
@@ -171,19 +174,28 @@ function ProjectAccess() {
 
   return (
     <main className="page" aria-label={p.name}>
+      {editing && <EditProjectDialog project={p} onClose={() => setEditing(false)} />}
       <div className="detail-head">
         <nav className="crumb-trail" aria-label="Breadcrumb">
           <Link to="/admin/projects">Projects</Link> › <span aria-current="page">{p.name}</span>
         </nav>
         <h1>{p.name}</h1>
         <StatusBadge status={p.status} />
-        {manageGrants && (
-          <div className="page-title__actions">
+        <div className="page-title__actions">
+          <Link className="btn" {...filesLink(p.id, '')}>
+            Open files
+          </Link>
+          {manageProject && (
+            <Button icon="pencil" onClick={() => setEditing(true)}>
+              Edit project
+            </Button>
+          )}
+          {manageGrants && (
             <Button variant="primary" icon="user-plus" onClick={() => setGrantDialog('new')}>
               Grant access
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       <section className="panel" aria-label="Sharing" style={{ marginBottom: 'var(--space-4)' }}>

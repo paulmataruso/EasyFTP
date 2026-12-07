@@ -166,3 +166,52 @@ describe('project access expiry', { timeout: 15000 }, () => {
     expect((calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>).expires_at).toBeNull()
   })
 })
+
+describe('edit project', () => {
+  const full = { ...project, description: 'Clinic wing', site_address: '12 Main St', quota_bytes: 5_000_000_000, primary_client: { id: 'c1', name: 'Harbor Health Group' } }
+  const withClients = (over: Record<string, unknown> = {}) =>
+    base({ [`GET ${P}`]: { body: full }, 'GET /admin/clients': { body: { items: [{ id: 'c1', name: 'Harbor Health Group' }, { id: 'c2', name: 'Park Structural' }], next_cursor: null } }, ...over })
+
+  it('links to the project files', async () => {
+    mockApi(session(), withClients())
+    renderAt(P + '/access')
+    const link = await screen.findByRole('link', { name: 'Open files' })
+    expect(link).toHaveAttribute('href', '/p/p1/files')
+  })
+
+  it('saves details, clears text with an empty string and sets the quota in bytes', async () => {
+    const calls = mockApi(session(), withClients({ [`PATCH ${P}`]: { body: full }, [`PUT ${P}/quota`]: { body: full } }))
+    renderAt(P + '/access')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Edit project' }))
+    const dlg = await screen.findByRole('dialog', { name: 'Edit project' })
+    await user.clear(within(dlg).getByLabelText('Description'))
+    await user.clear(within(dlg).getByLabelText('Storage quota in GB'))
+    await user.type(within(dlg).getByLabelText('Storage quota in GB'), '2.5')
+    await user.selectOptions(within(dlg).getByLabelText('Client'), 'c2')
+    await user.click(within(dlg).getByRole('button', { name: 'Save project' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === `${P}/quota`)).toBe(true))
+    const patch = calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>
+    expect(patch).toMatchObject({ name: 'Riverside Clinic Expansion', code: 'RCX', description: '', site_address: '12 Main St', primary_client_id: 'c2' })
+    expect(calls.find((c) => c.path === `${P}/quota`)!.body).toEqual({ quota_bytes: 2_500_000_000 })
+  })
+
+  it('refuses a quota of 0 GB with a clear message', async () => {
+    mockApi(session(), withClients())
+    renderAt(P + '/access')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Edit project' }))
+    const dlg = await screen.findByRole('dialog', { name: 'Edit project' })
+    await user.clear(within(dlg).getByLabelText('Storage quota in GB'))
+    await user.type(within(dlg).getByLabelText('Storage quota in GB'), '0')
+    expect(within(dlg).getByText(/greater than 0 GB/)).toBeInTheDocument()
+    expect(within(dlg).getByRole('button', { name: 'Save project' })).toBeDisabled()
+  })
+
+  it('hides Edit project without projects.manage', async () => {
+    mockApi(staffSession(['projects.view_all', 'projects.grants.manage']), withClients())
+    renderAt(P + '/access')
+    await screen.findByRole('link', { name: 'Open files' })
+    expect(screen.queryByRole('button', { name: 'Edit project' })).toBeNull()
+  })
+})

@@ -61,7 +61,10 @@ function StripSkeleton() {
 }
 
 function StatusStrip({ d }: { d: Dashboard }) {
+  const s = useSession()
   const svc = servicesSummary(d)
+  const emailOff = d.services.some((x) => x.name === 'smtp' && x.state === 'disabled')
+  const canEmailSettings = can(s, 'settings.manage')
   const audit = AUDIT_STATE[d.audit.state] ?? { tone: 'neutral' as StatusTone, label: d.audit.state }
   const pct = d.storage.total_bytes > 0 ? (d.storage.used_bytes / d.storage.total_bytes) * 100 : 0
   const channels = Object.entries(d.sessions.by_channel)
@@ -76,6 +79,12 @@ function StatusStrip({ d }: { d: Dashboard }) {
           <Status tone={svc.tone}>{svc.label}</Status>
         </span>
         <span className="status-strip__note">{svc.note}</span>
+        {emailOff && (
+          <span className="status-strip__note">
+            <Status tone="warn">Email isn&apos;t set up</Status>{' '}
+            {canEmailSettings ? <Link to="/admin/settings/$section" params={{ section: 'email' }}>Set up email</Link> : 'Ask an administrator to set it up.'}
+          </span>
+        )}
       </div>
       <div className="status-strip__seg">
         <span className="status-strip__label">Audit trail</span>

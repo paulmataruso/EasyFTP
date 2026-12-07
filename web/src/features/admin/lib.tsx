@@ -330,3 +330,16 @@ export function useDebounced<T>(value: T, ms = 300): T {
   }, [value, ms]);
   return v;
 }
+
+/** A storage quota typed in whole or fractional gigabytes. Empty means no quota; zero or less is not a quota. */
+export function parseQuotaGb(text: string): { bytes: number | null; error?: string } {
+  const t = text.trim();
+  if (t === "") return { bytes: null };
+  const n = Number(t);
+  if (!Number.isFinite(n) || n <= 0)
+    return {
+      bytes: null,
+      error: "Enter a quota greater than 0 GB, or leave it empty for no quota.",
+    };
+  return { bytes: Math.max(1, Math.round(n * 1e9)) };
+}

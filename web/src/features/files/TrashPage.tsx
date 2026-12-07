@@ -4,7 +4,7 @@ import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-q
 import { useState } from 'react'
 import { ApiError, client, unwrap } from '../../api/client'
 import { Banner, Button, ConfirmDialog, DataTable, EmptyState, SelectionBar, Skeleton, useToast, type Column } from '../../components/ui'
-import { can, useSession } from '../../session'
+import { can, trashRetentionDays, useSession } from '../../session'
 import { errorMessage, keys, messageForCode, summarize, type TrashItem } from './api'
 import { formatBytes, formatDate, iconFor } from './format'
 import { Icon } from '../../components/Icon'
@@ -12,6 +12,7 @@ import { QueryError } from './parts'
 
 function TrashInner() {
   const s = useSession()
+  const retention = trashRetentionDays(s)
   const qc = useQueryClient()
   const notify = useToast()
   const canPurge = can(s, 'files.access_all')
@@ -107,7 +108,7 @@ function TrashInner() {
         </div>
         <div className="banner banner--inset" role="note">
           <Icon name="info" />
-          <div>Items in Trash are deleted permanently after 30 days.</div>
+          <div>{retention > 0 ? `Items in Trash are deleted permanently after ${retention} ${retention === 1 ? 'day' : 'days'}.` : 'Items in Trash are deleted permanently when Trash is emptied.'}</div>
         </div>
         {error && (
           <Banner tone="danger" className="banner--inset">
@@ -138,7 +139,7 @@ function TrashInner() {
           </div>
         ) : items.length === 0 ? (
           <EmptyState icon="trash-2" title="Trash is empty" tight={false}>
-            Deleted files and folders wait here for 30 days before they are removed for good.
+            {retention > 0 ? `Deleted files and folders wait here for ${retention} ${retention === 1 ? 'day' : 'days'} before they are removed for good.` : 'Deleted files and folders wait here until Trash is emptied.'}
           </EmptyState>
         ) : (
           <DataTable

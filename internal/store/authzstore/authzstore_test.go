@@ -111,7 +111,7 @@ func TestLoadSnapshotAndEvaluate(t *testing.T) {
 		{"staff with expired grant", w.staffExpired, "/", 0},
 		{"staff without grant", w.staffNone, "/", 0},
 		{"master gets the client ceiling", w.master, "/", contributor | authz.PermShare},
-		{"member selected gets member profile", w.memberSel, "/", R | authz.PermShare},
+		{"member selected gets member profile", w.memberSel, "/", R},
 		{"member not selected", w.memberNone, "/", 0},
 		{"member all projects gets ceiling", w.memberAll, "/", contributor | authz.PermShare},
 		{"folder rule narrows clients (master)", w.master, "/Contract Documents/a.pdf", R},

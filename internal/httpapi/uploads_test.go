@@ -707,6 +707,13 @@ func TestUploadsUploadRequestAnonymous(t *testing.T) {
 			t.Fatalf("%s with a share_link actor: %d", typ, n)
 		}
 	}
+	// An optional uploader email that is not an address is refused with a reason.
+	if rec := u.tusCreate(anon, 5, "share_token", cr.Token, "filename", "mail.txt", "uploader_email", "bad"); rec.Code != 400 || !strings.Contains(rec.Body.String(), "valid email") {
+		t.Fatalf("bad uploader_email: %d %s", rec.Code, rec.Body)
+	}
+	if rec := u.tusCreate(anon, 5, "share_token", cr.Token, "filename", "mail.txt", "uploader_email", "ok@example.test"); rec.Code != 201 {
+		t.Fatalf("good uploader_email: %d %s", rec.Code, rec.Body)
+	}
 	// Limits: the link's per-file cap, no project override, no replacing, other links.
 	if rec := u.tusCreate(anon, 11, meta("big.bin")...); rec.Code != 413 {
 		t.Fatalf("over the link cap: %d %s", rec.Code, rec.Body)

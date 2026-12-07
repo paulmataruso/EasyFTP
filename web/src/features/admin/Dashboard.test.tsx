@@ -69,3 +69,15 @@ describe('admin dashboard', () => {
     expect(await screen.findByText("This page isn't available")).toBeInTheDocument()
   })
 })
+
+describe('dashboard email status', () => {
+  it('shows email as not set up with a link to email settings', async () => {
+    mockApi(adminSession(), {
+      'GET /admin/dashboard': { body: { ...dash, services: [...dash.services, { name: 'smtp', state: 'disabled', detail: "Email isn't set up" }] } },
+      'GET /admin/sessions': { body: live },
+    })
+    renderAt('/admin')
+    expect(await screen.findByText("Email isn't set up")).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Set up email' })).toHaveAttribute('href', '/admin/settings/email')
+  })
+})

@@ -154,6 +154,8 @@ export function uploadProblem(file: { name: string; size: number }, cfg: { denie
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 503) return messageForCode('audit_unavailable')
+    // The server says exactly what is wrong with a name (for example its length); prefer that to the generic text.
+    if (e.code === 'name_invalid' && e.problem?.detail && ruleOf(e.problem) !== 'extension_not_allowed') return e.problem.detail
     return messageForCode(e.code, e.message || undefined, ruleOf(e.problem))
   }
   return e instanceof Error && e.message ? e.message : 'Something went wrong. Try again.'

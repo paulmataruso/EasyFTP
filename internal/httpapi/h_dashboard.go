@@ -116,10 +116,16 @@ func (s *Server) GetDashboard(ctx context.Context, _ gen.GetDashboardRequestObje
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	if counts.OutboxFailed > 0 {
+	if mailOK, err := s.emailConfigured(ctx); err != nil {
+		return nil, mapErr(err)
+	} else if !mailOK {
+		svc("smtp", gen.ServiceStateStateDisabled, "Email isn't set up")
+	} else if counts.OutboxFailed > 0 {
 		svc("smtp", gen.ServiceStateStateDegraded, fmt.Sprintf("%d emails failed, %d waiting", counts.OutboxFailed, counts.OutboxPending))
 	} else if counts.OutboxPending > 0 {
 		svc("smtp", gen.ServiceStateStateOk, fmt.Sprintf("%d emails waiting", counts.OutboxPending))
+	} else {
+		svc("smtp", gen.ServiceStateStateOk, "")
 	}
 	attn := func(kind gen.AttentionItemKind, sev gen.Severity, title, detail string) {
 		it := gen.AttentionItem{Id: string(kind), Kind: kind, Severity: sev, Title: title, OccurredAt: now}

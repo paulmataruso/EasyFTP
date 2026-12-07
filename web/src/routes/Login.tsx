@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { BrandLogo } from '../components/BrandLogo'
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { login } from '../api/endpoints'
+import { useQuery } from '@tanstack/react-query'
+import { getMeta, login } from '../api/endpoints'
 import { ApiError } from '../api/client'
+import { queryClient } from '../queryClient'
+import { sessionQuery } from '../session'
 import { useBranding } from '../branding'
 import { Icon } from '../components/Icon'
 
@@ -22,6 +25,8 @@ export function LoginPage() {
   const brand = useBranding()
   const navigate = useNavigate()
   const ids = useId()
+  const meta = useQuery({ queryKey: ['meta'], queryFn: getMeta, staleTime: 60_000, retry: false })
+  const resetAvailable = meta.data?.password_reset_available !== false
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
@@ -48,6 +53,20 @@ export function LoginPage() {
     }
   }
 
+  // Someone who is already signed in has no use for the form. Ask the server (a cached session may be stale after sign-out), without blocking the page.
+  useEffect(() => {
+    let live = true
+    queryClient
+      .fetchQuery({ ...sessionQuery, staleTime: 0 })
+      .then((info) => {
+        if (live && info?.user) void navigate({ to: '/' })
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [navigate])
+
   const uid = `${ids}-user`
   const pid = `${ids}-pw`
 
@@ -58,6 +77,11 @@ export function LoginPage() {
           <div className="auth__logo">
             <BrandLogo />
           </div>
+          {brand.tagline && (
+            <p className="muted" style={{ textAlign: 'center', marginTop: 'calc(-1 * var(--space-2))' }}>
+              {brand.tagline}
+            </p>
+          )}
           <h1 className="visually-hidden">Sign in to {brand.companyName}</h1>
           <form className="form-stack" style={{ maxWidth: 'none' }} onSubmit={onSubmit} noValidate>
             {formError && (
@@ -116,7 +140,11 @@ export function LoginPage() {
               )}
             </div>
             <div>
-              <Link to="/forgot">Forgot password?</Link>
+              {resetAvailable ? (
+                <Link to="/forgot">Forgot password?</Link>
+              ) : (
+                <span className="muted">Forgot your password? Ask your administrator to reset it.</span>
+              )}
             </div>
             <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy}>
               Sign in

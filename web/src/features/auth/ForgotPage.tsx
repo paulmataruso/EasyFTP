@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { client, unwrap } from '../../api/client'
+import { getMeta } from '../../api/endpoints'
 import { Banner, Button, TextField } from '../../components/ui'
 import { AuthLayout } from './AuthLayout'
 import { errorMessage } from './format'
 
 export function ForgotPage() {
+  const meta = useQuery({ queryKey: ['meta'], queryFn: getMeta, staleTime: 60_000, retry: false })
   const [identifier, setIdentifier] = useState('')
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(false)
@@ -32,6 +35,22 @@ export function ForgotPage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (meta.data?.password_reset_available === false) {
+    return (
+      <AuthLayout>
+        <div>
+          <h1>Reset your password</h1>
+          <p className="muted" style={{ marginTop: 4 }}>
+            Forgot your password? Ask your administrator to reset it.
+          </p>
+        </div>
+        <Link className="btn btn--block" to="/login">
+          Back to sign in
+        </Link>
+      </AuthLayout>
+    )
   }
 
   return (

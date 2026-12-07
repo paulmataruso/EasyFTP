@@ -58,6 +58,7 @@ var problemMessages = map[string]string{
 	"password_change_required":   "You must change your password before continuing.",
 	"unauthenticated":            "Please sign in to continue.",
 	"sharing_disabled":           "Sharing is turned off.",
+	"email_not_configured":       "Email isn't set up, so nothing can be sent.",
 	"share_revoked":              "This link is no longer active.",
 	"ip_not_allowed":             "The administration area is not available from your current network address.",
 	"internal_error":             "Something went wrong on our side. Please try again.",

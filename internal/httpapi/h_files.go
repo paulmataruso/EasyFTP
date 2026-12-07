@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"path"
 	"strings"
@@ -67,6 +68,23 @@ func filesActor(ctx context.Context) files.Actor {
 	return a
 }
 
+// nameRuleDetail is the plain-language reason for a rejected name or path ("" = use the generic one).
+func nameRuleDetail(rule string) string {
+	switch rule {
+	case paths.RuleTooLong:
+		return fmt.Sprintf("Names can be up to %d characters.", paths.MaxNameBytes)
+	case paths.RulePathTooLong:
+		return "That path is too long. Use shorter folder or file names."
+	case paths.RuleTooDeep:
+		return fmt.Sprintf("Folders can be nested up to %d levels deep.", paths.MaxDepth)
+	case paths.RuleEmpty:
+		return "Enter a name."
+	case paths.RuleTrailing, paths.RuleLeadingSpace:
+		return "Names can't start with a space or end with a space or a dot."
+	}
+	return ""
+}
+
 // filesErr maps storage-core errors to problems.
 func filesErr(err error) error {
 	if err == nil {
@@ -89,6 +107,7 @@ func filesErr(err error) error {
 		var ne *paths.NameError
 		if errors.As(err, &ne) {
 			p.Metadata = map[string]any{"rule": ne.Rule}
+			p.Detail = nameRuleDetail(ne.Rule)
 		}
 		return p
 	case files.CodeParentMissing:

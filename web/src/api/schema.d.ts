@@ -2974,6 +2974,8 @@ export interface components {
             insecure_transport: boolean;
             /** @example v1 */
             api_version?: string;
+            /** @description Email is configured, so a forgotten-password request can send a reset link. When false the sign-in page tells people to ask an administrator instead. */
+            password_reset_available?: boolean;
         };
         /** @description Derived colour tokens for one theme. All values are `#RRGGBB`, already adjusted to meet WCAG 2.2 AA. */
         BrandTokens: {
@@ -3133,8 +3135,10 @@ export interface components {
                 protocols_available: components["schemas"]["Protocol"][];
                 clamav_enabled?: boolean;
                 insecure_transport?: boolean;
-                /** @description SMTP is configured (settings section `email`), so invitation and reset emails can be delivered. Company users only; omitted for client users. */
+                /** @description SMTP is configured (settings section `email`), so invitation, reset, notification and share email-code messages can be delivered. Present for every user. */
                 email_configured?: boolean;
+                /** @description Days a removed item stays in the trash before it is deleted permanently (retention settings). Present for every user. */
+                trash_retention_days?: number;
                 /** @description Protocols enabled globally (settings section `protocols`), in the order sftp, ftps, ftp, webdav. Company users only; omitted for client users. */
                 protocols_enabled?: components["schemas"]["Protocol"][];
             };

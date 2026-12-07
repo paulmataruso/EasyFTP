@@ -182,6 +182,9 @@ func (m *Mailer) Purge(ctx context.Context) (int64, error) {
 	return sqlc.New(m.DB).PurgeEmailOutbox(ctx, tstz(time.Now().AddDate(0, 0, -RetentionDays)))
 }
 
+// ErrNotConfigured is returned by Test when no sendable SMTP settings are saved. Its text is shown to administrators as is.
+var ErrNotConfigured = errors.New("Email isn't set up yet. Fill in the server details and save them first.") //nolint:staticcheck
+
 // Test sends a test email immediately (sendTestEmail), bypassing the outbox.
 func (m *Mailer) Test(ctx context.Context, to string) error {
 	cfg, err := m.Config(ctx)
@@ -189,7 +192,7 @@ func (m *Mailer) Test(ctx context.Context, to string) error {
 		return err
 	}
 	if !cfg.Configured() {
-		return errors.New("email is not configured")
+		return ErrNotConfigured
 	}
 	b, err := m.branding(ctx)
 	if err != nil {

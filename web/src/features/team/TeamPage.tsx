@@ -10,6 +10,7 @@ import { errorMessage, formatDateTime } from '../auth/format'
 import { useToast } from '../../components/ui'
 import { accessSummary, type TeamMember } from './access'
 import { useMembers, useRefreshTeam } from './api'
+import { useBranding } from '../../branding'
 import { AccessDialog, InviteDialog, RemoveDialog, SuspendDialog, TransferDialog } from './Dialogs'
 
 type DialogState = { kind: 'invite' | 'access' | 'suspend' | 'remove' | 'transfer'; member?: TeamMember; n: number; open: boolean }
@@ -54,7 +55,10 @@ function Team() {
   const members = useMembers()
   const [dlg, setDlg] = useState<DialogState | null>(null)
   const counter = useRef(0)
-  const canInvite = canTeam(s, 'team.invite')
+  const brand = useBranding()
+  const emailOff = s.features.email_configured === false
+  // Without email an invitation cannot be delivered, and client masters cannot set passwords.
+  const canInvite = canTeam(s, 'team.invite') && !emailOff
   const canManage = canTeam(s, 'team.manage')
   const canAccess = canTeam(s, 'team.access')
   const canTransfer = canTeam(s, 'team.transfer_master')
@@ -89,7 +93,7 @@ function Team() {
         icon: 'mail',
         onSelect: () => direct.mutate({ run: async () => unwrap(await client.POST('/team/members/{user_id}/invitation', path(m))), message: `Invitation resent to ${m.email ?? m.display_name}.` }),
       })
-    if (canManage && m.status === 'active' && m.email)
+    if (canManage && m.status === 'active' && m.email && !emailOff)
       items.push({
         id: 'reset',
         label: 'Send password reset',
@@ -137,6 +141,9 @@ function Team() {
   const org = s.user.client?.name ?? 'your organisation'
   return (
     <div className="page">
+      {emailOff && canTeam(s, 'team.invite') && (
+        <Banner tone="info">Email isn&apos;t set up, so you can&apos;t invite people yourself. Ask {brand.companyName} to add them for you.</Banner>
+      )}
       <div className="page-title">
         <div>
           <h1>Team</h1>

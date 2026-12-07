@@ -159,9 +159,13 @@ describe('forced password change', () => {
 
 describe('login', () => {
   it('links to forgot password and honours must_change_password', async () => {
+    let signedIn = false
     mockApi({
-      'POST /auth/login': () => fakeSession({ user: { must_change_password: true } }),
-      'GET /auth/session': () => fakeSession({ user: { must_change_password: true } }),
+      'POST /auth/login': () => {
+        signedIn = true
+        return fakeSession({ user: { must_change_password: true } })
+      },
+      'GET /auth/session': () => (signedIn ? fakeSession({ user: { must_change_password: true } }) : problem(401, 'unauthenticated')),
     })
     const user = userEvent.setup()
     const router = renderAt('/login')

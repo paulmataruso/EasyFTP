@@ -256,6 +256,7 @@ func TestSetUserPassword(t *testing.T) {
 
 func TestSessionFeaturesEmailConfigured(t *testing.T) {
 	u := usersSetup(t)
+	setEmailConfigured(t, u.pool, false)
 	cid := u.seedClient("Feat", "feat")
 	u.seedClientUser(cid, "boss", "master")
 	u.seedStaff("fstaff", "users.manage")
@@ -268,8 +269,14 @@ func TestSessionFeaturesEmailConfigured(t *testing.T) {
 	if f := features("fstaff").Features.EmailConfigured; f == nil || *f {
 		t.Fatalf("staff, unconfigured: %v", f)
 	}
-	if f := features("boss").Features.EmailConfigured; f != nil {
-		t.Fatalf("client must not get the flag: %v", *f)
+	if f := features("boss").Features.EmailConfigured; f == nil || *f {
+		t.Fatalf("client, unconfigured: %v", f)
+	}
+	if d := features("boss").Features.TrashRetentionDays; d == nil || *d != 30 {
+		t.Fatalf("client trash_retention_days default: %v", d)
+	}
+	if rec := u.env.client().do("GET", "/meta", nil); usersDecode[gen.Meta](t, mustOK(t, rec, 200)).PasswordResetAvailable == nil || *usersDecode[gen.Meta](t, rec).PasswordResetAvailable {
+		t.Fatal("meta password_reset_available must be false without email")
 	}
 	if pe := features("boss").Features.ProtocolsEnabled; pe != nil {
 		t.Fatalf("client must not get protocols_enabled: %v", *pe)
@@ -280,14 +287,24 @@ func TestSessionFeaturesEmailConfigured(t *testing.T) {
 	if pe := features("admin").Features.ProtocolsEnabled; pe == nil || len(*pe) != 3 {
 		t.Fatalf("admin protocols_enabled: %v", pe)
 	}
-	if _, err := u.pool.Exec(context.Background(), `INSERT INTO app.settings (section, value, version, updated_at)
-VALUES ('email', '{"enabled":true,"smtp_host":"smtp.example.test","smtp_port":587,"smtp_security":"starttls","from_address":"ef@example.test"}', 1, now())`); err != nil {
-		t.Fatal(err)
-	}
+	setEmailConfigured(t, u.pool, true)
 	if f := features("fstaff").Features.EmailConfigured; f == nil || !*f {
 		t.Fatalf("staff, configured: %v", f)
 	}
 	if f := features("admin").Features.EmailConfigured; f == nil || !*f {
 		t.Fatalf("admin, configured: %v", f)
+	}
+	if f := features("boss").Features.EmailConfigured; f == nil || !*f {
+		t.Fatalf("client, configured: %v", f)
+	}
+	if _, err := u.pool.Exec(context.Background(), `INSERT INTO app.settings (section, value, version, updated_at)
+VALUES ('retention', '{"trash_days":14}', 1, now())`); err != nil {
+		t.Fatal(err)
+	}
+	if d := features("boss").Features.TrashRetentionDays; d == nil || *d != 14 {
+		t.Fatalf("client trash_retention_days: %v", d)
+	}
+	if rec := u.env.client().do("GET", "/meta", nil); usersDecode[gen.Meta](t, mustOK(t, rec, 200)).PasswordResetAvailable == nil || !*usersDecode[gen.Meta](t, rec).PasswordResetAvailable {
+		t.Fatal("meta password_reset_available must be true with email")
 	}
 }

@@ -512,6 +512,12 @@ func TestSettingsEmailOperations(t *testing.T) {
 	if m := settingsMap(t, rec); m["sent"] != false || !strings.Contains(m["error"].(string), "refused") {
 		t.Fatalf("failed test email: %v", m)
 	}
+	w.mail.testErr = mail.ErrNotConfigured
+	rec = c.do("POST", "/admin/settings/email/test", gen.TestEmailRequest{To: "ops@example.com"})
+	expect(t, rec, 200, "")
+	if m := settingsMap(t, rec); m["sent"] != false || m["error"] != "Email isn't set up yet. Fill in the server details and save them first." {
+		t.Fatalf("not-configured test email: %v", m)
+	}
 	nocap := w.staff("mailnocap")
 	expect(t, nocap.do("POST", "/admin/settings/email/test", gen.TestEmailRequest{To: "ops@example.com"}), 404, "not_found")
 

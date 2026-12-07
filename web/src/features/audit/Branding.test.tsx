@@ -138,3 +138,29 @@ describe('branding page', () => {
     expect(await screen.findByText("This page isn't available")).toBeInTheDocument()
   })
 })
+
+describe('branding unsaved edits', () => {
+  it('keeps unsaved text edits when the first logo upload creates a draft', async () => {
+    const user = userEvent.setup()
+    let uploaded = false
+    const draft = { ...published, company_name: 'Northgate Construction', tagline: 'Project files for Northgate clients', version: 'd1' }
+    const calls = mockApi(session(), {
+      'GET /admin/branding': () => ({ body: uploaded ? admin({ draft, has_unpublished_changes: true }) : admin() }),
+      ...preview,
+      'PUT /admin/branding/assets/logo': () => {
+        uploaded = true
+        return { body: draft }
+      },
+    })
+    renderAt('/admin/branding')
+    const name = await screen.findByDisplayValue('Northgate Construction')
+    await user.clear(name)
+    await user.type(name, 'Northgate Builders')
+    await user.upload(screen.getByLabelText('Logo for light backgrounds file'), new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }))
+    expect(await screen.findByText('Logo for light backgrounds updated')).toBeInTheDocument()
+    await waitFor(() => expect(calls.filter((c) => c.method === 'GET' && c.path === '/admin/branding').length).toBeGreaterThan(1))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.getByDisplayValue('Northgate Builders')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Project files for Northgate clients')).toBeInTheDocument()
+  }, 20000)
+})

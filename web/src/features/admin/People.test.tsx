@@ -31,12 +31,15 @@ function routes(extra: Record<string, unknown> = {}) {
 }
 
 describe('People', () => {
-  it('lists staff with no actions on the portal admin row', async () => {
+  it('lists staff with only file-transfer access on the portal admin row', async () => {
     mockApi(adminSession(), routes())
     renderAt('/admin/people')
     expect(await screen.findByText('Marcus Lee')).toBeInTheDocument()
     expect(screen.getByText('Portal admin')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'More actions for Jordan Price' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'More actions for Jordan Price' }))
+    expect(await screen.findAllByRole('menuitem')).toHaveLength(1)
+    expect(screen.getByRole('menuitem', { name: 'File-transfer access' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
     expect(screen.getByRole('button', { name: 'More actions for Marcus Lee' })).toBeInTheDocument()
   })
 
@@ -113,5 +116,71 @@ describe('People password reset', () => {
   it('does not offer it without an email address', async () => {
     await menuFor({ ...marcus, email: null })
     expect(screen.queryByRole('menuitem', { name: 'Send password reset' })).toBeNull()
+  })
+})
+
+describe('People file-transfer access', () => {
+  it('lets an admin set protocols for staff, with the every-project warning and only system-enabled apps', async () => {
+    const calls = mockApi(adminSession({ features: { ...adminSession().features, protocols_enabled: ['sftp', 'webdav'] } }), routes({ 'PUT /admin/users/u-staff/protocols': { body: { ...marcus, allowed_protocols: ['webdav'] } } }))
+    renderAt('/admin/people')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'More actions for Marcus Lee' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'File-transfer access' }))
+    const dlg = await screen.findByRole('dialog', { name: /File-transfer access for Marcus Lee/ })
+    expect(within(dlg).getByText(/sees every project they can open/)).toBeInTheDocument()
+    expect(within(dlg).queryByLabelText('FTPS')).toBeNull()
+    await user.click(within(dlg).getByLabelText('SFTP'))
+    await user.click(within(dlg).getByLabelText('WebDAV'))
+    await user.click(within(dlg).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.find((c) => c.method === 'PUT' && c.path === '/admin/users/u-staff/protocols')?.body).toEqual({ allowed_protocols: ['webdav'] }))
+  })
+
+  it('caps a client user at the client setting and explains it', async () => {
+    mockApi(adminSession(), routes({ 'GET /admin/clients/c1': { body: { id: 'c1', name: 'Harbor Health Group', allowed_protocols: ['sftp'] } } }))
+    renderAt('/admin/people')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'Client users' }))
+    await user.click(await screen.findByRole('button', { name: 'More actions for Omar Haddad' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'File-transfer access' }))
+    const dlg = await screen.findByRole('dialog', { name: /File-transfer access for Omar Haddad/ })
+    expect(await within(dlg).findByLabelText('SFTP')).toBeChecked()
+    expect(within(dlg).queryByLabelText('WebDAV')).toBeNull()
+    expect(within(dlg).getByText(/what is switched on for Harbor Health Group/)).toBeInTheDocument()
+    expect(within(dlg).queryByText(/sees every project/)).toBeNull()
+  })
+
+  it('hides the action from staff without protocols.manage', async () => {
+    mockApi(staffSession(['staff.manage']), routes())
+    renderAt('/admin/people')
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Marcus Lee' }))
+    expect(screen.queryByRole('menuitem', { name: 'File-transfer access' })).toBeNull()
+  })
+})
+
+describe('Add staff member with no roles', () => {
+  it('explains and offers to create a role', async () => {
+    mockApi(adminSession(), routes({ 'GET /admin/staff-roles': { body: { items: [] } } }))
+    renderAt('/admin/people')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Add staff member' }))
+    const dlg = await screen.findByRole('dialog', { name: 'Add staff member' })
+    expect(await within(dlg).findByText(/There are no roles yet/)).toBeInTheDocument()
+    await user.click(within(dlg).getByRole('button', { name: 'Create a role' }))
+    expect(await screen.findByRole('dialog', { name: 'New role' })).toBeInTheDocument()
+  })
+})
+
+describe('email actions', () => {
+  it('shows the server reason when resending an invitation is refused', async () => {
+    const invited = { ...omar, status: 'invited' }
+    mockApi(adminSession(), routes({ 'GET /admin/users': { body: { items: [invited] } }, 'POST /admin/users/u-omar/invitation': problem(409, 'email_not_configured', 'Email is not set up yet, so no message can be sent.') }))
+    renderAt('/admin/people')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'Client users' }))
+    await user.click(await screen.findByRole('button', { name: 'More actions for Omar Haddad' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Resend invitation' }))
+    const dlg = await screen.findByRole('dialog', { name: /Resend the invitation/ })
+    await user.click(within(dlg).getByRole('button', { name: 'Resend' }))
+    expect(await within(dlg).findByText('Email is not set up yet, so no message can be sent.')).toBeInTheDocument()
   })
 })

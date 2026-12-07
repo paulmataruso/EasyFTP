@@ -78,6 +78,7 @@ func newEnv(t *testing.T, tlsMode string, opts ...envOpt) *env {
 	app := NewApp(d)
 	o.API = app.API
 	o.Middlewares, o.StrictMiddlewares = app.Middlewares, app.StrictMiddlewares
+	setEmailConfigured(t, pool, true)
 	return &env{t: t, pool: pool, app: app, h: NewHandler(o), writer: w, hasher: hasher, tokens: app.API.tokens}
 }
 
@@ -235,3 +236,18 @@ func expect(t *testing.T, rec *httptest.ResponseRecorder, status int, code strin
 }
 
 func pgText(s string) pgtype.Text { return pgtype.Text{String: s, Valid: true} }
+
+// setEmailConfigured stores (or removes) a sendable SMTP configuration. newEnv
+// turns it on, because most flows under test send invitations.
+func setEmailConfigured(t *testing.T, pool *pgxpool.Pool, on bool) {
+	t.Helper()
+	q := `DELETE FROM app.settings WHERE section = 'email'`
+	if on {
+		q = `INSERT INTO app.settings (section, value, version, updated_at)
+VALUES ('email', '{"enabled":true,"smtp_host":"smtp.example.test","smtp_port":587,"smtp_security":"starttls","from_address":"ef@example.test"}', 1, now())
+ON CONFLICT (section) DO UPDATE SET value = EXCLUDED.value`
+	}
+	if _, err := pool.Exec(context.Background(), q); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -118,6 +118,7 @@ export function useNodeActions(): NodeActions {
         title={`${dialog.type === 'move' ? 'Move' : 'Copy'} ${dialog.nodes.length === 1 ? dialog.nodes[0]!.name : `${dialog.nodes.length} items`}`}
         confirmLabel={dialog.type === 'move' ? 'Move' : 'Copy'}
         excludeIds={new Set(dialog.nodes.filter((n) => n.kind === 'dir').map((n) => n.id))}
+        currentFolderId={dialog.nodes.every((n) => (n.parent_id ?? null) === (dialog.nodes[0]!.parent_id ?? null)) ? (dialog.nodes[0]!.parent_id ?? null) : undefined}
         onClose={() => setDialog(null)}
         onPick={transfer(dialog.type, dialog.nodes)}
       />

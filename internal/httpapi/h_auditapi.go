@@ -273,7 +273,8 @@ func (f auditFilter) where(args *[]any) []string {
 // ---------------------------------------------------------------- rows
 
 const auditSelect = `SELECT e.id::text, e.recorded_at, e.occurred_at, e.event_type, e.category, e.outcome, e.severity,
-  e.actor_type, e.actor_user_id::text, e.actor_username, e.actor_kind, e.actor_role, du.display_name,
+  e.actor_type, e.actor_user_id::text, e.actor_username, e.actor_kind, e.actor_role,
+  COALESCE(du.display_name, CASE WHEN e.actor_type = 'share_link' THEN 'Share link visitor' || COALESCE(' (' || NULLIF(sl.label, '') || ')', '') END),
   e.client_id::text, cl.name, e.project_id::text, p.code::text, p.name,
   e.object_type, e.object_id::text, e.object_name, e.object_path, e.target_path,
   e.source, host(e.source_ip), e.chain_seq, e.failure_reason, e.metadata::text, e.previous_value::text, e.new_value::text,
@@ -281,6 +282,7 @@ const auditSelect = `SELECT e.id::text, e.recorded_at, e.occurred_at, e.event_ty
   e.content_hash, e.prev_hash, e.chain_hash, e.sealed_at, e.schema_version
 FROM audit.events e
 LEFT JOIN app.users du ON du.id = e.actor_user_id
+LEFT JOIN app.share_links sl ON e.actor_type = 'share_link' AND sl.id::text = substr(e.actor_username, 7) AND e.actor_username LIKE 'share:%'
 LEFT JOIN app.clients cl ON cl.id = e.client_id
 LEFT JOIN app.projects p ON p.id = e.project_id`
 
@@ -349,6 +351,9 @@ func auditSummaryText(eventType string) string {
 func (r *auditRow) actor() gen.AuditActor {
 	a := gen.AuditActor{Type: gen.AuditActorType(r.actorType), Username: r.actorUsername, DisplayName: r.actorName,
 		Kind: r.actorKind, Role: r.actorRole, UserId: auditUUIDp(r.actorUserID)}
+	if r.actorType == "share_link" && r.actorUsername != nil && strings.HasPrefix(*r.actorUsername, "share:") {
+		a.ShareId = auditUUIDp(ptr(strings.TrimPrefix(*r.actorUsername, "share:")))
+	}
 	if r.actorType == "user" && r.clientID != nil && r.clientName != nil && (r.actorKind != nil && *r.actorKind == "client") {
 		a.Client = &gen.ClientRef{Id: *grantsUUIDPtr(*r.clientID), Name: *r.clientName}
 	}

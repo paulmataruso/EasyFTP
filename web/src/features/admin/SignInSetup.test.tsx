@@ -147,7 +147,10 @@ describe('Sign-in setup', { timeout: 15000 }, () => {
     renderAt('/admin/people')
     const user = userEvent.setup()
     await screen.findByText('Self Person')
-    expect(screen.queryByRole('button', { name: 'More actions for Jordan Price' })).toBeNull()
+    // The portal admin row offers only file-transfer access, never Set password.
+    await user.click(screen.getByRole('button', { name: 'More actions for Jordan Price' }))
+    expect(screen.queryByRole('menuitem', { name: 'Set password' })).toBeNull()
+    await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'More actions for Self Person' }))
     expect(screen.queryByRole('menuitem', { name: 'Set password' })).toBeNull()
     expect(screen.getByRole('menuitem', { name: /Send password reset/ })).toHaveAttribute('aria-disabled', 'true')

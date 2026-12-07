@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { adminSession, mockApi, problem, renderAt, staffSession } from '../../test/helpers'
@@ -236,5 +236,40 @@ describe('Address rules', { timeout: 15000 }, () => {
     await user.click(screen.getByRole('button', { name: 'Add rule' }))
     expect(await screen.findByText(/lock you out of the admin area/)).toBeInTheDocument()
     expect(screen.getByText(/Your address 192.0.2.5 would be blocked/)).toBeInTheDocument()
+  })
+})
+
+describe('Settings sizes and names', () => {
+  it('enters the largest file in MB or GB and saves bytes', async () => {
+    const upload = { section: 'upload', version: 2, max_file_bytes: 5_000_000_000, chunk_mib: 32, max_concurrent_uploads: 3, abandon_after_hours: 24, default_conflict: 'prompt', denied_extensions: [] }
+    const calls = mockApi(adminSession(), { 'GET /admin/settings/upload': { body: upload }, 'PUT /admin/settings/upload': { body: { ...upload, version: 3 } } })
+    renderAt('/admin/settings/upload')
+    const user = userEvent.setup()
+    const field = await screen.findByLabelText('Largest file')
+    expect(field).toHaveValue(5)
+    expect(screen.getByLabelText('Largest file unit')).toHaveValue('GB')
+    await user.clear(field)
+    await user.type(field, '2')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+    expect((calls.find((c) => c.method === 'PUT')!.body as { max_file_bytes: number }).max_file_bytes).toBe(2_000_000_000)
+  })
+
+  it('names the settings page "Audit settings" so it is not mistaken for the audit log', async () => {
+    mockApi(adminSession(), { 'GET /admin/settings/audit': { body: { section: 'audit', version: 1, retention_years: 7, hot_retention_months: 12 } } })
+    renderAt('/admin/settings/audit')
+    const nav = await screen.findByRole('navigation', { name: 'Settings sections' })
+    expect(within(nav).getByRole('link', { name: 'Audit settings' })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: 'Audit log' })).toBeNull()
+  })
+
+  it('shows the server reason when the test email is refused', async () => {
+    const email = { section: 'email', version: 1, enabled: false, smtp_host: '', smtp_port: 587, smtp_security: 'starttls', smtp_username: '', smtp_password_set: false, from_address: '' }
+    mockApi(adminSession(), { 'GET /admin/settings/email': { body: email }, 'POST /admin/settings/email/test': problem(409, 'email_not_configured', 'Email is not set up yet. Fill in the SMTP server and save first.') })
+    renderAt('/admin/settings/email')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Send a test email to'), 'me@example.com')
+    await user.click(screen.getByRole('button', { name: 'Send test' }))
+    expect(await screen.findByText('Email is not set up yet. Fill in the SMTP server and save first.')).toBeInTheDocument()
   })
 })

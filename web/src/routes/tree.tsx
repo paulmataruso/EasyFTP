@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { createRootRoute, createRoute, Outlet, redirect } from '@tanstack/react-router'
+import { createRootRoute, createRoute, redirect } from '@tanstack/react-router'
+import { RootLayout } from '../pageTitle'
 import { Shell } from '../components/Shell'
 import { queryClient } from '../queryClient'
 import { isUnauthenticated, sessionQuery } from '../session'
 import { NotFoundPage } from './NotFound'
 import { RouteError } from './RouteError'
 
-export const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage })
+export const rootRoute = createRootRoute({ component: RootLayout, notFoundComponent: NotFoundPage })
 
 /** Layout route for every signed-in page. Signed-out visitors go to /login. */
 export const shellRoute = createRoute({

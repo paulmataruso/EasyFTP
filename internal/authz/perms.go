@@ -148,6 +148,17 @@ func ProfilePerms(p Profile, custom []string) PermSet {
 	return 0
 }
 
+// ProfileMaySharePerm reports whether a member's own access profile lets them
+// create share links (still subject to the client grant's can_share and the
+// sharing switches). Share is derived, never stored, so the rule is: the
+// profile must include download and at least one write permission. Read-only
+// members (view and download only) therefore never share; full and
+// contributor do; custom depends on its permission list.
+func ProfileMaySharePerm(p Profile, custom []string) bool {
+	ps := ProfilePerms(p, custom)
+	return ps.Has(PermDownload) && ps&(PermUpload|PermOverwrite|PermCreateDirs|PermRename|PermDelete|PermCopy) != 0
+}
+
 // ValidProfile reports whether p is one of the five known profiles.
 func ValidProfile(p Profile) bool {
 	switch p {

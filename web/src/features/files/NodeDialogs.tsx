@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../../components/Icon'
 import { Banner, Breadcrumbs, Button, Dialog, EmptyState, FieldError, Skeleton, TextField } from '../../components/ui'
 import { errorMessage, fetchNodes, keys, nodeApi, type BulkResult } from './api'
+import { trashKeepPhrase, trashRetentionDays, useSession } from '../../session'
 import type { Node } from './format'
 import { useToast } from '../../components/ui'
 
@@ -124,6 +125,7 @@ export function NewFolderDialog({
 }
 
 export function DeleteDialog({ nodes, onClose, onDone }: { nodes: Node[]; onClose: () => void; onDone?: (r: BulkResult) => void }) {
+  const retention = trashRetentionDays(useSession())
   const notify = useToast()
   const refresh = useRefresh(nodes[0]?.project_id)
   const cancel = useRef<HTMLButtonElement>(null)
@@ -158,7 +160,7 @@ export function DeleteDialog({ nodes, onClose, onDone }: { nodes: Node[]; onClos
         </>
       }
     >
-      <p>{one?.kind === 'dir' ? 'The folder and everything in it move to Trash.' : 'It moves to Trash.'} You can restore it from Trash for 30 days.</p>
+      <p>{one?.kind === 'dir' ? 'The folder and everything in it move to Trash.' : 'It moves to Trash.'} You can restore it from Trash {trashKeepPhrase(retention)}.</p>
       {m.isError && <FieldError>{errorMessage(m.error)}</FieldError>}
     </Dialog>
   )
@@ -176,6 +178,7 @@ export function FolderPickerDialog({
   title,
   confirmLabel,
   excludeIds,
+  currentFolderId,
   startAt,
   onClose,
   onPick,
@@ -186,6 +189,8 @@ export function FolderPickerDialog({
   confirmLabel: string
   /** Folders that cannot be chosen (the items being moved). */
   excludeIds: ReadonlySet<string>
+  /** The folder the items are already in (null = project root); it cannot be the destination. */
+  currentFolderId?: string | null
   startAt?: Level[]
   onClose: () => void
   onPick: (folderId: string | null) => Promise<void>
@@ -199,7 +204,8 @@ export function FolderPickerDialog({
     queryFn: () => fetchNodes(projectId, here.id, 'name', 'asc'),
   })
   const folders = (q.data?.items ?? []).filter((n) => n.kind === 'dir' && !excludeIds.has(n.id))
-  const blocked = excludeIds.has(here.id ?? '')
+  const isCurrent = currentFolderId !== undefined && (here.id ?? null) === currentFolderId
+  const blocked = excludeIds.has(here.id ?? '') || isCurrent
   const confirm = async () => {
     setBusy(true)
     setError(null)
@@ -255,6 +261,7 @@ export function FolderPickerDialog({
           </ul>
         )}
       </div>
+      {isCurrent && <p className="muted" style={{ marginTop: 'var(--space-2)' }}>{confirmLabel === 'Move' ? 'These items are already in this folder. Open another folder to move them.' : 'These items are already in this folder. Open another folder to copy them.'}</p>}
       {error && <FieldError>{error}</FieldError>}
     </Dialog>
   )

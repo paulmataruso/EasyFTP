@@ -93,6 +93,14 @@ export function BrandingPage() {
   return <BrandingContent />;
 }
 
+// Unsaved edits survive an image upload: the form restarts from the new draft, then picks these back up.
+let carriedEdits: Form | null = null;
+function takeCarriedEdits(): Form | null {
+  const f = carriedEdits;
+  carriedEdits = null;
+  return f;
+}
+
 function BrandingContent() {
   const q = useQuery({
     queryKey: KEY,
@@ -138,7 +146,7 @@ function BrandingForm({ data }: { data: BrandingAdmin }) {
   const qc = useQueryClient();
   const toast = useToast();
   const initial = formFrom(data);
-  const [form, setForm] = useState<Form>(initial);
+  const [form, setForm] = useState<Form>(() => takeCarriedEdits() ?? initial);
   const [show, setShow] = useState<"both" | "light" | "dark">("both");
   const [confirm, setConfirm] = useState<null | "discard" | "publish">(null);
   const [reauth, setReauth] = useState<(() => void) | null>(null);
@@ -300,7 +308,10 @@ function BrandingForm({ data }: { data: BrandingAdmin }) {
                   slot={slot}
                   src={logoFor(slot.kind, slot.theme)}
                   hasImage={!!logoFor(slot.kind, slot.theme)}
-                  onChanged={() => void qc.invalidateQueries({ queryKey: KEY })}
+                  onChanged={() => {
+                    carriedEdits = form;
+                    void qc.invalidateQueries({ queryKey: KEY });
+                  }}
                   onReauth={onReauth}
                 />
               ))}

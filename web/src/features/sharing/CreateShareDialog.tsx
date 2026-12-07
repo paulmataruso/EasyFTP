@@ -91,8 +91,8 @@ export function CreateShareDialog({ nodeId, nodeName, open, onClose }: CreateSha
         node_id: nodeId,
         kind,
         expires_at: expiryIso(chosen.days),
-        require_email_otp: useOtp,
-        notify_on_download: kind === 'download' && notify,
+        require_email_otp: useOtp && !emailOff,
+        notify_on_download: kind === 'download' && notify && !emailOff,
       }
       if ((usePassword || passwordRequired) && password) body.password = password
       if (useOtp) {
@@ -128,6 +128,7 @@ export function CreateShareDialog({ nodeId, nodeName, open, onClose }: CreateSha
 
   const isFolder = node.data?.kind === 'dir'
   const canUploadRequest = isFolder && session.features.upload_requests_enabled
+  const emailOff = session.features.email_configured === false
   const passwordOn = usePassword || passwordRequired
   const passwordMissing = passwordOn && password.length === 0
   const reauthNeeded = create.error instanceof ApiError && create.error.code === 'reauth_required'
@@ -214,11 +215,15 @@ export function CreateShareDialog({ nodeId, nodeName, open, onClose }: CreateSha
               <div className="switch-row">
                 <div>
                   <label htmlFor="share-otp-switch">Require an email code</label>
-                  <p className="help">Recipients get a one-time code by email before they can open the link.</p>
+                  <p className="help">
+                    {emailOff
+                      ? "Email isn't set up yet, so codes can't be sent. Set up email in Settings to use this."
+                      : 'Recipients get a one-time code by email before they can open the link.'}
+                  </p>
                 </div>
-                <Switch id="share-otp-switch" checked={useOtp} onChange={(e) => setUseOtp(e.target.checked)} />
+                <Switch id="share-otp-switch" checked={useOtp && !emailOff} disabled={emailOff} onChange={(e) => setUseOtp(e.target.checked)} />
               </div>
-              {useOtp && (
+              {useOtp && !emailOff && (
                 <TextField
                   label="Allowed email domains"
                   help="Optional. Separate with commas, for example example.com, partner.test. Leave empty to allow any address."
@@ -230,9 +235,11 @@ export function CreateShareDialog({ nodeId, nodeName, open, onClose }: CreateSha
                 <div className="switch-row">
                   <div>
                     <label htmlFor="share-notify-switch">Notify me when someone downloads</label>
-                    <p className="help">You will get an email the first time each person downloads.</p>
+                    <p className="help">
+                      {emailOff ? "Email isn't set up yet, so notifications can't be sent." : 'You will get an email the first time each person downloads.'}
+                    </p>
                   </div>
-                  <Switch id="share-notify-switch" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+                  <Switch id="share-notify-switch" checked={notify && !emailOff} disabled={emailOff} onChange={(e) => setNotify(e.target.checked)} />
                 </div>
               )}
             </div>

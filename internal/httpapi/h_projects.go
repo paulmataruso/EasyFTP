@@ -251,7 +251,14 @@ func (s *Server) CreateProject(ctx context.Context, req gen.CreateProjectRequest
 		for i, f := range *b.InitialFolders {
 			n, nerr := paths.ValidateName(f)
 			if nerr != nil {
-				return nil, validation("initial_folders["+cpItoa(i)+"]", "name_invalid", "That folder name is not allowed")
+				msg := "That folder name is not allowed"
+				var ne *paths.NameError
+				if errors.As(nerr, &ne) {
+					if d := nameRuleDetail(ne.Rule); d != "" {
+						msg = d
+					}
+				}
+				return nil, validation("initial_folders["+cpItoa(i)+"]", "name_invalid", msg)
 			}
 			if k := paths.FoldKey(n); !seen[k] {
 				seen[k] = true

@@ -141,3 +141,23 @@ describe('admin projects', () => {
     expect(await screen.findByText("This page isn't available")).toBeInTheDocument()
   })
 })
+
+describe('new project quota', () => {
+  it('rejects 0 GB with a plain message instead of calling the server', async () => {
+    mockApi(staffSession(['projects.view_all', 'projects.manage', 'clients.view']), {
+      'GET /admin/projects': { body: { items: [] } },
+      'GET /admin/clients': { body: { items: [{ id: 'c1', name: 'Harbor Health Group' }], next_cursor: null } },
+    })
+    const user = userEvent.setup()
+    renderAt('/admin/projects')
+    await user.click(await screen.findByRole('button', { name: 'New project' }))
+    const dlg = await screen.findByRole('dialog', { name: 'New project', hidden: true })
+    await user.type(within(dlg).getByLabelText('Project name'), 'X')
+    await user.type(within(dlg).getByLabelText('Project code'), 'X-1')
+    await within(dlg).findByRole('option', { name: 'Harbor Health Group' })
+    await user.selectOptions(within(dlg).getByLabelText('Client'), 'c1')
+    await user.type(within(dlg).getByLabelText('Storage quota in GB'), '0')
+    expect(within(dlg).getByText(/greater than 0 GB/)).toBeInTheDocument()
+    expect(within(dlg).getByRole('button', { name: 'Create project' })).toBeDisabled()
+  })
+})

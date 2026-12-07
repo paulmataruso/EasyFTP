@@ -35,6 +35,9 @@ export function fakeSession(over: { user?: Partial<SessionInfo['user']> } & Part
       protocols_available: ['sftp', 'ftps', 'webdav'],
       clamav_enabled: true,
       insecure_transport: false,
+      email_configured: true,
+      trash_retention_days: 30,
+      protocols_enabled: ['sftp', 'ftps', 'webdav'],
     },
     ...rest,
   } as SessionInfo

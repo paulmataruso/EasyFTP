@@ -432,6 +432,13 @@ func (s *Server) CreateShare(ctx context.Context, req gen.CreateShareRequestObje
 			return nil, sharesConflict("sharing_disabled")
 		}
 	}
+	if b.RequireEmailOtp != nil && *b.RequireEmailOtp {
+		if ok, err := s.emailConfigured(ctx); err != nil {
+			return nil, err
+		} else if !ok {
+			return nil, validation("require_email_otp", "email_not_configured", emailOffShareCode)
+		}
+	}
 	pol, err := s.sharesPolicyLoad(ctx)
 	if err != nil {
 		return nil, err
@@ -465,7 +472,7 @@ func (s *Server) CreateShare(ctx context.Context, req gen.CreateShareRequestObje
 		}
 		expires = pgtype.Timestamptz{Time: *b.ExpiresAt, Valid: true}
 	case pol.RequireExpiry:
-		return nil, validation("expires_at", "required", "An expiry is required")
+		return nil, validation("expires_at", "required", "Links must have an expiry date. Choose when this link should stop working.")
 	}
 	prm := sqlc.InsertShareLinkParams{ID: ids.NewUUID(), Kind: string(b.Kind), ProjectID: node.ProjectID, NodeID: node.ID,
 		CreatedBy: pgtype.UUID{Bytes: mustUUIDBytes(p.User.ID), Valid: true}, ExpiresAt: expires,
@@ -707,7 +714,7 @@ func (s *Server) UpdateShare(ctx context.Context, req gen.UpdateShareRequestObje
 		} else if pol, err := s.sharesPolicyLoad(ctx); err != nil {
 			return nil, err
 		} else if pol.RequireExpiry {
-			return nil, validation("expires_at", "required", "An expiry is required")
+			return nil, validation("expires_at", "required", "Links must have an expiry date. Choose when this link should stop working.")
 		}
 		fields = append(fields, "expires_at")
 	}

@@ -3519,8 +3519,11 @@ type Meta struct {
 	ApiVersion *string `json:"api_version,omitempty"`
 
 	// InsecureTransport True in `http` mode. The UI shows the persistent warning banner (admins) and the sign-in notice.
-	InsecureTransport bool    `json:"insecure_transport"`
-	TlsMode           TlsMode `json:"tls_mode"`
+	InsecureTransport bool `json:"insecure_transport"`
+
+	// PasswordResetAvailable Email is configured, so a forgotten-password request can send a reset link. When false the sign-in page tells people to ask an administrator instead.
+	PasswordResetAvailable *bool   `json:"password_reset_available,omitempty"`
+	TlsMode                TlsMode `json:"tls_mode"`
 
 	// Version Server version, for example 0.4.0.
 	Version string `json:"version"`
@@ -4259,7 +4262,7 @@ type SessionInfo struct {
 	Features  struct {
 		ClamavEnabled *bool `json:"clamav_enabled,omitempty"`
 
-		// EmailConfigured SMTP is configured (settings section `email`), so invitation and reset emails can be delivered. Company users only; omitted for client users.
+		// EmailConfigured SMTP is configured (settings section `email`), so invitation, reset, notification and share email-code messages can be delivered. Present for every user.
 		EmailConfigured   *bool `json:"email_configured,omitempty"`
 		InsecureTransport *bool `json:"insecure_transport,omitempty"`
 
@@ -4270,7 +4273,10 @@ type SessionInfo struct {
 		ProtocolsEnabled *[]Protocol `json:"protocols_enabled,omitempty"`
 
 		// SharingEnabled Global sharing switch (settings section `sharing`) AND the caller's client switch. Per-project and per-grant switches are reported on each project.
-		SharingEnabled        bool  `json:"sharing_enabled"`
+		SharingEnabled bool `json:"sharing_enabled"`
+
+		// TrashRetentionDays Days a removed item stays in the trash before it is deleted permanently (retention settings). Present for every user.
+		TrashRetentionDays    *int  `json:"trash_retention_days,omitempty"`
 		UploadRequestsEnabled *bool `json:"upload_requests_enabled,omitempty"`
 	} `json:"features"`
 	Session struct {

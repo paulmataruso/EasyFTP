@@ -144,3 +144,31 @@ describe('create link with a sharing policy', () => {
     expect(await within(dialog).findByText(/checked for viruses or was held/)).toBeInTheDocument()
   })
 })
+
+describe('create link when email is not set up', () => {
+  it('disables the email code switch and explains why', async () => {
+    mockApi(fakeSession({ features: { ...fakeSession().features, email_configured: false } }), {
+      'GET /shares': { body: { items: [] } },
+      'GET /nodes/n9': { body: { id: 'n9', kind: 'file', name: 'a.pdf', path: '/a.pdf' } },
+    })
+    renderAt('/shares?node=n9&name=a.pdf')
+    const dialog = await screen.findByRole('dialog', { name: 'Create share link' })
+    expect(within(dialog).getByLabelText('Require an email code')).toBeDisabled()
+    expect(within(dialog).getByText(/Email isn't set up yet, so codes can't be sent/)).toBeInTheDocument()
+  })
+
+  it('sends no expiry when Never is chosen', async () => {
+    const user = userEvent.setup()
+    const calls = mockApi(fakeSession(), {
+      'GET /shares': { body: { items: [] } },
+      'GET /nodes/n9': { body: { id: 'n9', kind: 'file', name: 'a.pdf', path: '/a.pdf' } },
+      'POST /shares': { status: 201, body: { share: share({ id: 's9', expires_at: null }), token: 'tok', url: 'https://files.example/s/tok' } },
+    })
+    renderAt('/shares?node=n9&name=a.pdf')
+    const dialog = await screen.findByRole('dialog', { name: 'Create share link' })
+    await user.selectOptions(within(dialog).getByLabelText('Expires'), 'never')
+    await user.click(within(dialog).getByRole('button', { name: 'Create link' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/shares')).toBe(true))
+    expect((calls.find((c) => c.path === '/shares' && c.method === 'POST')!.body as { expires_at: unknown }).expires_at).toBeNull()
+  })
+})

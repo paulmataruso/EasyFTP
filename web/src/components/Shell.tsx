@@ -3,7 +3,7 @@
 import { BrandLogo } from './BrandLogo'
 import { CatchBoundary, Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { client, setCsrfToken } from '../api/client'
 import { registerSessionExpiryHandler } from '../sessionExpiry'
 import { uploads } from '../features/files/uploadStore'
@@ -171,6 +171,31 @@ function AccountMenu({ s }: { s: SessionInfo }) {
   )
 }
 
+/** Top-bar search: Enter opens the results page; the box keeps the query while you are on it. */
+function SearchBox() {
+  const navigate = useNavigate()
+  const onSearchPage = useRouterState({ select: (st) => st.location.pathname === '/search' })
+  const urlQuery = useRouterState({ select: (st) => (st.location.pathname === '/search' ? String((st.location.search as { q?: string }).q ?? '') : '') })
+  const [value, setValue] = useState(urlQuery)
+  // Follow the address bar (back/forward, a new search) without an effect.
+  const [seen, setSeen] = useState(urlQuery)
+  if (seen !== urlQuery) {
+    setSeen(urlQuery)
+    if (onSearchPage) setValue(urlQuery)
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const q = value.trim()
+    if (q) void navigate({ to: '/search', search: { q } })
+  }
+  return (
+    <form className="search" role="search" onSubmit={submit}>
+      <Icon name="search" size="lg" />
+      <input type="search" placeholder="Search all my projects" aria-label="Search files" value={value} onChange={(e) => setValue(e.target.value)} />
+    </form>
+  )
+}
+
 export function Shell() {
   const s = useSession()
   const endSession = useEndSession()
@@ -243,10 +268,7 @@ export function Shell() {
       <div className="main">
         <InsecureBanner />
         <header className="topbar" aria-label="Top bar">
-          <label className="search">
-            <Icon name="search" size="lg" />
-            <input type="search" placeholder="Search all my projects" aria-label="Search files" />
-          </label>
+          <SearchBox />
           <div className="topbar__spacer" />
           <Link to="/about" className="icon-btn" aria-label="Help">
             <Icon name="circle-help" size="lg" />

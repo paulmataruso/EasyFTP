@@ -32,3 +32,12 @@ export const can = (s: SessionInfo, c: Capability) => s.user.kind === 'admin' ||
 export const canTeam = (s: SessionInfo, c: ClientCapability) => (s.client_capabilities ?? []).includes(c)
 
 export const isUnauthenticated = (e: unknown) => e instanceof ApiError && e.status === 401
+
+/** Days an item stays in Trash. The server reports it to everyone; 30 is the fallback for an older server. */
+export const trashRetentionDays = (s: SessionInfo) => s.features.trash_retention_days ?? 30
+
+/** "for 30 days" / "for 1 day" / "only until it is emptied" when retention is 0. */
+export function trashKeepPhrase(days: number) {
+  if (days <= 0) return 'only until Trash is emptied'
+  return `for ${days} ${days === 1 ? 'day' : 'days'}`
+}

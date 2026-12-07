@@ -28,10 +28,19 @@ var _ gen.StrictServerInterface = (*Server)(nil)
 func (s *Server) GetMeta(ctx context.Context, _ gen.GetMetaRequestObject) (gen.GetMetaResponseObject, error) {
 	Public(ctx)
 	api := "v1"
+	reset := false
+	if s.core != nil {
+		ok, err := s.core.emailConfigured(ctx)
+		if err != nil {
+			return nil, err
+		}
+		reset = ok
+	}
 	return gen.GetMeta200JSONResponse{
-		Version:           version.Version,
-		TlsMode:           gen.TlsMode(s.tlsMode),
-		InsecureTransport: s.tlsMode == config.TLSHTTP,
-		ApiVersion:        &api,
+		Version:                version.Version,
+		TlsMode:                gen.TlsMode(s.tlsMode),
+		InsecureTransport:      s.tlsMode == config.TLSHTTP,
+		ApiVersion:             &api,
+		PasswordResetAvailable: &reset,
 	}, nil
 }

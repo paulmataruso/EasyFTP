@@ -314,7 +314,7 @@ export function Gallery() {
               <TextField label="Email address" type="email" />
             </Dialog>
             <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} onConfirm={() => setConfirm(false)} title="Delete 3 items?" confirmLabel="Delete" destructive>
-              They move to Trash and can be restored for 30 days.
+              They move to Trash and can be restored from there.
             </ConfirmDialog>
           </Section>
 

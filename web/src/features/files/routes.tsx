@@ -8,6 +8,7 @@ import { FilesRoute } from './FilesPage'
 import { HomePage } from './HomePage'
 import { PreviewRoute } from './PreviewPage'
 import { RecentPage } from './RecentPage'
+import { SearchPage } from './SearchPage'
 import { StarredPage } from './StarredPage'
 import { TrashPage } from './TrashPage'
 
@@ -18,6 +19,12 @@ export const publicRoutes: AnyRoute[] = []
 const homeRoute = createRoute({ getParentRoute: () => shellRoute, path: '/', component: HomePage })
 const recentRoute = createRoute({ getParentRoute: () => shellRoute, path: '/recent', component: RecentPage })
 const starredRoute = createRoute({ getParentRoute: () => shellRoute, path: '/starred', component: StarredPage })
+const searchRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/search',
+  component: SearchPage,
+  validateSearch: (s: Record<string, unknown>): { q?: string } => (typeof s.q === 'string' && s.q ? { q: s.q } : {}),
+})
 const trashRoute = createRoute({ getParentRoute: () => shellRoute, path: '/trash', component: TrashPage })
 const filesRoute = createRoute({
   getParentRoute: () => shellRoute,
@@ -27,4 +34,4 @@ const filesRoute = createRoute({
 })
 const previewRoute = createRoute({ getParentRoute: () => shellRoute, path: '/p/$projectId/preview/$', component: PreviewRoute })
 
-export const shellRoutes: AnyRoute[] = [homeRoute, recentRoute, starredRoute, trashRoute, filesRoute, previewRoute]
+export const shellRoutes: AnyRoute[] = [homeRoute, recentRoute, starredRoute, searchRoute, trashRoute, filesRoute, previewRoute]

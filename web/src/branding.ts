@@ -8,6 +8,8 @@ type BrandTokens = components["schemas"]["BrandTokens"];
 
 export interface Branding {
   companyName: string;
+  /** Sign-in page tagline; empty when none is set. */
+  tagline: string;
   logoUrl: string;
   /** Dark-theme logo; equals logoUrl when none was uploaded. */
   logoDarkUrl: string;
@@ -18,6 +20,7 @@ export interface Branding {
 
 const DEFAULTS: Branding = {
   companyName: "Your company",
+  tagline: "",
   logoUrl: "/logo.svg",
   logoDarkUrl: "/logo-dark.svg",
   markUrl: "/mark.svg",
@@ -74,6 +77,7 @@ async function fetchBranding(): Promise<boolean> {
     const phone = data.support_phone ?? undefined;
     publish({
       companyName: data.company_name,
+      tagline: (data.tagline ?? "").trim(),
       logoUrl: data.logo_url ?? DEFAULTS.logoUrl,
       logoDarkUrl: data.logo_dark_url ?? data.logo_url ?? DEFAULTS.logoDarkUrl,
       markUrl: data.logo_url ?? DEFAULTS.markUrl,

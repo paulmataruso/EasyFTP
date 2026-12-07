@@ -8,6 +8,7 @@ import type { components } from '../../api/schema'
 import { Avatar, Badge, Banner, Button, ConfirmDialog, Dialog, DropdownMenu, EmptyState, IconButton, Radio, Select, Skeleton, Switch, TabPanel, Tabs, TextField, useToast, type MenuEntry } from '../../components/ui'
 import { NotFoundPage } from '../../routes/NotFound'
 import { can, useSession } from '../../session'
+import { UserProtocolsDialog } from './ProtocolAccess'
 import { runUserAction, USER_ACTION_DONE, type ClientDetail, type UserAction, type UserSummary } from './clientsApi'
 import { SetPasswordDialog, SignInSetup, canSetPassword, createdMessage, signInBody, signInErrors, signInReady, useSignInState } from './SignInSetup'
 import { AdminPage, FormError, PROFILE_LABEL, StatusBadge, errorMessage, fieldErrors, formatDate, formatWhen, isStatus, useReauth } from './lib'
@@ -250,6 +251,7 @@ function PeoplePanel({ c, q, onInvite }: { c: ClientDetail; q: ReturnType<typeof
   const manage = can(s, 'users.manage')
   const [confirm, setConfirm] = useState<UserSummary | null>(null)
   const [setPw, setSetPw] = useState<UserSummary | null>(null)
+  const [proto, setProto] = useState<UserSummary | null>(null)
   const emailOff = s.features.email_configured === false
   const noMail = emailOff ? { disabled: true, hint: 'Email not set up' } : {}
   const act = useMutation({
@@ -264,6 +266,7 @@ function PeoplePanel({ c, q, onInvite }: { c: ClientDetail; q: ReturnType<typeof
   const items = q.data?.items ?? []
   const menu = (u: UserSummary): MenuEntry[] => {
     const e: MenuEntry[] = []
+    if (u.status !== 'deactivated') e.push({ id: 'protocols', label: 'File-transfer access', icon: 'hard-drive', onSelect: () => setProto(u) })
     if (u.status === 'invited') e.push({ id: 'invitation', label: 'Resend invitation', icon: 'mail', ...noMail, onSelect: () => act.mutate({ action: 'invitation', id: u.id }) })
     if (u.status === 'active' && u.client_role !== 'master') e.push({ id: 'suspend', label: 'Suspend', icon: 'ban', danger: true, onSelect: () => setConfirm(u) })
     if (u.status === 'suspended') e.push({ id: 'reactivate', label: 'Reactivate', icon: 'rotate-ccw', onSelect: () => act.mutate({ action: 'reactivate', id: u.id }) })
@@ -361,6 +364,7 @@ function PeoplePanel({ c, q, onInvite }: { c: ClientDetail; q: ReturnType<typeof
         <p>They are signed out and cannot sign in until reactivated.</p>
       </ConfirmDialog>
       {setPw && <SetPasswordDialog user={setPw} onClose={() => setSetPw(null)} />}
+      {proto && <UserProtocolsDialog key={proto.id} user={proto} clientProtocols={c.allowed_protocols ?? []} onClose={() => setProto(null)} />}
     </section>
   )
 }

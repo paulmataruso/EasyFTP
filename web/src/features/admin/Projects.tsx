@@ -22,7 +22,9 @@ import {
 } from '../../components/ui'
 import { can, useSession } from '../../session'
 import type { components } from '../../api/schema'
-import { AdminPage, FormError, StatusBadge, errorMessage, fieldErrors, formatBytes, formatWhen, useCursorPager, useDebounced, useReauth } from './lib'
+import { EditProjectDialog } from './EditProject'
+import { filesLink } from '../files/format'
+import { AdminPage, FormError, StatusBadge, errorMessage, fieldErrors, formatBytes, parseQuotaGb, formatWhen, useCursorPager, useDebounced, useReauth } from './lib'
 import { useToast } from '../../components/ui'
 
 type Project = components['schemas']['ProjectSummary']
@@ -62,6 +64,7 @@ function Projects() {
   const pager = useCursorPager()
   const [creating, setCreating] = useState(false)
   const [archiving, setArchiving] = useState<Project | null>(null)
+  const [editingProject, setEditingProject] = useState<Project | null>(null)
   const [deleting, setDeleting] = useState<Project | null>(null)
 
   const list = useQuery({
@@ -91,6 +94,8 @@ function Projects() {
 
   function menu(p: Project): MenuEntry[] {
     const e: MenuEntry[] = [{ id: 'open', label: 'Open access', icon: 'shield-check', onSelect: () => void navigate({ to: '/admin/projects/$projectId/access', params: { projectId: p.id } }) }]
+    if (p.status !== 'deleted') e.push({ id: 'files', label: 'Open files', icon: 'folder-open', onSelect: () => void navigate(filesLink(p.id, '')) })
+    if (manage && p.status !== 'deleted') e.push({ id: 'edit', label: 'Edit project', icon: 'pencil', onSelect: () => setEditingProject(p) })
     if (manage && p.status === 'active') e.push({ id: 'archive', label: 'Archive', icon: 'archive', onSelect: () => setArchiving(p) })
     if (manage && p.status === 'archived') e.push({ id: 'unarchive', label: 'Unarchive', icon: 'archive-restore', onSelect: () => unarchive.mutate(p) })
     if (manage && p.status !== 'deleted') {
@@ -232,6 +237,7 @@ function Projects() {
       </section>
 
       {creating && <CreateProjectDialog onClose={() => setCreating(false)} />}
+      {editingProject && <EditProjectDialog key={editingProject.id} project={editingProject} onClose={() => setEditingProject(null)} />}
       {archiving && <ArchiveDialog project={archiving} onClose={() => setArchiving(null)} />}
       {deleting && (
         <DeleteDialog
@@ -276,7 +282,7 @@ function CreateProjectDialog({ onClose }: { onClose: () => void }) {
   })
   const create = useMutation({
     mutationFn: async () => {
-      const gb = quota.trim() === '' ? null : Math.round(Number(quota) * 1e9)
+      const gb = parseQuotaGb(quota).bytes
       return unwrap(
         await client.POST('/admin/projects', {
           body: {
@@ -297,7 +303,8 @@ function CreateProjectDialog({ onClose }: { onClose: () => void }) {
     },
   })
   const fe = fieldErrors(create.error)
-  const quotaBad = quota.trim() !== '' && !(Number(quota) >= 0)
+  const quotaError = parseQuotaGb(quota).error
+  const quotaBad = !!quotaError
   // Every project belongs to a client (it organises the SFTP folder layout); the server requires one.
   const noClients = canClients && clients.isSuccess && clients.data.length === 0
   const valid = canClients && code.trim() !== '' && name.trim() !== '' && !quotaBad && clientId !== ''
@@ -352,7 +359,7 @@ function CreateProjectDialog({ onClose }: { onClose: () => void }) {
           inputMode="decimal"
           value={quota}
           onChange={(e) => setQuota(e.target.value)}
-          error={quotaBad ? 'Enter a number of gigabytes.' : fe.quota_bytes}
+          error={quotaError ?? fe.quota_bytes}
         />
         <Switch label="Allow share links in this project" checked={sharing} onChange={(e) => setSharing(e.target.checked)} />
         <FormError error={create.error} />

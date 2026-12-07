@@ -19,6 +19,7 @@ import (
 	"github.com/paulmataruso/easyftp/internal/auditlog"
 	"github.com/paulmataruso/easyftp/internal/authn"
 	"github.com/paulmataruso/easyftp/internal/httpapi/gen"
+	"github.com/paulmataruso/easyftp/internal/mail"
 	"github.com/paulmataruso/easyftp/internal/notify"
 	"github.com/paulmataruso/easyftp/internal/platform/ids"
 	"github.com/paulmataruso/easyftp/internal/store"
@@ -96,6 +97,15 @@ func (c *core) publicLimit(ctx context.Context, bucket string, n int, window tim
 func (c *core) outbox(ctx context.Context, tx pgx.Tx, to, template string, payload map[string]any) error {
 	if to == "" {
 		return nil
+	}
+	// Every caller is an invitation or reset the person must act on: refuse
+	// rather than queue mail that can never be delivered.
+	raw, err := store.Queries(tx).GetEmailSettings(ctx)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	if err != nil || !mail.SettingsConfigured(raw) {
+		return emailNotConfigured(emailOffSetPassword)
 	}
 	b, err := json.Marshal(payload)
 	if err != nil {
@@ -485,6 +495,12 @@ func (s *Server) ForgotPassword(ctx context.Context, req gen.ForgotPasswordReque
 	// Per account (and, with the per-IP limit above, per recipient): excess
 	// requests are dropped silently so the response never changes.
 	if ok, _ := s.limits.allow("forgot-acct|"+ident, 3, time.Hour); !ok {
+		return forgotAccepted, nil
+	}
+	// Without SMTP nothing can be delivered; answer the same way, queue nothing.
+	if ok, err := s.emailConfigured(ctx); err != nil {
+		return nil, mapErr(err)
+	} else if !ok {
 		return forgotAccepted, nil
 	}
 	u, err := s.users.GetByUsername(ctx, ident)

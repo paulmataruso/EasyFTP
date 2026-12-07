@@ -198,7 +198,8 @@ func (c matrixCfg) oracle(path string) PermSet {
 			}
 		}
 		perms = perms.union(cp)
-		if c.canShare && cp["download"] {
+		memberMaySeeShare := c.subject != "memberSel" || c.row != "read_only"
+		if c.canShare && memberMaySeeShare && cp["download"] {
 			shareOK = true
 		}
 	}

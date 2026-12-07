@@ -105,7 +105,7 @@ export function SessionsPanel() {
                     <td>
                       {i.current ? (
                         <Badge variant="success" icon="circle-check">
-                          This browser
+                          This device
                         </Badge>
                       ) : (
                         <Button size="sm" variant="ghost" disabled={revoke.isPending && revoke.variables === i.id} onClick={() => revoke.mutate(i.id)} aria-label={`Sign out ${i.client_description || c.label}`}>
@@ -129,7 +129,7 @@ export function SessionsPanel() {
         title="Sign out other sessions"
         confirmLabel={revokeOthers.isPending ? 'Signing out…' : 'Sign out'}
       >
-        <p>This signs out every other browser and connected app. This browser stays signed in.</p>
+        <p>This signs out every other browser and connected app. This device stays signed in.</p>
         {revokeOthers.isError && <Banner tone="danger">{errorMessage(revokeOthers.error)}</Banner>}
       </ConfirmDialog>
     </section>

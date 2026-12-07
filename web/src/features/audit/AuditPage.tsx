@@ -81,6 +81,17 @@ const OUTCOME_BADGE: Record<string, { variant: BadgeVariant; label: string }> =
     unknown: { variant: "neutral", label: "Unknown" },
   };
 
+/** Who did it, in words. Anonymous visitors of a share link arrive as "share:<id>"; that id means nothing to a reader. */
+export function actorName(a: AuditEventSummary["actor"]): string {
+  const shown = a.display_name && !/^share:/i.test(a.display_name) ? a.display_name : "";
+  if (shown) return shown;
+  const raw = a.username || "";
+  if (a.type === "share_link" || /^share:/i.test(raw))
+    return "Share link visitor";
+  if (raw) return raw;
+  return a.type === "system" ? "System" : "Anonymous";
+}
+
 export function AuditPage() {
   const s = useSession();
   const canView = can(s, "audit.view");
@@ -127,8 +138,11 @@ function AuditContent({
     queryFn: async () => unwrap(await client.GET("/admin/audit/event-types")),
     staleTime: 600_000,
   });
+  // Audit-only staff may not list clients or projects: no request, no filter.
+  const session = useSession();
   const clients = useQuery({
     queryKey: ["audit", "filter-clients"],
+    enabled: can(session, "clients.view"),
     queryFn: async () =>
       unwrap(
         await client.GET("/admin/clients", {
@@ -140,6 +154,7 @@ function AuditContent({
   });
   const projects = useQuery({
     queryKey: ["audit", "filter-projects"],
+    enabled: can(session, "projects.view_all"),
     queryFn: async () =>
       unwrap(
         await client.GET("/admin/projects", {
@@ -780,16 +795,18 @@ function EventRow({
   selected: boolean;
   onOpen: () => void;
 }) {
-  const actor =
-    e.actor.display_name ||
-    e.actor.username ||
-    (e.actor.type === "share_link"
-      ? "Share link"
-      : e.actor.type === "system"
-        ? "System"
-        : "Anonymous");
+  const actor = actorName(e.actor);
   const actorSub = e.actor.client?.name ?? e.actor.role ?? "";
-  const target = e.object?.path ?? e.object?.name ?? e.summary ?? "";
+  // A summary that only repeats the event (its type or label) says nothing new about the target.
+  const sameAsEvent = (t?: string | null) =>
+    !!t &&
+    [e.event_type, label ?? ""].some(
+      (x) => x && x.trim().toLowerCase() === t.trim().toLowerCase(),
+    );
+  const target =
+    e.object?.path ??
+    e.object?.name ??
+    (sameAsEvent(e.summary) ? "" : (e.summary ?? ""));
   const ob = OUTCOME_BADGE[e.outcome] ?? OUTCOME_BADGE.unknown!;
   const unverifiable = e.completeness === "unverifiable";
   const channelLabel = e.channel
@@ -971,7 +988,7 @@ function DetailTab({
       key: "Actor",
       value: (
         <>
-          {d.actor.display_name || d.actor.username || d.actor.type}
+          {actorName(d.actor)}
           <br />
           <span className="meta">
             {[d.actor.client?.name, d.actor.role].filter(Boolean).join(" · ")}

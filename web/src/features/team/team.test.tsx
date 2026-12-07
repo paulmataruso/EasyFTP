@@ -165,3 +165,16 @@ describe('team page', () => {
     expect(api.find('POST', '/team/transfer-master')[1].body).toEqual({ target_user_id: 'u2', password: 'right' })
   })
 })
+
+describe('team without email', () => {
+  it('explains that invitations need the company and hides Invite member', async () => {
+    mockApi({
+      ...sessionHandler({ features: { sharing_enabled: true, protocols_available: [], email_configured: false } }),
+      'GET /team/members': () => ({ items: members, next_cursor: null }),
+      'GET /team/projects': () => projects,
+    })
+    renderAt('/team')
+    expect(await screen.findByText(/Email isn't set up, so you can't invite people yourself/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Invite member' })).toBeNull()
+  })
+})

@@ -30,7 +30,7 @@ const SECTIONS: SectionDef[] = [
   { id: 'upload', label: 'Uploads', cap: 'settings.manage', nav: 'upload' },
   { id: 'storage', label: 'Storage', cap: 'settings.manage', nav: 'storage' },
   { id: 'retention', label: 'Retention', cap: 'settings.manage', nav: 'retention' },
-  { id: 'audit', label: 'Audit log', cap: 'audit.settings', nav: 'audit' },
+  { id: 'audit', label: 'Audit settings', cap: 'audit.settings', nav: 'audit' },
   { id: 'backup', label: 'Backups', cap: 'settings.manage', nav: 'backup' },
 ]
 
@@ -232,9 +232,66 @@ interface Field {
   max?: number
   label: string
   help?: string
-  kind: 'switch' | 'number' | 'text' | 'select' | 'list' | 'secret'
+  kind: 'switch' | 'number' | 'size' | 'text' | 'select' | 'list' | 'secret'
   options?: [string, string][]
   nullable?: boolean
+}
+
+const SIZE_UNITS = [
+  { id: 'MB', bytes: 1_000_000 },
+  { id: 'GB', bytes: 1_000_000_000 },
+] as const
+
+/** A size in bytes entered as a number of MB or GB (the units used everywhere else in the portal). */
+function SizeControl({ id, label, value, invalid, nullable, onChange }: { id: string; label: string; value: unknown; invalid: boolean; nullable?: boolean; onChange: (bytes: number | null, blank: boolean) => void }) {
+  const bytes = typeof value === 'number' ? value : null
+  const [unit, setUnit] = useState<(typeof SIZE_UNITS)[number]['id']>(bytes != null && bytes >= 1_000_000_000 && bytes % 1_000_000_000 === 0 ? 'GB' : 'MB')
+  const per = SIZE_UNITS.find((u) => u.id === unit)!.bytes
+  const [text, setText] = useState(bytes == null ? '' : String(bytes / per))
+  // Follow the saved value when it changes from outside (after a reload or a save).
+  const shown = text === '' ? null : Math.round(Number(text) * per)
+  if (bytes !== shown && !(bytes == null && shown == null)) {
+    setText(bytes == null ? '' : String(bytes / per))
+  }
+  const emit = (t: string, u: number) => {
+    const empty = t === ''
+    onChange(empty ? null : Math.round(Number(t) * u), empty && !nullable)
+  }
+  return (
+    <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+      <input
+        id={id}
+        className="input input--sm"
+        style={{ width: 120, textAlign: 'right' }}
+        type="number"
+        min={0}
+        step="any"
+        aria-label={label}
+        aria-invalid={invalid ? true : undefined}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value)
+          emit(e.target.value, per)
+        }}
+      />
+      <select
+        className="select select--sm"
+        aria-label={`${label} unit`}
+        value={unit}
+        onChange={(e) => {
+          const u = SIZE_UNITS.find((x) => x.id === e.target.value)!
+          setUnit(u.id)
+          emit(text, u.bytes)
+        }}
+      >
+        {SIZE_UNITS.map((u) => (
+          <option key={u.id} value={u.id}>
+            {u.id}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
 }
 
 function FieldRow({ h, f }: { h: Handle; f: Field }) {
@@ -263,6 +320,21 @@ function FieldRow({ h, f }: { h: Handle; f: Field }) {
             const empty = e.target.value === ''
             h.markBlank(f.path, empty && !f.nullable)
             h.set(f.path, empty ? null : Number(e.target.value))
+          }}
+        />
+      )
+      break
+    case 'size':
+      control = (
+        <SizeControl
+          id={id}
+          label={f.label}
+          value={v}
+          invalid={!!error}
+          nullable={f.nullable}
+          onChange={(bytes, blank) => {
+            h.markBlank(f.path, blank)
+            h.set(f.path, bytes)
           }}
         />
       )
@@ -329,6 +401,7 @@ const num = (path: string[], label: string, help: string | undefined, min: numbe
   min,
   max,
 })
+const size = (path: string[], label: string, help: string | undefined, nullable?: boolean): Field => ({ path, label, help, kind: 'size', nullable })
 const sw = (path: string[], label: string, help?: string): Field => ({ path, label, help, kind: 'switch' })
 
 // ---- screens ---------------------------------------------------------------------------------
@@ -620,7 +693,7 @@ function SectionScreen({ id }: { id: Section }) {
           section="upload"
           title="Uploads"
           fields={[
-            num(['max_file_bytes'], 'Largest file', 'Bytes. Leave empty for no limit.', 1, undefined, true),
+            size(['max_file_bytes'], 'Largest file', 'Leave empty for no limit.', true),
             num(['chunk_mib'], 'Upload chunk size', 'MiB.', 32, 64),
             num(['max_concurrent_uploads'], 'Uploads at once per person', undefined, 1, 32),
             num(['abandon_after_hours'], 'Discard unfinished uploads after', 'Hours.', 1, 720),
@@ -637,7 +710,7 @@ function SectionScreen({ id }: { id: Section }) {
           title="Storage"
           fields={[
             num(['disk_free_floor_percent'], 'Stop uploads when free space falls below', 'Percent of the disk.', 0, 100),
-            num(['protocol_copy_max_bytes'], 'Largest copy through a transfer app', 'Bytes.', 0),
+            size(['protocol_copy_max_bytes'], 'Largest copy through a transfer app', undefined),
             sw(['allow_unversioned'], 'Allow overwriting without keeping a version'),
             { path: ['trash_fail_mode'], label: 'If the trash cannot be written', kind: 'select', options: [['deny', 'Refuse the delete'], ['allow_unrecoverable_audited', 'Delete anyway and record it']] },
             num(['downloads_max_mbps'], 'Download speed limit', 'Megabits per second. Leave empty for no limit.', 1, undefined, true),
@@ -662,7 +735,7 @@ function SectionScreen({ id }: { id: Section }) {
       return (
         <SimpleScreen
           section="audit"
-          title="Audit log"
+          title="Audit settings"
           fields={[num(['retention_years'], 'Keep audit records for', 'Years.', 1, 50), num(['hot_retention_months'], 'Keep searchable for', 'Months.', 1, 600)]}
         />
       )

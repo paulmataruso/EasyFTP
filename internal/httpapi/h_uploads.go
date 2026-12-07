@@ -149,6 +149,9 @@ func upErr(err error) error {
 		var ne *paths.NameError
 		if errors.As(err, &ne) {
 			p.Metadata = map[string]any{"rule": ne.Rule}
+			if d := nameRuleDetail(ne.Rule); d != "" {
+				p.Detail = d
+			}
 		}
 		return p
 	case files.CodeParentMissing:
@@ -419,6 +422,11 @@ func (h *upHooks) upResolveShare(ctx context.Context, svc *files.Service, token 
 	}
 	if meta["filename"] == "" {
 		return nil, ShareUploadTarget{}, upBadMeta("filename", "a file name is required")
+	}
+	if e := strings.TrimSpace(meta["uploader_email"]); e != "" {
+		if _, _, ok := sharesEmail(e); !ok {
+			return nil, ShareUploadTarget{}, upBadMeta("uploader_email", "Enter a valid email address, or leave it empty.")
+		}
 	}
 	nm, err := paths.ValidateName(meta["filename"])
 	if err != nil {

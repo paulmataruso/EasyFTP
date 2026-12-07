@@ -103,7 +103,8 @@ func Evaluate(s Snapshot, path string, now time.Time) Decision {
 
 	// Client side: ceiling, then member narrowing.
 	if u.Kind == KindClient {
-		var mask PermSet // member mask; masters use PermAll
+		var mask PermSet     // member mask; masters use PermAll
+		memberShares := true // the member's own profile allows sharing; masters and all-projects members inherit the grant
 		var memberRows []*MemberAccess
 		switch u.ClientRole {
 		case RoleMaster:
@@ -112,11 +113,13 @@ func Evaluate(s Snapshot, path string, now time.Time) Decision {
 			if u.MemberAccessMode == AccessAllClientProjects {
 				mask = PermAll
 			} else { // selected, or unset (fail closed)
+				memberShares = false
 				for i := range s.MemberAccess {
 					m := &s.MemberAccess[i]
 					if m.UserID == u.ID && m.ProjectID == s.Project.ID && m.RevokedAt == nil {
 						memberRows = append(memberRows, m)
 						mask |= ProfilePerms(m.Profile, m.Permissions)
+						memberShares = memberShares || ProfileMaySharePerm(m.Profile, m.Permissions)
 					}
 				}
 			}
@@ -135,7 +138,7 @@ func Evaluate(s Snapshot, path string, now time.Time) Decision {
 			}
 			anyCeiling = true
 			cp := gp & mask
-			noteContrib(contribution{perms: cp, share: g.CanShare && cp.Has(PermDownload)}, g.ExpiresAt)
+			noteContrib(contribution{perms: cp, share: g.CanShare && memberShares && cp.Has(PermDownload)}, g.ExpiresAt)
 		}
 		if anyCeiling {
 			switch {

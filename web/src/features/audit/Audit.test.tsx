@@ -166,3 +166,40 @@ describe('audit bundle export', { timeout: 15000 }, () => {
     expect(screen.getByText(/A bundle always covers the whole date range/)).toBeInTheDocument()
   })
 })
+
+describe('audit log wording and filters', () => {
+  it('does not ask for clients or projects when the user may not list them', async () => {
+    const calls = mockApi(session(), { ...base, 'GET /admin/audit/events': { body: { items: [ev()], total_estimate: 1 } } })
+    renderAt('/admin/audit')
+    await screen.findByText('Omar Haddad', {}, { timeout: 4000 })
+    expect(calls.some((c) => c.path === '/admin/clients' || c.path === '/admin/projects')).toBe(false)
+    expect(screen.queryByRole('button', { name: /^Client/ })).toBeNull()
+  })
+
+  it('still loads the client and project filters when the user may', async () => {
+    const calls = mockApi(staffSession(['audit.view', 'clients.view', 'projects.view_all']), { ...base, 'GET /admin/audit/events': { body: { items: [ev()], total_estimate: 1 } } })
+    renderAt('/admin/audit')
+    await screen.findByText('Omar Haddad', {}, { timeout: 4000 })
+    await waitFor(() => expect(calls.some((c) => c.path === '/admin/clients')).toBe(true))
+    expect(calls.some((c) => c.path === '/admin/projects')).toBe(true)
+  })
+
+  it('shows share visitors as "Share link visitor" and does not repeat the event as the target', async () => {
+    const row = ev({ actor: { type: 'share_link', username: 'share:0190a000-0000-7000-8000-00000000abcd' }, object: undefined, summary: 'file.upload.completed', source_ip: '203.0.113.9' })
+    mockApi(session(), { ...base, 'GET /admin/audit/events': { body: { items: [row], total_estimate: 1 } } })
+    renderAt('/admin/audit')
+    expect(await screen.findByText('Share link visitor', {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(screen.queryByText(/share:0190/)).toBeNull()
+    // The event column shows the friendly label; the target column must not repeat the raw event name.
+    expect(screen.queryAllByText('file.upload.completed')).toHaveLength(0)
+  })
+})
+
+describe('audit share visitor label', () => {
+  it('keeps the server label when it names the link', async () => {
+    const row = ev({ actor: { type: 'share_link', display_name: 'Share link visitor (Steel drawings)', username: 'share:0190a000-0000-7000-8000-00000000abcd' }, object: undefined })
+    mockApi(session(), { ...base, 'GET /admin/audit/events': { body: { items: [row], total_estimate: 1 } } })
+    renderAt('/admin/audit')
+    expect(await screen.findByText('Share link visitor (Steel drawings)', {}, { timeout: 4000 })).toBeInTheDocument()
+  })
+})

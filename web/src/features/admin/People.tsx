@@ -27,13 +27,14 @@ import {
   type MenuEntry,
 } from '../../components/ui'
 import { can, useSession } from '../../session'
+import { UserProtocolsDialog, protocolSummary } from './ProtocolAccess'
 import { SetPasswordDialog, SignInSetup, canSetPassword, createdMessage, signInBody, signInErrors, signInReady, useSignInState } from './SignInSetup'
 import { AdminPage, FormError, StatusBadge, errorMessage, formatWhen, plural, useCursorPager, useDebounced, useReauth } from './lib'
 
 type User = components['schemas']['UserSummary']
 type Role = components['schemas']['StaffRole']
 
-const PROTOCOL_ON = (u: User) => (u.allowed_protocols.length > 0 ? 'On' : 'Off')
+const PROTOCOL_ON = (u: User) => (u.allowed_protocols.length > 0 ? protocolSummary(u.allowed_protocols) : 'Off')
 
 function PersonCell({ u }: { u: User }) {
   return (
@@ -52,14 +53,14 @@ function isLocked(u: User): boolean {
   return !!l && new Date(l) > new Date()
 }
 
-type Action = 'suspend' | 'reactivate' | 'reset' | 'unlock' | 'invite' | 'role' | 'setpw'
+type Action = 'suspend' | 'reactivate' | 'reset' | 'unlock' | 'invite' | 'role' | 'setpw' | 'protocols'
 
 function useUserActions() {
   const qc = useQueryClient()
   const toast = useToast()
   const reauth = useReauth()
   return useMutation({
-    mutationFn: async (a: { action: Exclude<Action, 'setpw'>; user: User; reason?: string; roleId?: string }) => {
+    mutationFn: async (a: { action: Exclude<Action, 'setpw' | 'protocols'>; user: User; reason?: string; roleId?: string }) => {
       const path = { user_id: a.user.id }
       switch (a.action) {
         case 'suspend':
@@ -90,10 +91,12 @@ function useUserActions() {
   })
 }
 
-function rowMenu(u: User, allowed: boolean, ask: (a: Action) => void, staff: boolean, emailOff: boolean, selfId: string): MenuEntry[] {
-  if (!allowed || u.kind === 'admin') return []
+function rowMenu(u: User, allowed: boolean, ask: (a: Action) => void, staff: boolean, emailOff: boolean, selfId: string, canProtocols = false): MenuEntry[] {
+  const proto: MenuEntry[] = canProtocols && u.status !== 'deactivated' ? [{ id: 'protocols', label: 'File-transfer access', icon: 'hard-drive', onSelect: () => ask('protocols') }] : []
+  if (u.kind === 'admin') return proto
+  if (!allowed) return proto
   const noMail = emailOff ? { disabled: true, hint: 'Email not set up' } : {}
-  const items: MenuEntry[] = []
+  const items: MenuEntry[] = [...proto]
   if (staff) items.push({ id: 'role', label: 'Change role', icon: 'shield', onSelect: () => ask('role') })
   if (u.status === 'invited') items.push({ id: 'invite', label: 'Resend invitation', icon: 'mail', ...noMail, onSelect: () => ask('invite') })
   // The server refuses a reset unless the person is active and has an email address.
@@ -118,7 +121,7 @@ function UserActionsDialogs({ pending, roles, close }: { pending: { action: Acti
   async function run(extra: { reason?: string; roleId?: string } = {}) {
     if (!pending) return
     try {
-      if (pending.action === 'setpw') return
+      if (pending.action === 'setpw' || pending.action === 'protocols') return
       await m.mutateAsync({ action: pending.action, user: pending.user, ...extra })
       done()
     } catch {
@@ -172,6 +175,7 @@ function UserActionsDialogs({ pending, roles, close }: { pending: { action: Acti
         </div>
       </Dialog>
       {open === 'setpw' && pending && <SetPasswordDialog user={pending.user} onClose={done} />}
+      {open === 'protocols' && pending && <UserProtocolsDialog key={pending.user.id} user={pending.user} onClose={done} />}
       <ConfirmDialog
         open={open === 'reset'}
         onClose={done}
@@ -260,7 +264,7 @@ function StaffTab({ roles }: { roles: Role[] }) {
             </thead>
             <tbody>
               {q.data.map((u) => {
-                const items = rowMenu(u, true, (action) => setPending({ action, user: u }), true, emailOff, s.user.id)
+                const items = rowMenu(u, true, (action) => setPending({ action, user: u }), true, emailOff, s.user.id, can(s, 'protocols.manage'))
                 return (
                   <tr key={u.id}>
                     <td><PersonCell u={u} /></td>
@@ -379,7 +383,7 @@ function ClientUsersTab({ canManage, canClients }: { canManage: boolean; canClie
             </thead>
             <tbody>
               {rows.map((u) => {
-                const items = rowMenu(u, canManage, (action) => setPending({ action, user: u }), false, emailOff, s.user.id)
+                const items = rowMenu(u, canManage, (action) => setPending({ action, user: u }), false, emailOff, s.user.id, canManage)
                 return (
                   <tr key={u.id}>
                     <td><PersonCell u={u} /></td>
@@ -488,8 +492,7 @@ function RoleDialog({ role, caps, open, onClose }: { role: Role | null; caps: co
   )
 }
 
-function RolesTab({ roles, caps }: { roles: Role[]; caps: components['schemas']['CapabilityInfo'][] }) {
-  const [editing, setEditing] = useState<{ role: Role | null } | null>(null)
+function RolesTab({ roles, caps, editing, setEditing }: { roles: Role[]; caps: components['schemas']['CapabilityInfo'][]; editing: { role: Role | null } | null; setEditing: (e: { role: Role | null } | null) => void }) {
   const delegable = caps.filter((c) => c.delegable)
   const locked = caps.filter((c) => !c.delegable)
   const cols = roles.length
@@ -554,7 +557,7 @@ function RolesTab({ roles, caps }: { roles: Role[]; caps: components['schemas'][
 
 // ---- Add staff -------------------------------------------------------------------------------
 
-function AddStaffDialog({ roles, open, onClose }: { roles: Role[]; open: boolean; onClose: () => void }) {
+function AddStaffDialog({ roles, rolesLoaded, open, onClose, onCreateRole }: { roles: Role[]; rolesLoaded: boolean; open: boolean; onClose: () => void; onCreateRole: () => void }) {
   const qc = useQueryClient()
   const toast = useToast()
   const si = useSignInState()
@@ -589,11 +592,17 @@ function AddStaffDialog({ roles, open, onClose }: { roles: Role[]; open: boolean
       <form className="admin-dialog-grid" onSubmit={(e) => { e.preventDefault(); if (!m.isPending && signInReady(si.value) && name && role) m.mutate() }}>
         <TextField label="Full name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         <SignInSetup state={si} emailLabel="Email address" errors={signInErrors(m.error)} invitationHelp="They get an email to set a password." />
-        <Select label="Role" value={role} onChange={(e) => setRoleId(e.target.value)}>
-          {roles.map((r) => (
-            <option key={r.id} value={r.id}>{r.name}</option>
-          ))}
-        </Select>
+        {rolesLoaded && roles.length === 0 ? (
+          <Banner tone="warning" actions={<Button size="sm" onClick={onCreateRole}>Create a role</Button>}>
+            A role decides what a staff member can do, and you need one before you can add staff. There are no roles yet.
+          </Banner>
+        ) : (
+          <Select label="Role" value={role} onChange={(e) => setRoleId(e.target.value)}>
+            {roles.map((r) => (
+              <option key={r.id} value={r.id}>{r.name}</option>
+            ))}
+          </Select>
+        )}
         {m.isError && <FormError error={m.error} />}
       </form>
     </Dialog>
@@ -609,6 +618,7 @@ function PeopleContent() {
   const tabIds = [staff && 'staff', clientsTab && 'clients', staff && 'roles'].filter(Boolean) as string[]
   const [tab, setTab] = useState(tabIds[0] ?? 'clients')
   const [adding, setAdding] = useState(false)
+  const [editingRole, setEditingRole] = useState<{ role: Role | null } | null>(null)
   const rolesQ = useQuery({
     queryKey: ['admin', 'staff-roles'],
     enabled: staff,
@@ -657,11 +667,23 @@ function PeopleContent() {
           ) : rolesQ.isError || capsQ.isError ? (
             <LoadError error={rolesQ.error ?? capsQ.error} retry={() => { void rolesQ.refetch(); void capsQ.refetch() }} />
           ) : (
-            <RolesTab roles={roles} caps={capsQ.data} />
+            <RolesTab roles={roles} caps={capsQ.data} editing={editingRole} setEditing={setEditingRole} />
           )}
         </TabPanel>
       )}
-      {staff && <AddStaffDialog roles={roles} open={adding} onClose={() => setAdding(false)} />}
+      {staff && (
+        <AddStaffDialog
+          roles={roles}
+          rolesLoaded={rolesQ.isSuccess}
+          open={adding}
+          onClose={() => setAdding(false)}
+          onCreateRole={() => {
+            setAdding(false)
+            setTab('roles')
+            setEditingRole({ role: null })
+          }}
+        />
+      )}
     </main>
   )
 }
