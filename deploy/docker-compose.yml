@@ -159,6 +159,9 @@ services:
     mem_limit: 512m
     environment:
       <<: *easyftp-env
+      # Soft heap target below mem_limit: argon2id (64 MiB per hash) bursts on
+      # cold logins otherwise outrun the GC and the container is OOM-killed.
+      GOMEMLIMIT: 380MiB
     volumes:
       - ${EASYFTP_DATA_ROOT:-/srv/easyftp/data}:/data
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_app_password:/config/secrets/db_app_password:ro
@@ -190,6 +193,7 @@ services:
     mem_limit: 512m
     environment:
       <<: *easyftp-env
+      GOMEMLIMIT: 380MiB
     volumes:
       - ${EASYFTP_DATA_ROOT:-/srv/easyftp/data}:/data
       - ${EASYFTP_LOG_DIR:-/srv/easyftp/logs}/sftpgo:/srv/logs:ro
@@ -266,8 +270,10 @@ services:
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 128m
+    # 128m was OOM-killed by 50 concurrent large downloads through the proxy.
+    mem_limit: 512m
     environment:
+      GOMEMLIMIT: 400MiB
       EASYFTP_TLS_MODE: ${EASYFTP_TLS_MODE:-acme}
       EASYFTP_PUBLIC_HOSTNAME: ${EASYFTP_PUBLIC_HOSTNAME:-localhost}
       EASYFTP_ACME_EMAIL: ${EASYFTP_ACME_EMAIL:-}
