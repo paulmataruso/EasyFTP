@@ -23,6 +23,10 @@ export function VersionsList({ node }: { node: Node }) {
       void qc.invalidateQueries({ queryKey: keys.nodesAll(node.project_id) })
       void qc.invalidateQueries({ queryKey: ['file-node'] })
       void qc.invalidateQueries({ queryKey: ['folder'] })
+      void qc.invalidateQueries({ queryKey: keys.activity(node.id) })
+      // The restored bytes live at the same preview URL: drop the old text and bump the revision the viewer keys on.
+      qc.removeQueries({ queryKey: ['preview-text', node.id] })
+      qc.setQueryData(keys.previewRev(node.id), Date.now())
       notify.show({ message: 'Version restored. The one it replaced stays in history.' })
     },
   })

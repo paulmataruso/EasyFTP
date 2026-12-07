@@ -8,7 +8,7 @@ import { Icon } from '../../components/Icon'
 import { Banner, Dialog, EmptyState, IconButton, Skeleton, TextField } from '../../components/ui'
 import { can, useSession } from '../../session'
 import { ApiError } from '../../api/client'
-import { errorMessage, fetchProjects, keys, type Project } from './api'
+import { errorMessage, fetchAllProjects, fetchProjects, keys, type Project } from './api'
 import { filesLink } from './format'
 
 function ProjectLink({ p, active }: { p: Project; active: boolean }) {
@@ -27,7 +27,7 @@ export function SidebarProjects() {
   const [browse, setBrowse] = useState(false)
   const pathname = useRouterState({ select: (st) => st.location.pathname })
   const activeId = /^\/p\/([^/]+)\//.exec(pathname)?.[1]
-  const q = useQuery({ queryKey: keys.projects(all ? 'all' : 'mine'), queryFn: () => fetchProjects(all ? 'all' : 'mine') })
+  const q = useQuery({ queryKey: keys.projects(all ? 'all' : 'mine'), queryFn: () => fetchAllProjects(all ? 'all' : 'mine') })
   const list = (q.data?.items ?? []).filter((p) => (all ? p.pinned : true))
 
   return (
@@ -60,7 +60,7 @@ export function SidebarProjects() {
 function BrowseDialog({ onClose }: { onClose: () => void }) {
   const [term, setTerm] = useState('')
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: keys.projects('all', term), queryFn: () => fetchProjects('all', term, undefined, 50) })
+  const q = useQuery({ queryKey: keys.projectsBrowse(term), queryFn: () => fetchProjects('all', term, undefined, 50) })
   const pin = useMutation({
     mutationFn: async (p: Project) => {
       const path = { project_id: p.id }

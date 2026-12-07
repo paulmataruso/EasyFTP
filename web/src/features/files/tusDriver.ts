@@ -4,7 +4,7 @@ import { Upload, type HttpRequest } from 'tus-js-client'
 import { queryClient } from '../../queryClient'
 import { sessionQuery } from '../../session'
 import { messageForCode } from './api'
-import { uploads, type DriverFactory } from './uploadStore'
+import { uploads, type DriverFactory, type UploadItem } from './uploadStore'
 
 const ENDPOINT = '/uploads/'
 
@@ -16,6 +16,14 @@ function problemMessage(body: string | undefined): string | undefined {
   } catch {
     return undefined
   }
+}
+
+/**
+ * Resume key. tus-js-client's default (name, type, size, mtime, endpoint) ignores where the file is going, so the
+ * same file sent to another folder would resume the first upload and land in the old folder. Include the destination.
+ */
+export function uploadFingerprint(item: UploadItem, file: File, endpoint: string): string {
+  return ['easyftp', endpoint, item.dest.projectId, item.dest.parentId ?? '', item.conflict, item.relativePath ?? '', file.name, file.type, file.size, file.lastModified].join('|')
 }
 
 /** tus 1.0 uploads to /uploads/ with the session cookie and X-CSRF-Token (api.md section 3). */
@@ -30,11 +38,13 @@ export const tusDriver: DriverFactory = (item, file, cb) => {
   if (item.relativePath) metadata.relative_path = item.relativePath
   if (file.lastModified) metadata.client_mtime = new Date(file.lastModified).toISOString()
 
+  const endpoint = cfg?.tus_endpoint ?? ENDPOINT
   const upload = new Upload(file, {
-    endpoint: cfg?.tus_endpoint ?? ENDPOINT,
+    endpoint,
     chunkSize: cfg?.chunk_size_bytes && cfg.chunk_size_bytes > 0 ? cfg.chunk_size_bytes : 32 * 1024 * 1024,
     retryDelays: [0, 1000, 3000, 5000],
     removeFingerprintOnSuccess: true,
+    fingerprint: async (f) => uploadFingerprint(item, f as File, endpoint),
     metadata,
     onBeforeRequest: (req: HttpRequest) => {
       const csrf = queryClient.getQueryData(sessionQuery.queryKey)?.csrf_token

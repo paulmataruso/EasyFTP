@@ -11,6 +11,7 @@ import * as team from './features/team/routes'
 import { AboutPage } from './routes/About'
 import { HomePage } from './routes/Home'
 import { LoginPage } from './routes/Login'
+import { RouteError } from './routes/RouteError'
 import { rootRoute, shellRoute } from './routes/tree'
 
 // Each feature area owns its routes in src/features/<area>/routes.tsx; this file only assembles them.
@@ -28,7 +29,7 @@ const routeTree = rootRoute.addChildren([
   shellRoute.addChildren([...homeRoute, aboutRoute, ...areas.flatMap((a) => a.shellRoutes)]),
 ])
 
-export const router = createRouter({ routeTree, defaultPreload: 'intent' })
+export const router = createRouter({ routeTree, defaultPreload: 'intent', defaultErrorComponent: RouteError })
 export { routeTree }
 
 declare module '@tanstack/react-router' {

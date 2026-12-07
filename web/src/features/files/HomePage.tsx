@@ -6,7 +6,7 @@ import { client, unwrap } from '../../api/client'
 import { Icon } from '../../components/Icon'
 import { Badge, DataTable, EmptyState, Skeleton, type Column } from '../../components/ui'
 import { can, useSession } from '../../session'
-import { fetchProjects, keys, type Project } from './api'
+import { fetchAllProjects, keys, type Project } from './api'
 import { filesLink, formatBytes, formatDate, previewLink, type Permission } from './format'
 import { NameCell, LocationCell, QueryError } from './parts'
 
@@ -65,7 +65,7 @@ function ProjectsTable({ projects, label }: { projects: Project[]; label: string
 }
 
 function ProjectsSection({ title, scope, pinnedOnly, empty }: { title: string; scope: 'mine' | 'all'; pinnedOnly?: boolean; empty: string }) {
-  const q = useQuery({ queryKey: keys.projects(scope), queryFn: () => fetchProjects(scope) })
+  const q = useQuery({ queryKey: keys.projects(scope), queryFn: () => fetchAllProjects(scope) })
   const id = `h-${title.replace(/\s+/g, '-').toLowerCase()}`
   const items = (q.data?.items ?? []).filter((p) => (pinnedOnly ? p.pinned : true))
   return (

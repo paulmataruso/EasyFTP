@@ -17,6 +17,7 @@ import {
 import { can, useSession } from "../../session";
 import { messageOf } from "../sharing/format";
 import "./branding.css";
+import { reloadBranding } from "../../branding";
 import {
   checksFor,
   contrastRatio,
@@ -206,7 +207,8 @@ function BrandingForm({ data }: { data: BrandingAdmin }) {
     },
     onSuccess: (res) => {
       qc.setQueryData(KEY, res);
-      void qc.invalidateQueries({ queryKey: ["branding"] });
+      // The running app reads branding from a module store, not the query cache.
+      void reloadBranding();
       setConfirm(null);
       toast.show({ message: "Branding published" });
     },

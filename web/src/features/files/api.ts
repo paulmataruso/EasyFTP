@@ -19,11 +19,14 @@ export type SortKey = components['schemas']['Sort']
 
 export const keys = {
   projects: (scope: string, q = '') => ['projects', scope, q] as const,
+  // The browse dialog searches with its own page size, so it must not share the full-list key.
+  projectsBrowse: (q: string) => ['projects', 'browse', q] as const,
   project: (id: string) => ['project', id] as const,
   folder: (projectId: string, path: string) => ['folder', projectId, path] as const,
   nodes: (projectId: string, parent: string | null, sort: string, order: string) => ['nodes', projectId, parent ?? 'root', sort, order] as const,
   nodesAll: (projectId: string) => ['nodes', projectId] as const,
   versions: (nodeId: string) => ['versions', nodeId] as const,
+  previewRev: (nodeId: string) => ['preview-rev', nodeId] as const,
   activity: (nodeId: string) => ['activity', nodeId] as const,
   recent: (projectId?: string) => ['recent', projectId ?? 'all'] as const,
   // The home page's short list. Its own key: the Recent page caches the same
@@ -36,6 +39,21 @@ export const keys = {
 
 export const fetchProjects = async (scope: 'mine' | 'all', q?: string, cursor?: string, limit = 100) =>
   unwrap(await client.GET('/projects', { params: { query: { scope, q: q || undefined, cursor, limit } } }))
+
+const MAX_PROJECT_PAGES = 20
+
+/** Every project in the scope: follows next_cursor (100 per page) up to a sane cap. The API has no pinned filter. */
+export async function fetchAllProjects(scope: 'mine' | 'all') {
+  const items: Project[] = []
+  let cursor: string | undefined
+  for (let page = 0; page < MAX_PROJECT_PAGES; page++) {
+    const res = await fetchProjects(scope, undefined, cursor)
+    items.push(...res.items)
+    if (!res.next_cursor) break
+    cursor = res.next_cursor
+  }
+  return { items, next_cursor: null }
+}
 
 export const fetchProject = async (projectId: string) => unwrap(await client.GET('/projects/{project_id}', { params: { path: { project_id: projectId } } }))
 

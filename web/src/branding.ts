@@ -64,35 +64,49 @@ function publish(next: Branding) {
   listeners.forEach((l) => l());
 }
 
-/** Loads GET /branding once per page load (public, ETag-cached by the browser). Failures keep the defaults. */
+/** Fetches the published branding and applies it. Resolves false when it could not be loaded (defaults/previous values stay). */
+async function fetchBranding(): Promise<boolean> {
+  try {
+    const { data } = await client.GET("/branding");
+    if (!data) return false;
+    applyBrandTokens(data);
+    const email = data.support_email ?? undefined;
+    const phone = data.support_phone ?? undefined;
+    publish({
+      companyName: data.company_name,
+      logoUrl: data.logo_url ?? DEFAULTS.logoUrl,
+      logoDarkUrl: data.logo_dark_url ?? data.logo_url ?? DEFAULTS.logoDarkUrl,
+      markUrl: data.logo_url ?? DEFAULTS.markUrl,
+      supportLine:
+        email || phone
+          ? {
+              text: `Need help? Contact ${data.company_name} support:`,
+              email,
+              phone,
+            }
+          : null,
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Loads GET /branding on first use (public, ETag-cached by the browser). A failed load is retried on the next subscribe. */
 function load() {
   if (started) return;
   started = true;
   // The unit tests render screens without an API; they stub fetch for the calls they assert on.
   if (import.meta.env.MODE === "test") return;
-  client
-    .GET("/branding")
-    .then(({ data }) => {
-      if (!data) return;
-      applyBrandTokens(data);
-      const email = data.support_email ?? undefined;
-      const phone = data.support_phone ?? undefined;
-      publish({
-        companyName: data.company_name,
-        logoUrl: data.logo_url ?? DEFAULTS.logoUrl,
-        logoDarkUrl: data.logo_dark_url ?? data.logo_url ?? DEFAULTS.logoDarkUrl,
-        markUrl: data.logo_url ?? DEFAULTS.markUrl,
-        supportLine:
-          email || phone
-            ? {
-                text: `Need help? Contact ${data.company_name} support:`,
-                email,
-                phone,
-              }
-            : null,
-      });
-    })
-    .catch(() => {});
+  void fetchBranding().then((ok) => {
+    if (!ok) started = false;
+  });
+}
+
+/** Re-fetches the published branding into the running app (after publishing or resetting it). */
+export async function reloadBranding(): Promise<void> {
+  started = true;
+  if (!(await fetchBranding())) started = false;
 }
 
 function subscribe(cb: () => void) {

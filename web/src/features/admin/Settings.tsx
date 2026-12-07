@@ -8,7 +8,7 @@ import type { components } from '../../api/schema'
 import { Icon } from '../../components/Icon'
 import { Badge, Banner, Button, CopyField, FormRow, RadioCard, Skeleton, Switch, useToast } from '../../components/ui'
 import { NotFoundPage } from '../../routes/NotFound'
-import { can, useSession, type Capability } from '../../session'
+import { can, sessionQuery, useSession, type Capability, type SessionInfo } from '../../session'
 import { AdminPage, FormError, errorMessage, formatDate, useReauth } from './lib'
 
 type Section = components['schemas']['SettingsSection']
@@ -32,6 +32,13 @@ const SECTIONS: SectionDef[] = [
   { id: 'audit', label: 'Audit log', cap: 'audit.settings', nav: 'audit' },
   { id: 'backup', label: 'Backups', cap: 'settings.manage', nav: 'backup' },
 ]
+
+const FEATURE_SECTIONS = new Set<Section>(['sharing', 'protocols', 'transport'])
+
+/** The first settings section this user may open, so the Settings nav item never lands on Not Found. */
+export function firstSettingsSection(s: SessionInfo): Section {
+  return (SECTIONS.find((x) => can(s, x.cap)) ?? SECTIONS[0]!).id
+}
 
 function getIn(o: unknown, path: string[]): unknown {
   return path.reduce<unknown>((a, k) => (a && typeof a === 'object' ? (a as Record<string, unknown>)[k] : undefined), o)
@@ -85,6 +92,8 @@ function useSection(section: Section) {
           unwrap(await client.PUT('/admin/settings/{section}', { params: { path: { section } }, body: draft as unknown as components['schemas']['SettingsDocument'] })),
         )
         qc.setQueryData(key, saved)
+        // These sections feed session.features (sharing menu, protocol list, insecure-transport banner).
+        if (FEATURE_SECTIONS.has(section)) void qc.invalidateQueries({ queryKey: sessionQuery.queryKey })
         setDraft(null)
         return true
       } catch (e) {

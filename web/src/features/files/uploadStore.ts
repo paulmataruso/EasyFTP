@@ -72,6 +72,8 @@ export interface UploadStore {
   pauseAll: () => void
   resumeAll: () => void
   clearFinished: () => void
+  /** Cancels everything and empties the queue (sign-out, session expiry). */
+  clear: () => void
   /** Subscribe to finished uploads, e.g. to refresh a folder listing. */
   onComplete: (fn: (item: UploadItem) => void) => () => void
   askConflict: (names: string[]) => Promise<ConflictPolicy | null>
@@ -219,6 +221,15 @@ export function createUploadStore(initialFactory: DriverFactory, maxConcurrent =
         files.delete(i.id)
       }
       set({ items: keep })
+    },
+    clear() {
+      for (const i of state.items) if (i.status !== 'done') drivers.get(i.id)?.cancel()
+      drivers.clear()
+      files.clear()
+      last.clear()
+      const p = state.prompt
+      set({ items: [], prompt: null })
+      p?.resolve(null)
     },
     onComplete(fn) {
       completeListeners.add(fn)

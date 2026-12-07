@@ -3021,12 +3021,13 @@ export interface components {
             /** @description Opaque version of the published branding (changes on publish). */
             version: string;
         };
+        /** @description Absent leaves a field unchanged; an empty string clears an optional text field. */
         BrandingDraftFields: {
             company_name?: string;
-            tagline?: string | null;
-            support_email?: string | null;
-            support_phone?: string | null;
-            email_footer?: string | null;
+            tagline?: string;
+            support_email?: string;
+            support_phone?: string;
+            email_footer?: string;
             brand_color?: string;
         };
         BrandingAdmin: {
@@ -3375,11 +3376,12 @@ export interface components {
         UpdateClientRequest: {
             name?: string;
             code?: string;
-            contact_name?: string | null;
-            contact_email?: string | null;
-            contact_phone?: string | null;
-            address?: string | null;
-            notes?: string | null;
+            contact_name?: string;
+            contact_email?: string;
+            contact_phone?: string;
+            address?: string;
+            /** @description Optional text fields (contact_*, address, notes): absent leaves the value unchanged; an empty string clears it. */
+            notes?: string;
         } & components["schemas"]["ClientProtocolsAndSharing"];
         /** @description Appoint a new client master. Either an existing active member of the client (`existing_user_id`) or a new person (`new_master`). */
         ReplaceMasterRequest: {
@@ -3477,7 +3479,7 @@ export interface components {
             code: string;
             name: string;
             /** Format: uuid */
-            primary_client_id?: string | null;
+            primary_client_id: string;
             description?: string;
             site_address?: string;
             /** Format: int64 */
@@ -3490,9 +3492,11 @@ export interface components {
             code?: string;
             name?: string;
             /** Format: uuid */
-            primary_client_id?: string | null;
-            description?: string | null;
-            site_address?: string | null;
+            primary_client_id?: string;
+            /** @description Empty string clears. */
+            description?: string;
+            /** @description Empty string clears. */
+            site_address?: string;
         };
         ArchiveProjectRequest: {
             mode?: components["schemas"]["ArchivedMode"];
@@ -3576,7 +3580,11 @@ export interface components {
             profile?: components["schemas"]["Profile"];
             permissions?: components["schemas"]["Permission"][];
             can_share?: boolean;
-            expires_at?: components["schemas"]["DateTimeOrNull"];
+            /**
+             * Format: date-time
+             * @description Absent leaves the expiry unchanged; null removes it (no expiry).
+             */
+            expires_at?: string | null;
         };
         /**
          * @description clients = all client principals; client_members = client team members but not the master (needs a DB check-constraint addition); non_admins = everyone except admin and files.access_all holders; principal = one user or client.

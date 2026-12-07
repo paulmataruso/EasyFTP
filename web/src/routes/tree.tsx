@@ -5,6 +5,7 @@ import { Shell } from '../components/Shell'
 import { queryClient } from '../queryClient'
 import { isUnauthenticated, sessionQuery } from '../session'
 import { NotFoundPage } from './NotFound'
+import { RouteError } from './RouteError'
 
 export const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundPage })
 
@@ -13,6 +14,7 @@ export const shellRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'shell',
   component: Shell,
+  errorComponent: RouteError,
   notFoundComponent: NotFoundPage,
   beforeLoad: async ({ location }) => {
     const session = await queryClient.ensureQueryData(sessionQuery).catch((e: unknown) => {

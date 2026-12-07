@@ -120,6 +120,7 @@ export const parentPath = (path: string) => path.replace(/\/[^/]*$/, '')
 
 export const contentUrl = (id: string, disposition: 'attachment' | 'inline' = 'attachment') =>
   `/api/v1/files/${id}/content${disposition === 'inline' ? '?disposition=inline' : ''}`
-export const previewUrl = (id: string) => `/api/v1/files/${id}/preview`
+/** `rev` busts the browser cache when the file's current content changed (the endpoint ignores unknown query params). */
+export const previewUrl = (id: string, rev?: string) => `/api/v1/files/${id}/preview${rev ? `?rev=${encodeURIComponent(rev)}` : ''}`
 export const thumbnailUrl = (id: string) => `/api/v1/files/${id}/thumbnail`
 export const versionUrl = (nodeId: string, versionId: string) => `/api/v1/files/${nodeId}/versions/${versionId}/content`

@@ -2,6 +2,8 @@
 
 import { createRoute, redirect, type AnyRoute } from '@tanstack/react-router'
 import { shellRoute } from '../../routes/tree'
+import { queryClient } from '../../queryClient'
+import { sessionQuery } from '../../session'
 import './admin.css'
 import { AdminSharesPage } from './AdminShares'
 import { ClientDetailPage } from './ClientDetail'
@@ -10,7 +12,7 @@ import { DashboardPage } from './Dashboard'
 import { PeoplePage } from './People'
 import { ProjectAccessPage } from './ProjectAccess'
 import { ProjectsPage } from './Projects'
-import { SettingsPage } from './Settings'
+import { SettingsPage, firstSettingsSection } from './Settings'
 
 // Company-side administration: dashboard, clients, projects, people, settings, shared links.
 // /admin/audit and /admin/branding belong to other areas.
@@ -29,8 +31,9 @@ const projectRedirect = createRoute({
 const settingsRedirect = createRoute({
   getParentRoute: () => shellRoute,
   path: '/admin/settings',
-  beforeLoad: () => {
-    throw redirect({ to: '/admin/settings/$section', params: { section: 'protocols' }, replace: true })
+  beforeLoad: async () => {
+    const s = await queryClient.ensureQueryData(sessionQuery)
+    throw redirect({ to: '/admin/settings/$section', params: { section: firstSettingsSection(s) }, replace: true })
   },
 })
 

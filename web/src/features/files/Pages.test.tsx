@@ -112,7 +112,7 @@ describe('preview', () => {
     })
     renderAt(`/p/${P1}/preview/A-101%20Ground%20Floor%20Plan.pdf`)
     const frame = await screen.findByTitle('Preview of A-101 Ground Floor Plan.pdf')
-    expect(frame).toHaveAttribute('src', `/api/v1/files/${n.id}/preview#navpanes=0&view=FitH`)
+    expect(frame).toHaveAttribute('src', expect.stringMatching(new RegExp(`^/api/v1/files/${n.id}/preview\\?rev=[^#]+#navpanes=0&view=FitH$`)))
     await userEvent.click(await screen.findByRole('button', { name: 'Restore this version' }))
     await waitFor(() => expect(calls.some((c) => c.path === `/files/${n.id}/versions/v1/restore`)).toBe(true))
   })
@@ -131,5 +131,57 @@ describe('preview', () => {
     renderAt(`/p/${P1}/preview/A.pdf`)
     expect(await screen.findByText("This file can't be downloaded.")).toBeInTheDocument()
     expect(screen.queryByTitle(/Preview of/)).toBeNull()
+  })
+})
+
+describe('preview after restoring a version', () => {
+  it('reloads text content and refreshes activity', async () => {
+    const n = { ...node({ name: 'notes.txt', path: '/notes.txt', preview_kind: 'text', mime_type: 'text/plain', version_count: 2 }), breadcrumbs: [], project: { id: P1, name: 'Riverside Clinic Expansion' } }
+    let restored = false
+    const calls = mockApi(fakeSession(), {
+      [`GET /projects/${P1}/nodes/by-path`]: { body: n },
+      [`GET /files/${n.id}/preview`]: { body: 'hello' },
+      [`GET /files/${n.id}/versions`]: {
+        body: {
+          items: [
+            { id: 'v2', node_id: n.id, version_number: 2, size_bytes: 10, created_at: '2026-12-04T09:00:00Z', is_current: true, created_by: { id: 'u', display_name: 'Marcus Lee' } },
+            { id: 'v1', node_id: n.id, version_number: 1, size_bytes: 9, created_at: '2026-11-04T09:00:00Z', is_current: false, created_by: { id: 'u', display_name: 'Marcus Lee' } },
+          ],
+        },
+      },
+      [`POST /files/${n.id}/versions/v1/restore`]: () => {
+        restored = true
+        return { body: n }
+      },
+    })
+    // The viewer fetches the text with a relative URL; node's Request needs an absolute one.
+    const mocked = globalThis.fetch
+    vi.stubGlobal('fetch', (i: RequestInfo | URL, init?: RequestInit) => mocked(typeof i === 'string' ? new URL(i, window.location.origin).href : i, init))
+    const previews = () => calls.filter((c) => c.path === `/files/${n.id}/preview`).length
+    renderAt(`/p/${P1}/preview/notes.txt`)
+    await screen.findByLabelText('File contents')
+    expect(previews()).toBe(1)
+    await userEvent.click(await screen.findByRole('button', { name: 'Restore this version' }))
+    await waitFor(() => expect(restored).toBe(true))
+    await waitFor(() => expect(previews()).toBe(2))
+  })
+})
+
+describe('project lists', () => {
+  it('follows next_cursor so pinned projects past the first page still show in the sidebar', async () => {
+    const calls = mockApi(fakeSession({ capabilities: ['files.access_all'] }), {
+      'GET /projects': (c) =>
+        c.query.get('cursor') === 'c2'
+          ? { body: { items: [project({ id: 'p9', name: 'Late Pinned', pinned: true })], next_cursor: null } }
+          : { body: { items: [project({ pinned: false })], next_cursor: 'c2' } },
+    })
+    renderAt('/recent')
+    expect(await screen.findByRole('link', { name: 'Late Pinned' })).toBeInTheDocument()
+    expect(calls.filter((c) => c.path === '/projects').length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('keeps the browse dialog out of the sidebar cache entry', async () => {
+    const { keys } = await import('./api')
+    expect(keys.projectsBrowse('')).not.toEqual(keys.projects('all', ''))
   })
 })

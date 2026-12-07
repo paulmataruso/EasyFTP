@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { BrandLogo } from './BrandLogo'
-import { Link, Outlet, useNavigate } from '@tanstack/react-router'
+import { CatchBoundary, Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, type ReactNode } from 'react'
 import { client, setCsrfToken } from '../api/client'
+import { registerSessionExpiryHandler } from '../sessionExpiry'
+import { uploads } from '../features/files/uploadStore'
 import { SidebarProjects } from '../features/files/SidebarProjects'
 import { NewMenu } from '../features/files/NewMenu'
 import { can, canTeam, isAdmin, isCompanySide, useSession, type Capability, type SessionInfo } from '../session'
 import { getThemePref, setThemePref, type ThemePref } from '../theme'
+import { RouteError } from '../routes/RouteError'
 import { Icon } from './Icon'
 import { Avatar, DropdownMenu, type MenuEntry } from './ui'
 
@@ -97,9 +100,32 @@ export function InsecureBanner() {
   )
 }
 
-function AccountMenu({ s }: { s: SessionInfo }) {
+/** A page that throws while rendering is replaced by an error panel; the sidebar and top bar stay. */
+function PageBoundary() {
+  // Keyed on the rendered page (not the URL, which changes before the new page replaces the broken one).
+  const page = useRouterState({ select: (st) => st.matches[st.matches.length - 1]?.id })
+  return (
+    <CatchBoundary getResetKey={() => page} errorComponent={RouteError}>
+      <Outlet />
+    </CatchBoundary>
+  )
+}
+
+/** Drops everything that belongs to the signed-in user and goes to /login. */
+function useEndSession() {
   const navigate = useNavigate()
   const qc = useQueryClient()
+  return useCallback(async () => {
+    setCsrfToken(null)
+    uploads.clear()
+    // Leave the shell before dropping the cached session, or its components render without one and throw.
+    await navigate({ to: '/login' })
+    qc.clear()
+  }, [navigate, qc])
+}
+
+function AccountMenu({ s }: { s: SessionInfo }) {
+  const navigate = useNavigate()
   const theme = getThemePref()
   const themeItem = (pref: ThemePref, label: string): MenuEntry => ({
     id: `theme-${pref}`,
@@ -107,14 +133,12 @@ function AccountMenu({ s }: { s: SessionInfo }) {
     icon: theme === pref ? 'check' : undefined,
     onSelect: () => setThemePref(pref),
   })
+  const endSession = useEndSession()
   const signOut = async () => {
     try {
       await client.POST('/auth/logout')
     } finally {
-      setCsrfToken(null)
-      // Leave the shell before dropping the cached session, or its components render without one and throw.
-      await navigate({ to: '/login' })
-      qc.clear()
+      await endSession()
     }
   }
   const items: MenuEntry[] = [
@@ -149,6 +173,16 @@ function AccountMenu({ s }: { s: SessionInfo }) {
 
 export function Shell() {
   const s = useSession()
+  const endSession = useEndSession()
+  // A data request answered "unauthenticated" means the session expired: back to sign-in with a clean slate.
+  useEffect(() => {
+    let done = false
+    return registerSessionExpiryHandler(() => {
+      if (done) return
+      done = true
+      void endSession()
+    })
+  }, [endSession])
   const team = clientNav(s)
   const admin = adminNav(s)
   // Until the password is changed the API refuses everything else, so show a bare frame instead of a nav full of failing queries.
@@ -162,7 +196,7 @@ export function Shell() {
             <AccountMenu s={s} />
           </header>
           <div className="scroll">
-            <Outlet />
+            <PageBoundary />
           </div>
         </div>
       </div>
@@ -220,7 +254,7 @@ export function Shell() {
           <AccountMenu s={s} />
         </header>
         <div className="scroll">
-          <Outlet />
+          <PageBoundary />
         </div>
       </div>
     </div>

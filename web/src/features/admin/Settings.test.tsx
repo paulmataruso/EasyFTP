@@ -128,3 +128,14 @@ describe('Settings', () => {
     expect(await screen.findByText("This page isn't available")).toBeInTheDocument()
   })
 })
+
+describe('Settings save refreshes the session', () => {
+  it('reloads session features after saving protocols', async () => {
+    const calls = mockApi(adminSession(), routes({ 'PUT /admin/settings/protocols': { body: { ...protocols, version: 4, ftp: { enabled: true, port: 2121 } } } }))
+    renderAt('/admin/settings/protocols')
+    const user = await toggleFtp()
+    const before = calls.filter((c) => c.path === '/auth/session').length
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(calls.filter((c) => c.path === '/auth/session').length).toBeGreaterThan(before))
+  })
+})

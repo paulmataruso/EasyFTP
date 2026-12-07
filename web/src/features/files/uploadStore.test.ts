@@ -117,3 +117,13 @@ describe('upload store', () => {
     off()
   })
 })
+
+describe('upload store clear', () => {
+  it('cancels unfinished uploads and empties the queue', () => {
+    const { store, calls } = harness(1)
+    store.add([{ file: file('a') }, { file: file('b') }], dest, 'keep_both')
+    store.clear()
+    expect(calls).toContain('cancel a')
+    expect(store.getSnapshot().items).toEqual([])
+  })
+})

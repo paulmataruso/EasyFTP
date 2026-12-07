@@ -8,17 +8,23 @@ import { Icon } from '../../components/Icon'
 import { Banner, Button, EmptyState, IconButton, Skeleton } from '../../components/ui'
 import { NotFoundPage } from '../../routes/NotFound'
 import { downloadFile } from './actions'
-import { fetchNodeByPath } from './api'
+import { fetchNodeByPath, keys } from './api'
 import { canDownload, filesLink, iconFor, parentPath, previewUrl, scanState, type Node } from './format'
 import { pathFromSplat } from './hooks'
 import { QueryError, ScanBanner } from './parts'
 import { VersionsList } from './Versions'
 
-function TextPreview({ id }: { id: string }) {
+/** Changes whenever the shown content may have: the node's modified time plus a counter bumped by a version restore. */
+function usePreviewRev(node: Node): string {
+  const bump = useQuery({ queryKey: keys.previewRev(node.id), queryFn: () => 0, staleTime: Infinity, gcTime: Infinity })
+  return `${node.modified_at}.${node.version_count ?? 0}.${bump.data ?? 0}`
+}
+
+function TextPreview({ id, rev }: { id: string; rev: string }) {
   const q = useQuery({
-    queryKey: ['preview-text', id],
+    queryKey: ['preview-text', id, rev],
     queryFn: async () => {
-      const res = await fetch(previewUrl(id), { credentials: 'include' })
+      const res = await fetch(previewUrl(id, rev), { credentials: 'include' })
       if (!res.ok) throw new ApiError(res.status, 'The preview could not be loaded.')
       return res.text()
     },
@@ -33,6 +39,7 @@ function TextPreview({ id }: { id: string }) {
 }
 
 function Stage({ node }: { node: Node }) {
+  const rev = usePreviewRev(node)
   const blocked = scanState(node) !== 'clean' || !allowsPreview(node)
   if (blocked && scanState(node) !== 'clean') return <ScanBanner node={node} />
   switch (node.preview_kind) {
@@ -43,17 +50,17 @@ function Stage({ node }: { node: Node }) {
         <iframe
           className="viewer__frame"
           title={`Preview of ${node.name}`}
-          src={`${previewUrl(node.id)}#navpanes=0&view=FitH`}
+          src={`${previewUrl(node.id, rev)}#navpanes=0&view=FitH`}
         />
       )
     case 'image':
       return (
         <div className="paper">
-          <img src={previewUrl(node.id)} alt={node.name} />
+          <img src={previewUrl(node.id, rev)} alt={node.name} />
         </div>
       )
     case 'text':
-      return <TextPreview id={node.id} />
+      return <TextPreview id={node.id} rev={rev} />
     default:
       return (
         <EmptyState
