@@ -40,9 +40,10 @@ Example `INIT_ARGS` (flag names are the ones `easyftp init --help` reports):
 
 ```sh
 # acme
-make init INIT_ARGS="--tls-mode acme --hostname files.example.com --acme-email ops@example.com"
+make init INIT_ARGS="--tls-mode acme --public-hostname files.example.com --acme-email ops@example.com"
 # selfsigned on an IP
-make init INIT_ARGS="--tls-mode selfsigned --hostname 192.168.1.50"
+make init INIT_ARGS="--tls-mode selfsigned --public-hostname 192.168.1.50"
+# any mode: add --clamav for virus scanning (starts the clamav service, profile av)
 # external proxy
 make init INIT_ARGS="--tls-mode external --trusted-proxies 10.0.0.0/8 --http-port 8080"
 ```

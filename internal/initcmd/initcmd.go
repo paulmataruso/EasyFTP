@@ -30,6 +30,7 @@ type Options struct {
 	ACMEEmail      string
 	AllowInsecure  bool
 	FTPEnabled     bool
+	ClamAVEnabled  bool // EASYFTP_CLAMAV_ENABLED and COMPOSE_PROFILES=av (the clamav service)
 	UID, GID       int
 	Force          bool
 }
@@ -143,6 +144,7 @@ func resolve(o *Options) (*config.Config, error) {
 		"EASYFTP_GID":                    fmt.Sprint(o.GID),
 		"EASYFTP_ALLOW_INSECURE_HTTP":    fmt.Sprint(o.AllowInsecure),
 		"EASYFTP_FTP_ENABLED":            fmt.Sprint(o.FTPEnabled),
+		"EASYFTP_CLAMAV_ENABLED":         fmt.Sprint(o.ClamAVEnabled),
 		"EASYFTP_DATA_ROOT":              filepath.Join(o.Dir, "data"),
 		"EASYFTP_CONFIG_DIR":             filepath.Join(o.Dir, "config"),
 		"EASYFTP_POSTGRES_DIR":           filepath.Join(o.Dir, "postgres"),

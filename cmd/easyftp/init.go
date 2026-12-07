@@ -59,6 +59,7 @@ func newInit() *cobra.Command {
 	f.StringVar(&o.ACMEEmail, "acme-email", "", "ACME account email (required in acme mode)")
 	f.BoolVar(&o.AllowInsecure, "allow-insecure-http", false, "required with --tls-mode http")
 	f.BoolVar(&o.FTPEnabled, "ftp-enabled", false, "enable explicit FTPS in the SFTPGo config")
+	f.BoolVar(&o.ClamAVEnabled, "clamav", false, "enable ClamAV scanning (starts the clamav service, profile av; about 1-3 GB RAM)")
 	f.IntVar(&o.UID, "uid", 1000, "runtime user id for app, worker and sftpgo")
 	f.IntVar(&o.GID, "gid", 1000, "runtime group id")
 	f.BoolVar(&o.Force, "force", false, "overwrite existing secrets, keys and generated files")

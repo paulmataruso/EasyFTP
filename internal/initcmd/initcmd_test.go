@@ -370,3 +370,26 @@ func TestEnvRendersPublicPortsAndTrustedProxies(t *testing.T) {
 		}
 	}
 }
+
+func TestEnvClamAV(t *testing.T) {
+	dir := t.TempDir()
+	o := opts(dir)
+	if _, err := Run(o); err != nil {
+		t.Fatal(err)
+	}
+	if env := read(t, dir, ".env"); !strings.Contains(env, "EASYFTP_CLAMAV_ENABLED=false") || strings.Contains(env, "COMPOSE_PROFILES") {
+		t.Fatalf("default: antivirus must be off and no compose profile:\n%s", env)
+	}
+	dir = t.TempDir()
+	o = opts(dir)
+	o.ClamAVEnabled = true
+	if _, err := Run(o); err != nil {
+		t.Fatal(err)
+	}
+	env := read(t, dir, ".env")
+	for _, want := range []string{"EASYFTP_CLAMAV_ENABLED=true", "COMPOSE_PROFILES=av"} {
+		if !strings.Contains(env, want) {
+			t.Errorf(".env lacks %s:\n%s", want, env)
+		}
+	}
+}
