@@ -10,7 +10,6 @@ import { fetchNodeByPath } from './api'
 import { canDownload, filesLink, iconFor, parentPath, previewUrl, scanState, type Node } from './format'
 import { pathFromSplat } from './hooks'
 import { QueryError, ScanBanner } from './parts'
-import { Toasts } from './useNotify'
 import { VersionsList } from './Versions'
 
 function TextPreview({ id }: { id: string }) {
@@ -129,8 +128,8 @@ export function PreviewRoute() {
   const path = pathFromSplat(params._splat)
   if (!params.projectId || !path) return <NotFoundPage />
   return (
-    <Toasts>
+    <>
       <Viewer key={`${params.projectId}:${path}`} projectId={params.projectId} path={path} />
-    </Toasts>
+    </>
   )
 }

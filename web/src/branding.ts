@@ -1,17 +1,102 @@
+import { useSyncExternalStore } from "react";
+import { client } from "./api/client";
+import type { components } from "./api/schema";
+
+type BrandTokens = components["schemas"]["BrandTokens"];
+
 export interface Branding {
-  companyName: string
-  logoUrl: string
-  supportLine: { text: string; email?: string; phone?: string } | null
+  companyName: string;
+  logoUrl: string;
+  supportLine: { text: string; email?: string; phone?: string } | null;
 }
 
 const DEFAULTS: Branding = {
-  companyName: 'Your company',
-  logoUrl: '/logo.svg',
+  companyName: "Your company",
+  logoUrl: "/logo.svg",
   supportLine: null,
+};
+
+/** Maps one theme's derived tokens onto the --brand-* custom properties (see tokens.css); `sfx` is '' or '-dark'. */
+function brandVars(t: BrandTokens, sfx: string, hex?: string): string[] {
+  const out = [
+    `--brand-bg${sfx}:${t.action_bg}`,
+    `--brand-bg-hover${sfx}:${t.action_bg_hover ?? t.action_bg}`,
+    `--brand-on${sfx}:${t.action_fg}`,
+    `--brand-fg${sfx}:${t.link}`,
+    `--brand-subtle${sfx}:${t.selection_bg}`,
+    `--brand-subtle-hover${sfx}:${t.selection_bg}`,
+  ];
+  if (t.border) out.push(`--brand-border${sfx}:${t.border}`);
+  if (hex) out.push(`--brand:${hex}`);
+  return out;
 }
 
-// TODO(Phase 8): fetch GET /api/v1/branding (logo URL, company name, brand colours,
-// support line) and inject the derived --brand-* tokens. Static defaults until then.
+/** The one place the published brand colour reaches the CSS: a <style> block that overrides the default --brand-* set. */
+export function applyBrandTokens(
+  data: Pick<components["schemas"]["Branding"], "brand_color" | "tokens">,
+) {
+  if (typeof document === "undefined") return;
+  const { light, dark } = data.tokens;
+  const css = `:root{${[...brandVars(light, "", data.brand_color), ...brandVars(dark, "-dark")].join(";")}}`;
+  let el = document.getElementById("brand-tokens");
+  if (!el) {
+    el = document.createElement("style");
+    el.id = "brand-tokens";
+    document.head.appendChild(el);
+  }
+  el.textContent = css;
+}
+
+let current: Branding = DEFAULTS;
+let started = false;
+const listeners = new Set<() => void>();
+
+function publish(next: Branding) {
+  current = next;
+  listeners.forEach((l) => l());
+}
+
+/** Loads GET /branding once per page load (public, ETag-cached by the browser). Failures keep the defaults. */
+function load() {
+  if (started) return;
+  started = true;
+  // The unit tests render screens without an API; they stub fetch for the calls they assert on.
+  if (import.meta.env.MODE === "test") return;
+  client
+    .GET("/branding")
+    .then(({ data }) => {
+      if (!data) return;
+      applyBrandTokens(data);
+      const email = data.support_email ?? undefined;
+      const phone = data.support_phone ?? undefined;
+      publish({
+        companyName: data.company_name,
+        logoUrl: data.logo_url ?? DEFAULTS.logoUrl,
+        supportLine:
+          email || phone
+            ? {
+                text: `Need help? Contact ${data.company_name} support:`,
+                email,
+                phone,
+              }
+            : null,
+      });
+    })
+    .catch(() => {});
+}
+
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  load();
+  return () => {
+    listeners.delete(cb);
+  };
+}
+
 export function useBranding(): Branding {
-  return DEFAULTS
+  return useSyncExternalStore(
+    subscribe,
+    () => current,
+    () => DEFAULTS,
+  );
 }

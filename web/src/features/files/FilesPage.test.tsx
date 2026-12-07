@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeSession } from '../../test/session'
-import { mockApi, node, listing, project, problem, renderAt, P1 } from './testUtils'
+import { mockApi, node, listing, project, problem, renderAt, P1 } from '../../test/helpers'
 
 const base = `/p/${P1}/files`
 const folder = node({ name: 'Markups', kind: 'dir', path: '/Markups', size_bytes: null, mime_type: null, preview_kind: 'none', child_count: 2 })
@@ -142,5 +142,38 @@ describe('scan states', () => {
     expect(screen.queryByRole('button', { name: 'Download Bad.zip' })).toBeNull()
     await userEvent.click(screen.getByLabelText('Select Bad.zip'))
     expect(await screen.findByText("This file can't be downloaded.")).toBeInTheDocument()
+  })
+})
+
+describe('share link action', () => {
+  const shareable = node({ id: 'n-share', name: 'Spec.pdf', permissions: ['list', 'download', 'share'] })
+
+  async function select(session = fakeSession(), item = shareable) {
+    mockApi(session, {
+      [`GET /projects/${P1}`]: { body: project() },
+      'GET /projects': { body: { items: [project()], next_cursor: null } },
+      [`GET /projects/${P1}/nodes`]: { body: listing([item]) },
+      'GET /uploads/config': { body: { tus_endpoint: '/uploads/', chunk_size_bytes: 33554432, max_concurrent_uploads: 3, metadata_keys: [] } },
+    })
+    renderAt(base + '/')
+    await userEvent.click(await screen.findByLabelText(`Select ${item.name}`))
+    return screen.findByRole('toolbar', { name: 'Selection' })
+  }
+
+  it('opens the create dialog from the selection bar when share is allowed', async () => {
+    const bar = await select()
+    await userEvent.click(within(bar).getByRole('button', { name: 'Share link' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('is hidden without the share permission or with sharing switched off', async () => {
+    let bar = await select(fakeSession(), node({ name: 'Plain.pdf', permissions: ['list', 'download'] }))
+    expect(within(bar).queryByRole('button', { name: 'Share link' })).toBeNull()
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+    const off = fakeSession()
+    off.features.sharing_enabled = false
+    bar = await select(off)
+    expect(within(bar).queryByRole('button', { name: 'Share link' })).toBeNull()
   })
 })

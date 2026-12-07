@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { adminSession, mockApi, problem, renderAt, staffSession } from './testUtils'
+import { adminSession, mockApi, problem, renderAt, staffSession } from '../../test/helpers'
 
 const base = { username: 'x', allowed_protocols: ['sftp'], created_at: '2026-12-01T09:00:00Z' }
 const jordan = { ...base, id: 'u-admin', kind: 'admin', display_name: 'Jordan Price', email: 'jordan@northgate.example', status: 'active' }

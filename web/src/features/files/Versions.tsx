@@ -4,11 +4,11 @@ import { client, unwrap } from '../../api/client'
 import { errorMessage, keys } from './api'
 import { allows, formatBytes, formatDateTime, versionUrl, type Node } from './format'
 import { QueryError } from './parts'
-import { useNotify } from './useNotify'
+import { useToast } from '../../components/ui'
 
 export function VersionsList({ node }: { node: Node }) {
   const qc = useQueryClient()
-  const notify = useNotify()
+  const notify = useToast()
   const q = useQuery({
     queryKey: keys.versions(node.id),
     queryFn: async () => unwrap(await client.GET('/files/{node_id}/versions', { params: { path: { node_id: node.id } } })),

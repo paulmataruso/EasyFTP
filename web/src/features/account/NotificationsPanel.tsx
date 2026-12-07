@@ -3,7 +3,7 @@ import { client, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'
 import { Banner, Button, FormRow, Skeleton, Switch } from '../../components/ui'
 import { errorMessage } from '../auth/format'
-import { useNotify } from '../auth/useNotify'
+import { useToast } from '../../components/ui'
 
 type Prefs = components['schemas']['NotificationPreferences']
 type Key = keyof Prefs
@@ -21,7 +21,7 @@ const ROWS: { key: Key; label: string; help: string; locked?: string }[] = [
 
 export function NotificationsPanel() {
   const qc = useQueryClient()
-  const notify = useNotify()
+  const notify = useToast()
   const prefs = useQuery({
     queryKey: key,
     queryFn: async () => unwrap(await client.GET('/account/notification-preferences')),

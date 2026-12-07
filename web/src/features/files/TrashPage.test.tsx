@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeSession } from '../../test/session'
-import { mockApi, problem, renderAt, P1 } from './testUtils'
+import { mockApi, problem, renderAt, P1 } from '../../test/helpers'
 
 const item = (id: string, name: string) => ({
   id,

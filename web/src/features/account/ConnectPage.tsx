@@ -6,7 +6,7 @@ import { Icon } from '../../components/Icon'
 import { Badge, Banner, Button, CopyField, EmptyState, Skeleton } from '../../components/ui'
 import { useSession } from '../../session'
 import { errorMessage } from '../auth/format'
-import { useNotify } from '../auth/useNotify'
+import { useToast } from '../../components/ui'
 
 type Endpoint = components['schemas']['ConnectionEndpoint']
 
@@ -33,7 +33,7 @@ function Panel({ id, title, badge, children }: { id: string; title: string; badg
 
 export function ConnectPage() {
   const s = useSession()
-  const notify = useNotify()
+  const notify = useToast()
   const info = useQuery({
     queryKey: ['account', 'connection-info'],
     queryFn: async () => unwrap(await client.GET('/account/connection-info')),

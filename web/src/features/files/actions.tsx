@@ -5,9 +5,11 @@ import { client } from '../../api/client'
 import { errorMessage, keys, messageForCode, nodeApi, summarize } from './api'
 import { allows, allowsAll, canDownload, contentUrl, type Node } from './format'
 import { DeleteDialog, FolderPickerDialog, RenameDialog } from './NodeDialogs'
-import { useNotify } from './useNotify'
+import { useToast } from '../../components/ui'
+import { useSession } from '../../session'
+import { CreateShareDialog } from '../sharing/routes'
 
-type Dialog = { type: 'rename'; node: Node } | { type: 'move' | 'copy'; nodes: Node[]; projectName: string } | { type: 'delete'; nodes: Node[] }
+type Dialog = { type: 'rename'; node: Node } | { type: 'move' | 'copy'; nodes: Node[]; projectName: string } | { type: 'delete'; nodes: Node[] } | { type: 'share'; node: Node }
 
 function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
@@ -35,6 +37,9 @@ export interface NodeActions {
   /** Menu entries for a selection. `open` is shown for a single node. */
   menuFor: (nodes: Node[], opts?: { projectName?: string; onOpen?: (n: Node) => void; onShowInFolder?: (n: Node) => void }) => MenuEntry[]
   rename: (n: Node) => void
+  /** True when the node can be shared: the share permission and sharing switched on for the portal. */
+  canShare: (n: Node) => boolean
+  share: (n: Node) => void
   move: (nodes: Node[], projectName: string) => void
   copy: (nodes: Node[], projectName: string) => void
   remove: (nodes: Node[]) => void
@@ -46,8 +51,10 @@ export interface NodeActions {
 export function useNodeActions(): NodeActions {
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [zipping, setZipping] = useState(false)
-  const notify = useNotify()
+  const notify = useToast()
   const qc = useQueryClient()
+  const session = useSession()
+  const canShare = (n: Node) => allows(n, 'share') && session.features.sharing_enabled
 
   const refresh = (projectId?: string) => {
     if (projectId) void qc.invalidateQueries({ queryKey: keys.nodesAll(projectId) })
@@ -96,7 +103,9 @@ export function useNodeActions(): NodeActions {
   }
 
   const dialogs = dialog ? (
-    dialog.type === 'rename' ? (
+    dialog.type === 'share' ? (
+      <CreateShareDialog projectId={dialog.node.project_id} nodeId={dialog.node.id} nodeName={dialog.node.name} open onClose={() => setDialog(null)} />
+    ) : dialog.type === 'rename' ? (
       <RenameDialog node={dialog.node} onClose={() => setDialog(null)} />
     ) : dialog.type === 'delete' ? (
       <DeleteDialog nodes={dialog.nodes} onClose={() => setDialog(null)} />
@@ -122,6 +131,7 @@ export function useNodeActions(): NodeActions {
     else if (nodes.length > 0 && allowsAll(nodes, 'download') && (nodes.length > 1 || one?.kind === 'dir'))
       out.push({ id: 'zip', label: 'Download as zip', icon: 'file-down', disabled: zipping, onSelect: () => void zip(nodes) })
     if (one && allows(one, 'list')) out.push({ id: 'star', label: one.starred ? 'Remove star' : 'Star', icon: 'star', onSelect: () => star.mutate(one) })
+    if (one && canShare(one)) out.push({ id: 'share', label: 'Share link', icon: 'link', onSelect: () => setDialog({ type: 'share', node: one }) })
     const edit: MenuEntry[] = []
     if (one && allows(one, 'rename')) edit.push({ id: 'rename', label: 'Rename', icon: 'pencil', onSelect: () => setDialog({ type: 'rename', node: one }) })
     if (allowsAll(nodes, 'rename') && opts.projectName)
@@ -141,6 +151,8 @@ export function useNodeActions(): NodeActions {
     dialogs,
     menuFor,
     rename: (node) => setDialog({ type: 'rename', node }),
+    canShare,
+    share: (node) => setDialog({ type: 'share', node }),
     move: (nodes, projectName) => setDialog({ type: 'move', nodes, projectName }),
     copy: (nodes, projectName) => setDialog({ type: 'copy', nodes, projectName }),
     remove: (nodes) => setDialog({ type: 'delete', nodes }),

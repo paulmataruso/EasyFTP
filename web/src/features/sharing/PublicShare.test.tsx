@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeSession } from '../../test/session'
-import { mockApi, problem, renderAt } from './testUtils'
+import { mockApi, problem, renderAt } from '../../test/helpers'
 
 const startShareUpload = vi.hoisted(() => vi.fn<(o: { token: string }) => { abort: () => void }>(() => ({ abort: vi.fn() })))
 vi.mock('./shareUpload', () => ({ startShareUpload }))

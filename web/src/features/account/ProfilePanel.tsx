@@ -4,7 +4,7 @@ import { client, unwrap } from '../../api/client'
 import { Banner, Button, TextField } from '../../components/ui'
 import { sessionQuery, useSession, type SessionInfo } from '../../session'
 import { errorMessage } from '../auth/format'
-import { useNotify } from '../auth/useNotify'
+import { useToast } from '../../components/ui'
 
 export function useUpdateProfile() {
   const qc = useQueryClient()
@@ -19,7 +19,7 @@ export function useUpdateProfile() {
 
 export function ProfilePanel() {
   const s = useSession()
-  const notify = useNotify()
+  const notify = useToast()
   const update = useUpdateProfile()
   const [name, setName] = useState<string | null>(null)
   const value = name ?? s.user.display_name

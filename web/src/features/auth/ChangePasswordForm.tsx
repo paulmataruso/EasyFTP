@@ -5,7 +5,7 @@ import { Banner, Button, PasswordField } from '../../components/ui'
 import { sessionQuery } from '../../session'
 import { errorMessage } from './format'
 import { PasswordChecklist, passwordAcceptable, usePasswordCheck } from './PasswordChecklist'
-import { useNotify } from './useNotify'
+import { useToast } from '../../components/ui'
 import { ApiError } from '../../api/client'
 
 /** Current password, new password, confirmation and the live checklist. Used by Profile and the forced-change page. */
@@ -21,7 +21,7 @@ export function ChangePasswordForm({
   onChanged?: () => void | Promise<void>
 }) {
   const qc = useQueryClient()
-  const notify = useNotify()
+  const notify = useToast()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')

@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { adminSession, mockApi, problem, renderAt, staffSession } from './testUtils'
+import { adminSession, mockApi, problem, renderAt, staffSession } from '../../test/helpers'
 
 const client1 = {
   id: 'c1',

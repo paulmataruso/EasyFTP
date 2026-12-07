@@ -5,7 +5,7 @@ import type { components } from '../../api/schema'
 import { Icon } from '../../components/Icon'
 import { Badge, Banner, Button, ConfirmDialog, EmptyState, Skeleton } from '../../components/ui'
 import { activeAgo, errorMessage } from '../auth/format'
-import { useNotify } from '../auth/useNotify'
+import { useToast } from '../../components/ui'
 
 type AccountSession = components['schemas']['AccountSession']
 
@@ -23,7 +23,7 @@ const CHANNEL: Record<AccountSession['channel'], { label: string; icon: string }
 
 export function SessionsPanel() {
   const qc = useQueryClient()
-  const notify = useNotify()
+  const notify = useToast()
   const [confirmAll, setConfirmAll] = useState(false)
   const list = useQuery({
     queryKey: sessionsKey,

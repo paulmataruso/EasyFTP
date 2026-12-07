@@ -4,7 +4,7 @@ import { Icon } from '../../components/Icon'
 import { Banner, Breadcrumbs, Button, Dialog, EmptyState, FieldError, Skeleton, TextField } from '../../components/ui'
 import { errorMessage, fetchNodes, keys, nodeApi, type BulkResult } from './api'
 import type { Node } from './format'
-import { useNotify } from './useNotify'
+import { useToast } from '../../components/ui'
 
 function useRefresh(projectId?: string) {
   const qc = useQueryClient()
@@ -19,7 +19,7 @@ function useRefresh(projectId?: string) {
 export function RenameDialog({ node, onClose }: { node: Node; onClose: () => void }) {
   const [name, setName] = useState(node.name)
   const ref = useRef<HTMLInputElement>(null)
-  const notify = useNotify()
+  const notify = useToast()
   const refresh = useRefresh(node.project_id)
   const m = useMutation({
     mutationFn: () => nodeApi.rename(node.id, name.trim()),
@@ -81,7 +81,7 @@ export function NewFolderDialog({
 }) {
   const [name, setName] = useState('')
   const ref = useRef<HTMLInputElement>(null)
-  const notify = useNotify()
+  const notify = useToast()
   const refresh = useRefresh(projectId)
   const m = useMutation({
     mutationFn: () => nodeApi.createFolder(projectId, parentId, name.trim()),
@@ -122,7 +122,7 @@ export function NewFolderDialog({
 }
 
 export function DeleteDialog({ nodes, onClose, onDone }: { nodes: Node[]; onClose: () => void; onDone?: (r: BulkResult) => void }) {
-  const notify = useNotify()
+  const notify = useToast()
   const refresh = useRefresh(nodes[0]?.project_id)
   const cancel = useRef<HTMLButtonElement>(null)
   const m = useMutation({

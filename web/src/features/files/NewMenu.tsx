@@ -4,16 +4,15 @@ import { DropdownMenu, type MenuEntry } from '../../components/ui'
 import { useCurrentFolderRoute, useFolderContext } from './hooks'
 import { NewFolderDialog } from './NodeDialogs'
 import { entriesFromInput, startUploads } from './startUploads'
-import { Toasts } from './useNotify'
 import { UploadHost } from './UploadHost'
 
 // Sidebar "New" button (upload files, upload folder, new folder). Also mounts the global upload panel.
 export function NewMenu() {
   return (
-    <Toasts>
+    <>
       <NewMenuInner />
       <UploadHost />
-    </Toasts>
+    </>
   )
 }
 

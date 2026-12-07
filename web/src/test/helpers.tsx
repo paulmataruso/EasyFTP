@@ -2,19 +2,11 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router'
 import { render } from '@testing-library/react'
 import { vi } from 'vitest'
-import { queryClient } from '../../queryClient'
-import { routeTree } from '../../router'
-import type { SessionInfo } from '../../session'
-
-// jsdom does not implement the modal <dialog> API; provide a minimal version for every admin test.
-const dialogProto = HTMLDialogElement.prototype
-dialogProto.showModal = function (this: HTMLDialogElement) {
-  this.setAttribute('open', '')
-}
-dialogProto.close = function (this: HTMLDialogElement) {
-  this.removeAttribute('open')
-  this.dispatchEvent(new Event('close'))
-}
+import { ToastProvider } from '../components/ui'
+import { queryClient } from '../queryClient'
+import { routeTree } from '../router'
+import type { SessionInfo } from '../session'
+import { fakeSession } from './session'
 
 export interface Call {
   method: string
@@ -23,6 +15,17 @@ export interface Call {
   body: unknown
 }
 export type Reply = { status?: number; body?: unknown } | ((c: Call) => { status?: number; body?: unknown })
+
+/** Companyside session helper: staff with the given capabilities, or the portal admin. */
+export function staffSession(capabilities: SessionInfo['capabilities'], over: Parameters<typeof fakeSession>[0] = {}) {
+  return fakeSession({
+    user: { kind: 'staff', username: 'jordan', display_name: 'Jordan Price', client: null, client_role: null, staff_role: { id: 'r1', name: 'Project Manager' } },
+    capabilities,
+    ...over,
+  })
+}
+export const adminSession = (over: Parameters<typeof fakeSession>[0] = {}) =>
+  fakeSession({ user: { kind: 'admin', username: 'admin', display_name: 'Admin', client: null, client_role: null, staff_role: null }, capabilities: [], ...over })
 
 /**
  * Stubs fetch. Keys are 'METHOD /path' relative to /api/v1 (a trailing `*` matches a prefix).
@@ -39,7 +42,11 @@ export function mockApi(session: SessionInfo, routes: Record<string, Reply>) {
       let body: unknown
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         const t = await req.clone().text()
-        body = t ? JSON.parse(t) : undefined
+        try {
+          body = t ? JSON.parse(t) : undefined
+        } catch {
+          body = t // multipart and other non-JSON bodies
+        }
       }
       const call: Call = { method: req.method, path, query: url.searchParams, body }
       calls.push(call)
@@ -64,16 +71,21 @@ export function mockApi(session: SessionInfo, routes: Record<string, Reply>) {
 
 export const problem = (status: number, code: string, detail = code) => ({ status, body: { type: 'about:blank', title: detail, status, detail, code } })
 
-/** Render the real router (so the shell guard runs) at a path. */
-export function renderAt(path: string) {
+/** Render the real router from src/router.tsx inside the app-wide providers (so the shell guard runs) at a path. */
+export function renderRoute(path: string) {
   queryClient.clear()
   const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [path] }) })
-  return render(
+  const rendered = render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   )
+  return Object.assign(rendered, { router })
 }
+
+export const renderAt = renderRoute
 
 export const P1 = '0190a000-0000-7000-8000-0000000000a1'
 export const user = { id: 'u1', display_name: 'Marcus Lee' }

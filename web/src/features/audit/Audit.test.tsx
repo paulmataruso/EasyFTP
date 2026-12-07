@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeSession } from '../../test/session'
-import { mockApi, problem, renderAt, staffSession } from '../sharing/testUtils'
+import { mockApi, problem, renderAt, staffSession } from '../../test/helpers'
 import { breakable } from './format'
 
 const ev = (over = {}) => ({

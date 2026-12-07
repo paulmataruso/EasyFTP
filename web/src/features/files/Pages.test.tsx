@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeSession } from '../../test/session'
-import { mockApi, node, project, problem, renderAt, P1 } from './testUtils'
+import { mockApi, node, project, problem, renderAt, P1 } from '../../test/helpers'
 
 afterEach(() => vi.unstubAllGlobals())
 

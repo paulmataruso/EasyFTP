@@ -38,7 +38,6 @@ import {
 } from './format'
 import { NameCell, QueryError } from './parts'
 import { collectDropped, startUploads } from './startUploads'
-import { Toasts } from './useNotify'
 
 const SORT_COLUMNS: Record<string, SortKey> = { name: 'name', modified: 'modified', size: 'size' }
 
@@ -46,9 +45,9 @@ export function FilesRoute() {
   const params = useParams({ strict: false }) as { projectId?: string; _splat?: string }
   const path = pathFromSplat(params._splat)
   return (
-    <Toasts>
+    <>
       <FilesPage key={`${params.projectId}:${path}`} projectId={params.projectId!} path={path} />
-    </Toasts>
+    </>
   )
 }
 
@@ -240,6 +239,11 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
             {(selectedNodes.length > 1 || single?.kind === 'dir') && allowsAll(selectedNodes, 'download') && (
               <Button variant="ghost" size="sm" icon="file-down" onClick={() => void actions.zip(selectedNodes)} disabled={actions.busy}>
                 Download as zip
+              </Button>
+            )}
+            {single && actions.canShare(single) && (
+              <Button variant="ghost" size="sm" icon="link" onClick={() => actions.share(single)}>
+                Share link
               </Button>
             )}
             {allowsAll(selectedNodes, 'rename') && (

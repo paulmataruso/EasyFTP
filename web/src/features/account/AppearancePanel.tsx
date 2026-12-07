@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Icon } from '../../components/Icon'
 import { getThemePref, setThemePref, type ThemePref } from '../../theme'
-import { useNotify } from '../auth/useNotify'
+import { useToast } from '../../components/ui'
 import { useUpdateProfile } from './ProfilePanel'
 
 const OPTIONS: { pref: ThemePref; label: string; icon: string }[] = [
@@ -36,7 +36,7 @@ function Preview({ pref }: { pref: ThemePref }) {
 export function AppearancePanel() {
   const [pref, setPref] = useState<ThemePref>(getThemePref)
   const update = useUpdateProfile()
-  const notify = useNotify()
+  const notify = useToast()
 
   function choose(next: ThemePref) {
     setPref(next)

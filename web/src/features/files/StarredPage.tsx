@@ -7,7 +7,6 @@ import { useNodeActions } from './actions'
 import { keys } from './api'
 import { filesLink, formatDate, previewLink } from './format'
 import { LocationCell, NameCell, QueryError } from './parts'
-import { Toasts } from './useNotify'
 
 function StarredInner() {
   const navigate = useNavigate()
@@ -93,8 +92,8 @@ function StarredInner() {
 
 export function StarredPage() {
   return (
-    <Toasts>
+    <>
       <StarredInner />
-    </Toasts>
+    </>
   )
 }

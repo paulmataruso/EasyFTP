@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mockApi, problem, renderAt, staffSession } from './testUtils'
+import { mockApi, problem, renderAt, staffSession } from '../../test/helpers'
 
 const project = (over = {}) => ({
   id: 'p1',

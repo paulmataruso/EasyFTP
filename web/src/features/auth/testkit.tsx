@@ -1,12 +1,4 @@
-import { render } from '@testing-library/react'
-import { QueryClientProvider } from '@tanstack/react-query'
-import { RouterProvider, createMemoryHistory, createRoute, createRouter } from '@tanstack/react-router'
-import { queryClient } from '../../queryClient'
-import { LoginPage } from '../../routes/Login'
-import { rootRoute, shellRoute } from '../../routes/tree'
-import * as account from '../account/routes'
-import * as auth from './routes'
-import * as team from '../team/routes'
+import { renderRoute } from '../../test/helpers'
 import { fakeSession } from '../../test/session'
 import type { SessionInfo } from '../../session'
 
@@ -47,30 +39,4 @@ export function sessionHandler(over?: Parameters<typeof fakeSession>[0]): Record
   return { 'GET /auth/session': () => s }
 }
 
-// Only this agent's areas plus a login page and a stub home, so tests don't depend on sibling areas.
-const areas = [auth, account, team]
-const routeTree = rootRoute.addChildren([
-  createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage }),
-  ...areas.flatMap((a) => a.publicRoutes),
-  shellRoute.addChildren([createRoute({ getParentRoute: () => shellRoute, path: '/', component: () => <h1>Home</h1> }), ...areas.flatMap((a) => a.shellRoutes)]),
-])
-
-export function renderAt(path: string) {
-  queryClient.clear()
-  const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [path] }) })
-  render(
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  )
-  return router
-}
-
-// jsdom does not implement the modal <dialog> API; provide a minimal version.
-HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-  this.setAttribute('open', '')
-}
-HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-  this.removeAttribute('open')
-  this.dispatchEvent(new Event('close'))
-}
+export const renderAt = (path: string) => renderRoute(path).router

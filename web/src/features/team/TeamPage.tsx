@@ -5,7 +5,7 @@ import { Avatar, Badge, Banner, Button, DataTable, DropdownMenu, EmptyState, Ico
 import { NotFoundPage } from '../../routes/NotFound'
 import { canTeam, useSession } from '../../session'
 import { errorMessage, formatDateTime } from '../auth/format'
-import { useNotify } from '../auth/useNotify'
+import { useToast } from '../../components/ui'
 import { accessSummary, type TeamMember } from './access'
 import { useMembers, useRefreshTeam } from './api'
 import { AccessDialog, InviteDialog, RemoveDialog, SuspendDialog, TransferDialog } from './Dialogs'
@@ -47,7 +47,7 @@ export function TeamPage() {
 
 function Team() {
   const s = useSession()
-  const notify = useNotify()
+  const notify = useToast()
   const refresh = useRefreshTeam()
   const members = useMembers()
   const [dlg, setDlg] = useState<DialogState | null>(null)

@@ -6,7 +6,6 @@ import { Button, EmptyState, Skeleton } from '../../components/ui'
 import { keys } from './api'
 import { dayLabel, filesLink, formatDateTime, previewLink } from './format'
 import { LocationCell, NameCell, QueryError } from './parts'
-import { Toasts } from './useNotify'
 
 export function RecentPage() {
   const navigate = useNavigate()
@@ -25,7 +24,7 @@ export function RecentPage() {
     else groups.push({ label, rows: [r] })
   }
   return (
-    <Toasts>
+    <>
       <div className="page page--wide">
         <div className="page-title">
           <div>
@@ -93,6 +92,6 @@ export function RecentPage() {
           </div>
         )}
       </div>
-    </Toasts>
+    </>
   )
 }

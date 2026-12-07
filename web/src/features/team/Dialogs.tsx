@@ -5,7 +5,7 @@ import { ApiError, client, unwrap } from '../../api/client'
 import { Banner, Button, ConfirmDialog, Dialog, PasswordField, TextField } from '../../components/ui'
 import { sessionQuery, useSession } from '../../session'
 import { errorMessage } from '../auth/format'
-import { useNotify } from '../auth/useNotify'
+import { useToast } from '../../components/ui'
 import { AccessEditor } from './AccessEditor'
 import { accessFromMember, accessToWrite, emptyAccess, type AccessValue, type TeamMember } from './access'
 import { useRefreshTeam, useTeamProjects } from './api'
@@ -23,7 +23,7 @@ function useAccessState(initial: AccessValue) {
 
 export function InviteDialog({ open, onClose }: DialogProps) {
   const s = useSession()
-  const notify = useNotify()
+  const notify = useToast()
   const refresh = useRefreshTeam()
   const projects = useTeamProjects(open)
   const [email, setEmail] = useState('')
@@ -88,7 +88,7 @@ export function InviteDialog({ open, onClose }: DialogProps) {
 
 export function AccessDialog({ open, onClose, member }: DialogProps & { member: TeamMember }) {
   const s = useSession()
-  const notify = useNotify()
+  const notify = useToast()
   const refresh = useRefreshTeam()
   const projects = useTeamProjects(open)
   const access = useAccessState(accessFromMember(member))
@@ -131,7 +131,7 @@ export function AccessDialog({ open, onClose, member }: DialogProps & { member: 
 }
 
 export function SuspendDialog({ open, onClose, member }: DialogProps & { member: TeamMember }) {
-  const notify = useNotify()
+  const notify = useToast()
   const refresh = useRefreshTeam()
   const suspend = useMutation({
     mutationFn: async () => unwrap(await client.POST('/team/members/{user_id}/suspend', { params: { path: { user_id: member.id } }, body: {} })),
@@ -157,7 +157,7 @@ export function SuspendDialog({ open, onClose, member }: DialogProps & { member:
 }
 
 export function RemoveDialog({ open, onClose, member }: DialogProps & { member: TeamMember }) {
-  const notify = useNotify()
+  const notify = useToast()
   const refresh = useRefreshTeam()
   const remove = useMutation({
     mutationFn: async () => unwrap(await client.DELETE('/team/members/{user_id}', { params: { path: { user_id: member.id } } })),
@@ -185,7 +185,7 @@ export function RemoveDialog({ open, onClose, member }: DialogProps & { member: 
 export function TransferDialog({ open, onClose, member }: DialogProps & { member: TeamMember }) {
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const notify = useNotify()
+  const notify = useToast()
   const [password, setPassword] = useState('')
   const [passwordError, setPasswordError] = useState<string | undefined>()
   const transfer = useMutation({

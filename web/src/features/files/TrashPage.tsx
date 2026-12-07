@@ -1,18 +1,17 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ApiError, client, unwrap } from '../../api/client'
-import { Banner, Button, ConfirmDialog, DataTable, EmptyState, SelectionBar, Skeleton, type Column } from '../../components/ui'
+import { Banner, Button, ConfirmDialog, DataTable, EmptyState, SelectionBar, Skeleton, useToast, type Column } from '../../components/ui'
 import { can, useSession } from '../../session'
 import { errorMessage, keys, messageForCode, summarize, type TrashItem } from './api'
 import { formatBytes, formatDate, iconFor } from './format'
 import { Icon } from '../../components/Icon'
 import { QueryError } from './parts'
-import { Toasts, useNotify } from './useNotify'
 
 function TrashInner() {
   const s = useSession()
   const qc = useQueryClient()
-  const notify = useNotify()
+  const notify = useToast()
   const canPurge = can(s, 'files.access_all')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [confirmPurge, setConfirmPurge] = useState(false)
@@ -183,8 +182,8 @@ function TrashInner() {
 
 export function TrashPage() {
   return (
-    <Toasts>
+    <>
       <TrashInner />
-    </Toasts>
+    </>
   )
 }

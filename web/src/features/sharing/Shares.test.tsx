@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeSession } from '../../test/session'
-import { mockApi, problem, renderAt } from './testUtils'
+import { mockApi, problem, renderAt } from '../../test/helpers'
 
 const share = (over = {}) => ({
   id: 's1',

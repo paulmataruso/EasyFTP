@@ -7,7 +7,6 @@ import { can, useSession } from '../../session'
 import { fetchProjects, keys, type Project } from './api'
 import { filesLink, formatBytes, formatDate, previewLink, type Permission } from './format'
 import { NameCell, LocationCell, QueryError } from './parts'
-import { Toasts } from './useNotify'
 
 export const PROFILE_LABEL: Record<string, string> = {
   full: 'Full access',
@@ -148,7 +147,7 @@ export function HomePage() {
   const s = useSession()
   const all = can(s, 'files.access_all')
   return (
-    <Toasts>
+    <>
       <div className="page page--wide">
         <div className="page-title">
           <div>
@@ -162,6 +161,6 @@ export function HomePage() {
         )}
         <RecentSection />
       </div>
-    </Toasts>
+    </>
   )
 }

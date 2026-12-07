@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { adminSession, mockApi, problem, renderAt, staffSession } from './testUtils'
+import { adminSession, mockApi, problem, renderAt, staffSession } from '../../test/helpers'
 
 const protocols = {
   section: 'protocols',
