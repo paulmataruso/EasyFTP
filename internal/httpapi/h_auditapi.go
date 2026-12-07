@@ -1108,7 +1108,12 @@ func (s *Server) ExportAudit(ctx context.Context, req gen.ExportAuditRequestObje
 
 	pr, pw := io.Pipe()
 	go func() { pw.CloseWithError(stream(pw)) }()
-	name := "audit-" + auditStamp(f.from, "start") + "-" + auditStamp(f.to, "now") + "." + ext
+	now := s.now()
+	to := f.to
+	if to == nil {
+		to = &now
+	}
+	name := "audit-" + auditStamp(f.from, "start") + "-" + auditStamp(to, "") + "." + ext
 	h := gen.ExportAudit200ResponseHeaders{ContentDisposition: ptr(`attachment; filename="` + name + `"`)}
 	switch ctype {
 	case "application/zip":

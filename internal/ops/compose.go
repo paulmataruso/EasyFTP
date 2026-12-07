@@ -100,6 +100,11 @@ func (c *Compose) base(env map[string]string) []string {
 	for _, f := range ComposeFiles(c.DeployDir, env) {
 		args = append(args, "-f", f)
 	}
+	// Antivirus runs in the optional `av` profile; restore, apply and resets
+	// must bring it back whenever it is enabled.
+	if env["EASYFTP_CLAMAV_ENABLED"] == "true" {
+		args = append(args, "--profile", "av")
+	}
 	return args
 }
 

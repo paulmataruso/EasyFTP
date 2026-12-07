@@ -169,6 +169,11 @@ func envVars(cfg *config.Config) []string {
 	if cfg.MinFreeBytes > 0 {
 		m["EASYFTP_MIN_FREE_BYTES"] = fmt.Sprint(cfg.MinFreeBytes)
 	}
+	if cfg.ClamAVEnabled {
+		// Compose reads COMPOSE_PROFILES from --env-file: the clamav service
+		// (profile av) then starts with every plain `docker compose up`.
+		m["COMPOSE_PROFILES"] = "av"
+	}
 	keys := make([]string, 0, len(m))
 	for k := range m {
 		keys = append(keys, k)
