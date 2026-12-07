@@ -110,6 +110,11 @@ export function ConnectPage() {
           {webdav?.url && (
             <>
               <Panel id="c1" title="Windows File Explorer" badge="WebDAV">
+                {webdav.url.startsWith('http://') && (
+                  <Banner tone="warning">
+                    This portal isn{'’'}t using HTTPS yet, and Windows only connects a drive over HTTPS. Until your administrator turns on HTTPS, use WinSCP below instead.
+                  </Banner>
+                )}
                 <ol className="steps">
                   <li>
                     Open File Explorer, right-click <b>This PC</b>, and choose <b>Map network drive</b>.
@@ -126,6 +131,9 @@ export function ConnectPage() {
                 </ol>
                 <div className="form-stack" style={{ marginTop: 'var(--space-3)' }}>
                   <CopyField value={webdav.url} label="WebDAV address" onCopied={copied} />
+                  <p className="help" style={{ margin: 0 }}>
+                    Windows copies files up to 50 MB through a mapped drive. For bigger files, use WinSCP.
+                  </p>
                 </div>
               </Panel>
               <Panel id="c4" title="macOS Finder" badge="WebDAV">

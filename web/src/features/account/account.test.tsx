@@ -146,6 +146,21 @@ describe('connect page', () => {
     expect(screen.getByRole('heading', { name: 'FTPS' })).toBeInTheDocument()
   })
 
+  it('warns that Windows needs HTTPS when the drive address is plain http, and mentions the 50 MB limit', async () => {
+    mockApi({ ...sessionHandler(), 'GET /account/connection-info': () => ({ ...info, webdav: endpoint({ url: 'http://172.16.0.45/dav' }) }) })
+    renderAt('/account/connect')
+    const win = (await screen.findByRole('heading', { name: 'Windows File Explorer' })).closest('section')!
+    expect(within(win).getByText(/Windows only connects a drive over HTTPS/)).toBeInTheDocument()
+    expect(within(win).getByText(/up to 50 MB/)).toBeInTheDocument()
+  })
+
+  it('does not warn about HTTPS when the drive address is https', async () => {
+    mockApi({ ...sessionHandler(), 'GET /account/connection-info': () => info })
+    renderAt('/account/connect')
+    const win = (await screen.findByRole('heading', { name: 'Windows File Explorer' })).closest('section')!
+    expect(within(win).queryByText(/Windows only connects a drive over HTTPS/)).toBeNull()
+  })
+
   it('hides protocols the user does not have', async () => {
     mockApi({ ...sessionHandler({ user: { allowed_protocols: ['webdav'] } }), 'GET /account/connection-info': () => info })
     renderAt('/account/connect')

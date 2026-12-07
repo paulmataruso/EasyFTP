@@ -58,6 +58,16 @@ make up
 
 Published: `172.16.0.45:80` (web) and `172.16.0.45:2222` (SFTP) only. SFTP stays encrypted; web credentials, cookies and files cross the network in cleartext.
 
+Windows mapped drives (WebDAV) and plain HTTP: Windows only sends a password to a WebDAV server over HTTPS, so on an `http` install **Map network drive** fails until each PC is told to allow it. For testing only, on the Windows PC in an administrator Command Prompt:
+
+```bat
+reg add HKLM\SYSTEM\CurrentControlSet\Services\WebClient\Parameters /v BasicAuthLevel /t REG_DWORD /d 2 /f
+reg add HKLM\SYSTEM\CurrentControlSet\Services\WebClient\Parameters /v FileSizeLimitInBytes /t REG_DWORD /d 4294967295 /f
+net stop webclient & net start webclient
+```
+
+Then map `http://172.16.0.45/dav` with **Connect using different credentials**. The second line raises Windows' 50 MB per-file limit for mapped drives to 4 GB (it applies over HTTPS too). Over HTTPS (any other TLS mode) the first line isn't needed. Caddy answers Windows' WebDAV discovery requests at the site root (`OPTIONS /`, `PROPFIND /`); files are only ever served under `/dav`, after authentication.
+
 ## Ports
 
 | Host | Container | Service | When |
