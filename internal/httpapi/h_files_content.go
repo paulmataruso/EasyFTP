@@ -163,11 +163,13 @@ func (r *filesServe) serve(w http.ResponseWriter) error {
 	h.Set("ETag", filesETag(r.node))
 	filesHardeningHeaders(h)
 	if r.dispKind == "inline" && strings.HasPrefix(r.ctype, "application/pdf") {
-		// Chromium refuses to run its PDF viewer in a sandboxed document, so an
-		// inline PDF keeps a locked-down CSP without the sandbox directive. The
-		// browser renders it with the built-in viewer (nosniff forbids any HTML
-		// reinterpretation); every other inline type stays sandboxed.
+		// The preview page shows PDFs in an iframe with the browser's built-in
+		// viewer, which Chromium refuses to run in a sandboxed document. So an
+		// inline PDF (and only that) drops the sandbox directive and may be
+		// framed by the portal's own pages; nosniff still forbids any HTML
+		// reinterpretation. Every other response stays sandboxed and DENY.
 		h.Set("Content-Security-Policy", "default-src 'none'; object-src 'self'; frame-ancestors 'self'")
+		h.Set("X-Frame-Options", "SAMEORIGIN")
 	}
 	fake := &http.Request{Method: http.MethodGet, Header: http.Header{}}
 	if r.rangeH != "" {

@@ -3,11 +3,14 @@
 (security_headers) {
 	header {
 		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
+		# "?" sets a default only when the response has none: the app's API
+		# responses carry their own (DENY everywhere except inline PDF previews,
+		# which allow same-origin framing for the preview iframe).
+		?X-Frame-Options DENY
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		Cross-Origin-Opener-Policy same-origin
-		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		?Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
 }

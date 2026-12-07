@@ -720,6 +720,22 @@ func TestFilesDownloadPreviewThumbnail(t *testing.T) {
 	if rec = c.do("GET", pv, nil, "Range", "bytes=0-3"); rec.Code != 206 || rec.Body.String() != "0123" {
 		t.Fatalf("preview range: %d %q", rec.Code, rec.Body)
 	}
+	if rec.Header().Get("X-Frame-Options") != "DENY" || !strings.Contains(rec.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Fatalf("text preview must stay unframeable and sandboxed: %v", rec.Header())
+	}
+	// An inline PDF may be framed by the portal itself (the preview iframe), and
+	// only same-origin; its download stays DENY.
+	pdf := w.put(w.projA, "/plan.pdf", "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n")
+	rec = c.do("GET", "/files/"+fid(pdf.ID)+"/preview", nil)
+	expect(t, rec, 200, "")
+	if csp := rec.Header().Get("Content-Security-Policy"); rec.Header().Get("X-Frame-Options") != "SAMEORIGIN" ||
+		!strings.Contains(csp, "frame-ancestors 'self'") || strings.Contains(csp, "sandbox") || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/pdf") {
+		t.Fatalf("pdf preview headers: %v", rec.Header())
+	}
+	rec = c.do("GET", "/files/"+fid(pdf.ID)+"/content", nil)
+	if rec.Header().Get("X-Frame-Options") != "DENY" || !strings.Contains(rec.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Fatalf("pdf download must stay unframeable: %v", rec.Header())
+	}
 	bin := w.put(w.projA, "/data.bin", "\x00\x01\x02")
 	expect(t, c.do("GET", "/files/"+fid(bin.ID)+"/preview", nil), 415, "preview_unsupported")
 	expect(t, c.do("GET", "/files/"+fid(bin.ID)+"/thumbnail", nil), 415, "preview_unsupported")
