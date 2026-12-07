@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # Screenshot prototype pages with headless Chromium (Playwright Docker image).
 # Usage: design/tools/shoot.sh OUTDIR WIDTHxHEIGHT page.html[?query] [more pages...]
 # Add "full:" before a page (full:files.html) for a taller 2400px capture.
