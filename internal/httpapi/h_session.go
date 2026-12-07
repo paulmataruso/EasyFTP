@@ -4,12 +4,17 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/paulmataruso/easyftp/internal/authn"
 	"github.com/paulmataruso/easyftp/internal/authz"
 	"github.com/paulmataruso/easyftp/internal/httpapi/gen"
+	"github.com/paulmataruso/easyftp/internal/mail"
 	"github.com/paulmataruso/easyftp/internal/platform/ids"
+	"github.com/paulmataruso/easyftp/internal/store"
 )
 
 var (
@@ -109,6 +114,13 @@ func (c *core) sessionInfo(ctx context.Context, u *authn.User, s *authn.Session)
 	info.Features.ClamavEnabled = ptr(c.d.ClamAV)
 	info.Features.InsecureTransport = ptr(c.d.TLSMode == "http")
 	info.Features.UploadRequestsEnabled = ptr(uploadReq && sharing)
+	if subj.User.Kind != authz.KindClient {
+		raw, err := c.q.GetEmailSettings(ctx)
+		if err != nil && !errors.Is(err, store.ErrNotFound) && !errors.Is(err, pgx.ErrNoRows) {
+			return gen.SessionInfo{}, err
+		}
+		info.Features.EmailConfigured = ptr(err == nil && mail.SettingsConfigured(raw))
+	}
 	return info, nil
 }
 

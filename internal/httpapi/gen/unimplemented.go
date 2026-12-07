@@ -756,6 +756,11 @@ func (Unimplemented) SetTeamMemberProtocols(context.Context, SetTeamMemberProtoc
 	return nil, ErrNotImplemented
 }
 
+// SetUserPassword is not implemented yet (PUT /admin/users/{user_id}/password).
+func (Unimplemented) SetUserPassword(context.Context, SetUserPasswordRequestObject) (SetUserPasswordResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // SetUserProtocols is not implemented yet (PUT /admin/users/{user_id}/protocols).
 func (Unimplemented) SetUserProtocols(context.Context, SetUserProtocolsRequestObject) (SetUserProtocolsResponseObject, error) {
 	return nil, ErrNotImplemented

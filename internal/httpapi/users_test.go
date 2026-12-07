@@ -259,7 +259,7 @@ func TestUsersListFiltersAndPaging(t *testing.T) {
 func TestUsersCreateStaffUser(t *testing.T) {
 	u := usersSetup(t)
 	role := usersDecode[gen.StaffRole](t, mustOK(t, u.admin.do("POST", "/admin/staff-roles", gen.StaffRoleWrite{Name: "Ops", Capabilities: []gen.Capability{"users.manage"}}), 201))
-	body := gen.CreateStaffUserRequest{Email: "New.Person@Example.test", DisplayName: "New Person", StaffRoleId: role.Id, AllowedProtocols: &[]gen.Protocol{"sftp"}}
+	body := gen.CreateStaffUserRequest{Email: ptr("New.Person@Example.test"), DisplayName: "New Person", StaffRoleId: role.Id, AllowedProtocols: &[]gen.Protocol{"sftp"}}
 	rec := u.admin.do("POST", "/admin/users/staff", body)
 	expect(t, rec, 201, "")
 	d := usersDecode[gen.UserDetail](t, rec)
@@ -284,20 +284,20 @@ func TestUsersCreateStaffUser(t *testing.T) {
 	body.Username = ptr("other.name")
 	expect(t, u.admin.do("POST", "/admin/users/staff", body), 409, "email_taken")
 	body.Username = nil
-	body.Email, body.StaffRoleId = "x@example.test", gen.Uuid(ids.NewUUID().Bytes)
+	body.Email, body.StaffRoleId = ptr("x@example.test"), gen.Uuid(ids.NewUUID().Bytes)
 	expect(t, u.admin.do("POST", "/admin/users/staff", body), 400, "validation_failed")
 	body.StaffRoleId = role.Id
-	body.Email = "not-an-email"
+	body.Email = ptr("not-an-email")
 	expect(t, u.admin.do("POST", "/admin/users/staff", body), 400, "validation_failed")
 
 	// denial: staff with users.manage but not staff.manage
 	u.seedStaff("sam", "users.manage")
-	body.Email = "y@example.test"
+	body.Email = ptr("y@example.test")
 	expect(t, u.login("sam").do("POST", "/admin/users/staff", body), 404, "not_found")
 
 	// audit failure rolls back
 	u.writer.fail.Store(true)
-	body.Email = "rollback@example.test"
+	body.Email = ptr("rollback@example.test")
 	expect(t, u.admin.do("POST", "/admin/users/staff", body), 503, "audit_unavailable")
 	u.writer.fail.Store(false)
 	if u.count(`SELECT count(*) FROM app.users WHERE email='rollback@example.test'`) != 0 || u.outboxCount("invitation_staff", "rollback@example.test") != 0 {
@@ -324,7 +324,7 @@ func TestUsersCreateClientUser(t *testing.T) {
 	path := "/admin/clients/" + a + "/users"
 
 	// the first user of a client without a master becomes the master
-	rec := u.admin.do("POST", path, gen.CreateClientUserRequest{Email: "first@alpha.test", DisplayName: "First"})
+	rec := u.admin.do("POST", path, gen.CreateClientUserRequest{Email: ptr("first@alpha.test"), DisplayName: "First"})
 	expect(t, rec, 201, "")
 	first := usersDecode[gen.UserDetail](t, rec)
 	if first.ClientRole == nil || *first.ClientRole != gen.Master || first.Client == nil || first.Client.Name != "Alpha Corp" {
@@ -335,19 +335,19 @@ func TestUsersCreateClientUser(t *testing.T) {
 	}
 
 	// then members, default access all client projects
-	rec = u.admin.do("POST", path, gen.CreateClientUserRequest{Email: "second@alpha.test", DisplayName: "Second", AllowedProtocols: &[]gen.Protocol{"sftp"}})
+	rec = u.admin.do("POST", path, gen.CreateClientUserRequest{Email: ptr("second@alpha.test"), DisplayName: "Second", AllowedProtocols: &[]gen.Protocol{"sftp"}})
 	expect(t, rec, 201, "")
 	second := usersDecode[gen.UserDetail](t, rec)
 	if *second.ClientRole != gen.Member || second.MemberAccessMode == nil || *second.MemberAccessMode != gen.AllClientProjects {
 		t.Fatalf("%+v", second)
 	}
 	// protocols bounded by the client's allowance
-	expect(t, u.admin.do("POST", path, gen.CreateClientUserRequest{Email: "p@alpha.test", DisplayName: "P", AllowedProtocols: &[]gen.Protocol{"ftp"}}), 400, "validation_failed")
+	expect(t, u.admin.do("POST", path, gen.CreateClientUserRequest{Email: ptr("p@alpha.test"), DisplayName: "P", AllowedProtocols: &[]gen.Protocol{"ftp"}}), 400, "validation_failed")
 
 	// selected access: within the ceiling, above it, and a project of another client
 	sel := func(email string, pid string, prof gen.Profile) *httptest.ResponseRecorder {
 		pid2 := gen.Uuid(mustPG(pid).Bytes)
-		return u.admin.do("POST", path, gen.CreateClientUserRequest{Email: email, DisplayName: "Sel", Access: &gen.MemberAccessWrite{
+		return u.admin.do("POST", path, gen.CreateClientUserRequest{Email: ptr(email), DisplayName: "Sel", Access: &gen.MemberAccessWrite{
 			Mode: gen.Selected, Projects: &[]struct {
 				Permissions *[]gen.Permission `json:"permissions,omitempty"`
 				Profile     gen.Profile       `json:"profile"`
@@ -367,14 +367,14 @@ func TestUsersCreateClientUser(t *testing.T) {
 	}
 
 	// denials: unknown client, no capability, client master of another client
-	expect(t, u.admin.do("POST", "/admin/clients/"+ids.String(ids.NewUUID())+"/users", gen.CreateClientUserRequest{Email: "zed@alpha.test", DisplayName: "Z"}), 404, "not_found")
+	expect(t, u.admin.do("POST", "/admin/clients/"+ids.String(ids.NewUUID())+"/users", gen.CreateClientUserRequest{Email: ptr("zed@alpha.test"), DisplayName: "Z"}), 404, "not_found")
 	u.seedStaff("nocap")
-	expect(t, u.login("nocap").do("POST", path, gen.CreateClientUserRequest{Email: "nina@alpha.test", DisplayName: "N"}), 404, "not_found")
+	expect(t, u.login("nocap").do("POST", path, gen.CreateClientUserRequest{Email: ptr("nina@alpha.test"), DisplayName: "N"}), 404, "not_found")
 	u.seedClientUser(b, "bella", "master")
-	expect(t, u.login("bella").do("POST", path, gen.CreateClientUserRequest{Email: "nina@alpha.test", DisplayName: "N"}), 404, "not_found")
+	expect(t, u.login("bella").do("POST", path, gen.CreateClientUserRequest{Email: ptr("nina@alpha.test"), DisplayName: "N"}), 404, "not_found")
 
 	u.writer.fail.Store(true)
-	expect(t, u.admin.do("POST", path, gen.CreateClientUserRequest{Email: "rbtest@alpha.test", DisplayName: "R"}), 503, "audit_unavailable")
+	expect(t, u.admin.do("POST", path, gen.CreateClientUserRequest{Email: ptr("rbtest@alpha.test"), DisplayName: "R"}), 503, "audit_unavailable")
 	u.writer.fail.Store(false)
 	if u.count(`SELECT count(*) FROM app.users WHERE email='rbtest@alpha.test'`) != 0 {
 		t.Fatal("rollback failed")
@@ -433,7 +433,7 @@ func TestUsersGetUpdateDelete(t *testing.T) {
 	expect(t, sam.do("PATCH", "/admin/users/"+u.adminID, gen.UpdateUserRequest{DisplayName: ptr("Hacked")}), 404, "not_found")
 
 	// delete: only invited, never-active users; step-up first
-	inv := usersDecode[gen.UserDetail](t, mustOK(t, u.admin.do("POST", "/admin/clients/"+a+"/users", gen.CreateClientUserRequest{Email: "inv@alpha.test", DisplayName: "Inv"}), 201))
+	inv := usersDecode[gen.UserDetail](t, mustOK(t, u.admin.do("POST", "/admin/clients/"+a+"/users", gen.CreateClientUserRequest{Email: ptr("inv@alpha.test"), DisplayName: "Inv"}), 201))
 	invID := inv.Id.String()
 	if inv.ClientRole != nil && *inv.ClientRole == gen.Master {
 		t.Fatal("client already has a master")
@@ -606,7 +606,7 @@ func TestUsersResetInviteUnlockSessions(t *testing.T) {
 
 	// resend invitation: pending only
 	expect(t, u.admin.do("POST", "/admin/users/"+alice+"/invitation", nil), 409, "invitation_not_pending")
-	member := usersDecode[gen.UserDetail](t, mustOK(t, u.admin.do("POST", "/admin/clients/"+a+"/users", gen.CreateClientUserRequest{Email: "mem@alpha.test", DisplayName: "Mem"}), 201))
+	member := usersDecode[gen.UserDetail](t, mustOK(t, u.admin.do("POST", "/admin/clients/"+a+"/users", gen.CreateClientUserRequest{Email: ptr("mem@alpha.test"), DisplayName: "Mem"}), 201))
 	mid := member.Id.String()
 	expect(t, u.admin.do("POST", "/admin/users/"+mid+"/invitation", nil), 202, "")
 	if u.outboxCount("invitation_client", "mem@alpha.test") != 1 { // the master's own creation was alice-less: first user in A is alice, so this is a member

@@ -440,7 +440,7 @@ export interface paths {
         put?: never;
         /**
          * Create a client with its client master
-         * @description Creates the client, the master user (status invited, client_role master) and sends the invitation email; optional initial grants (one project.grant.added each). 409 `username_taken` or `email_taken`.
+         * @description Creates the client and the master user (client_role master), with optional initial grants (one project.grant.added each). By default the master is invited (status invited) and the invitation email is sent. With `master.initial_password` the master is created active with that password and no invitation is sent (for installs without email). 409 `username_taken` or `email_taken`.
          */
         post: operations["createClient"];
         delete?: never;
@@ -602,7 +602,7 @@ export interface paths {
         put?: never;
         /**
          * Create a company staff member
-         * @description Sends the invitation email; the admin never sets or sees a password.
+         * @description Sends the invitation email, or, with `initial_password`, creates the account active with that password and sends nothing.
          */
         post: operations["createStaffUser"];
         delete?: never;
@@ -622,7 +622,7 @@ export interface paths {
         put?: never;
         /**
          * Create a team member in a client
-         * @description Members only. Access defaults to all client projects.
+         * @description Members only. Access defaults to all client projects. Sends the invitation email, or, with `initial_password`, creates the account active with that password and sends nothing.
          */
         post: operations["createClientUser"];
         delete?: never;
@@ -758,9 +758,29 @@ export interface paths {
         put?: never;
         /**
          * Email a password-reset link to a user
-         * @description The admin never sees or sets a password.
+         * @description The admin does not see the new password. Without email, use setUserPassword.
          */
         post: operations["sendUserPasswordReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{user_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a user's password
+         * @description For installs without email, or a user who cannot receive it. Must meet the password policy (400, field `password`). Rotates the security stamp, so every web session and cached protocol login of the user ends. An invited user becomes active and their pending invitation tokens are invalidated; suspended and deactivated users keep their status. Not for portal admins or the caller's own account (404).
+         */
+        put: operations["setUserPassword"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3112,6 +3132,8 @@ export interface components {
                 protocols_available: components["schemas"]["Protocol"][];
                 clamav_enabled?: boolean;
                 insecure_transport?: boolean;
+                /** @description SMTP is configured (settings section `email`), so invitation and reset emails can be delivered. Company users only; omitted for client users. */
+                email_configured?: boolean;
             };
         };
         ReauthRequest: {
@@ -3237,21 +3259,34 @@ export interface components {
             expires_at: components["schemas"]["Timestamp"];
             expired: boolean;
         };
+        /** @description `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted. */
         CreateStaffUserRequest: {
-            email: string;
+            email?: string;
             display_name: string;
             /** @description Defaults to the email local part. */
             username?: string;
             staff_role_id: components["schemas"]["Uuid"];
             allowed_protocols?: components["schemas"]["Protocol"][];
+            initial_password?: components["schemas"]["InitialPassword"];
         };
-        /** @description Creates a client team member (never a master; use master replacement). Sends the invitation email. */
+        /** @description Creates a client team member (never a master; use master replacement). Sends the invitation email unless `initial_password` is given. `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted. */
         CreateClientUserRequest: {
-            email: string;
+            email?: string;
             display_name: string;
             username?: string;
             access?: components["schemas"]["MemberAccessWrite"];
             allowed_protocols?: components["schemas"]["Protocol"][];
+            initial_password?: components["schemas"]["InitialPassword"];
+        };
+        /** @description A password the admin sets instead of emailing an invitation or reset link. Must meet the password policy (400, field `password`). */
+        InitialPassword: {
+            /** Format: password */
+            password: string;
+            /**
+             * @description Require a new password at the next web sign-in. SFTP, FTPS and WebDAV logins are not affected.
+             * @default true
+             */
+            must_change_password: boolean;
         };
         UpdateUserRequest: {
             display_name?: string;
@@ -3318,10 +3353,12 @@ export interface components {
             notes?: string | null;
             updated_at?: components["schemas"]["Timestamp"];
         };
+        /** @description `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted. With `initial_password` the master is created active and no invitation is sent. */
         MasterInvite: {
-            email: string;
+            email?: string;
             display_name: string;
             username?: string;
+            initial_password?: components["schemas"]["InitialPassword"];
         };
         CreateClientRequest: {
             name: string;
@@ -6318,6 +6355,36 @@ export interface operations {
                     "application/json": components["schemas"]["Accepted"];
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    setUserPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User ID. */
+                user_id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InitialPassword"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

@@ -13,7 +13,7 @@ auth.protocol_session.started auth.protocol_session.ended auth.login.succeeded a
 auth.password.reset.requested auth.password.reset.completed auth.account.locked auth.account.unlocked
 account.user.created account.user.updated account.user.activated account.user.suspended account.user.reactivated
 account.user.deactivated account.user.deleted account.user.role.changed account.user.protocols.changed
-account.user.password.reset_by_admin account.invitation.sent account.invitation.accepted account.client.created
+account.user.password.reset_by_admin account.user.password.set_by_admin account.invitation.sent account.invitation.accepted account.client.created
 account.client.updated account.client.suspended account.client.reactivated account.client.archived account.client.deleted
 account.team.member.invited account.team.member.updated account.team.member.suspended account.team.member.reactivated
 account.team.member.removed account.team.access.changed account.client.master.transferred account.admin.master.transferred

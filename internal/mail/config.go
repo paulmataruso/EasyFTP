@@ -91,6 +91,16 @@ func SettingsConfig(db sqlc.DBTX, secretKey []byte) ConfigSource {
 	}
 }
 
+// SettingsConfigured reports whether the stored `email` settings value describes a sendable
+// configuration (same rule as Config.Configured, without needing the secret key).
+func SettingsConfigured(raw []byte) bool {
+	var s emailSection
+	if json.Unmarshal(raw, &s) != nil {
+		return false
+	}
+	return Config{Enabled: s.Enabled, Host: s.Host, Port: s.Port, FromAddress: s.FromAddress}.Configured()
+}
+
 func passwordKey(secret []byte) []byte {
 	h := sha256.Sum256(append([]byte("easyftp/smtp-password/v1\x00"), secret...))
 	return h[:]

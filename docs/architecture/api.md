@@ -239,6 +239,7 @@ Phase numbers follow [implementation-plan](implementation-plan.md): 4 identity a
 | POST | `/admin/users/{user_id}/deactivate` | `deactivateUser` | users | capability users.manage or capability staff.manage (by kind), step-up | account.user.deactivated |
 | POST | `/admin/users/{user_id}/invitation` | `resendInvitation` | users | capability users.manage or capability staff.manage (by kind) | account.invitation.sent |
 | POST | `/admin/users/{user_id}/password-reset` | `sendUserPasswordReset` | users | capability users.manage or capability staff.manage (by kind) | account.user.password.reset_by_admin |
+| PUT | `/admin/users/{user_id}/password` | `setUserPassword` | users | capability users.manage or capability staff.manage (by kind) | account.user.password.set_by_admin |
 | GET | `/admin/users/{user_id}/project-access` | `getUserProjectAccess` | users | capability users.manage or capability projects.grants.manage |  |
 | PUT | `/admin/users/{user_id}/protocols` | `setUserProtocols` | users | capability users.manage (staff and admin: capability protocols.manage) | account.user.protocols.changed |
 | POST | `/admin/users/{user_id}/reactivate` | `reactivateUser` | users | capability users.manage or capability staff.manage (by kind) | account.user.reactivated |

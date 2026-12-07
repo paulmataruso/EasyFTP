@@ -89,7 +89,7 @@ var commonMetadata = []string{"recovered", "source_ts_ns", "completeness", "reas
 
 var categoryMetadata = map[string][]string{
 	"auth":     {"method", "attempts", "window_seconds", "session_count", "target_username", "mfa", "lockout_seconds"},
-	"account":  {"fields", "role", "protocols", "email_domain", "invited_by", "reason_code"},
+	"account":  {"fields", "role", "protocols", "email_domain", "invited_by", "reason_code", "onboarding", "must_change_password", "activated"},
 	"project":  {"fields", "role", "permissions", "quota_bytes", "used_bytes", "percent", "mode"},
 	"file":     {"bytes", "size", "byte_range", "disposition", "checksum_sha256", "scan_result", "scanner", "version_id", "items", "range_count", "mime_type", "bytes_sent", "unverifiable"},
 	"folder":   {"items", "permissions", "recursive"},
@@ -193,7 +193,8 @@ func init() {
 	userObj := []opt{req(FObjectType, FObjectID)}
 	def("account", userObj, cat(exp("account.user", "created", "updated", "activated", "suspended", "reactivated", "deactivated", "deleted"),
 		exp("account.invitation", "sent", "accepted"))...)
-	def("account", []opt{req(FObjectType, FObjectID), security(), sev(SevNotice)}, "account.user.role.changed", "account.user.protocols.changed", "account.user.password.reset_by_admin")
+	def("account", []opt{req(FObjectType, FObjectID), security(), sev(SevNotice)}, "account.user.role.changed", "account.user.protocols.changed", "account.user.password.reset_by_admin", "account.user.password.set_by_admin")
+	registry["account.user.created"].MetadataEnums = map[string][]string{"onboarding": {"invitation", "password"}}
 	def("account", []opt{req(FClientID, FObjectType, FObjectID)}, exp("account.client", "created", "updated", "suspended", "reactivated", "archived", "deleted")...)
 	def("account", []opt{req(FClientID, FObjectType, FObjectID), clientVisible()}, exp("account.team.member", "invited", "updated", "suspended", "reactivated", "removed")...)
 	def("account", []opt{req(FClientID), clientVisible()}, "account.team.access.changed")

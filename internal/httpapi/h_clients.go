@@ -150,24 +150,50 @@ func cpEmailDomain(email string) string {
 }
 
 // cpMasterInvite validates a MasterInvite and normalises email and username
-// (username "" means: generate one).
-func cpMasterInvite(field string, m gen.MasterInvite) (email, display, username string, err error) {
-	addr, perr := mail.ParseAddress(strings.TrimSpace(m.Email))
-	if perr != nil || addr.Address != strings.TrimSpace(m.Email) || len(addr.Address) > 254 {
-		return "", "", "", validation(field+".email", "invalid", "Enter a valid email address")
+// (username "" means: generate one). Without initial_password the email is
+// required; with it, an email-less master needs an explicit username. A given
+// initial_password is policy-checked and hashed (reported on
+// field+".initial_password.password"); pw is nil on the invitation path.
+func (s *Server) cpMasterInvite(ctx context.Context, field string, m gen.MasterInvite) (email, display, username string, pw *usersPassword, err error) {
+	if m.Email != nil && strings.TrimSpace(*m.Email) != "" {
+		raw := strings.TrimSpace(*m.Email)
+		addr, perr := mail.ParseAddress(raw)
+		if perr != nil || addr.Address != raw || len(addr.Address) > 254 {
+			return "", "", "", nil, validation(field+".email", "invalid", "Enter a valid email address")
+		}
+		email = strings.ToLower(addr.Address)
+	} else if m.InitialPassword == nil {
+		return "", "", "", nil, validation(field+".email", "required", "Enter an email address")
 	}
-	email = strings.ToLower(addr.Address)
 	display = strings.TrimSpace(m.DisplayName)
 	if display == "" || len(display) > 200 {
-		return "", "", "", validation(field+".display_name", "invalid", "Enter a name up to 200 characters")
+		return "", "", "", nil, validation(field+".display_name", "invalid", "Enter a name up to 200 characters")
 	}
 	if m.Username != nil && strings.TrimSpace(*m.Username) != "" {
 		username = authn.NormalizeUsername(*m.Username)
 		if !cpUsernameRe.MatchString(username) {
-			return "", "", "", validation(field+".username", "invalid", "Use 3 to 64 letters, digits, dots, dashes or underscores")
+			return "", "", "", nil, validation(field+".username", "invalid", "Use 3 to 64 letters, digits, dots, dashes or underscores")
+		}
+	} else if email == "" {
+		return "", "", "", nil, validation(field+".username", "required", "Enter a username")
+	}
+	if m.InitialPassword != nil {
+		pwUser := username
+		if pwUser == "" {
+			pwUser = cpEmailLocal(email)
+		}
+		if pw, err = s.usersPrepPassword(ctx, field+".initial_password.password", m.InitialPassword, pwUser, email); err != nil {
+			return "", "", "", nil, err
 		}
 	}
-	return email, display, username, nil
+	return email, display, username, pw, nil
+}
+
+func cpEmailLocal(email string) string {
+	if i := strings.IndexByte(email, '@'); i >= 0 {
+		return email[:i]
+	}
+	return email
 }
 
 // cpFreeUsername returns username, or a free name derived from the email.
@@ -202,9 +228,11 @@ func cpFreeUsername(ctx context.Context, q *sqlc.Queries, username, email string
 
 func cpItoa(i int) string { return strconv.Itoa(i) }
 
-// cpInvitedMaster creates an invited master user for the client, issues the
-// invitation token and queues the email, all in tx. It returns the new user id.
-func (s *Server) cpInvitedMaster(ctx context.Context, tx pgx.Tx, p Principal, cid pgtype.UUID, clientName, email, display, username string) (pgtype.UUID, string, error) {
+// cpInvitedMaster creates the master user for the client, all in tx. Without pw
+// it is invited: the invitation token is issued and the email queued. With pw
+// the master is active with that password and nothing is sent. It returns the
+// new user id.
+func (s *Server) cpInvitedMaster(ctx context.Context, tx pgx.Tx, p Principal, cid pgtype.UUID, clientName, email, display, username string, pw *usersPassword) (pgtype.UUID, string, error) {
 	q := store.Queries(tx)
 	uname, err := cpFreeUsername(ctx, q, username, email)
 	if err != nil {
@@ -212,13 +240,23 @@ func (s *Server) cpInvitedMaster(ctx context.Context, tx pgx.Tx, p Principal, ci
 	}
 	uid := ids.NewUUID()
 	if _, err := q.CreateUser(ctx, sqlc.CreateUserParams{
-		ID: uid, Kind: "client", Username: uname, Email: cpPGText(email), DisplayName: display, Status: "invited",
+		ID: uid, Kind: "client", Username: uname, Email: usersOptText(email), DisplayName: display, Status: "invited",
 		ClientID: cid, ClientRole: cpPGText("master"), AllowedProtocols: []string{}, SecurityStamp: newStamp(),
 		CreatedBy: cpActorUUID(p),
 	}); err != nil {
 		return pgtype.UUID{}, "", err
 	}
-	raw, exp, err := s.txTokens(tx).Issue(ctx, ids.String(uid), authn.PurposeInvite)
+	cids := ids.String(cid)
+	uids := ids.String(uid)
+	created := auditlog.New(ctx, "account.user.created", audit.OutcomeSuccess,
+		append([]auditlog.Option{auditlog.Object("user", uids, uname), auditlog.Client(cids), auditlog.Meta("role", "master")}, usersOnboardingMeta(pw)...)...)
+	if pw != nil {
+		if _, err := usersActivateWithPassword(ctx, tx, uid, pw); err != nil {
+			return pgtype.UUID{}, "", err
+		}
+		return uid, uname, s.writeAudit(ctx, tx, created)
+	}
+	raw, exp, err := s.txTokens(tx).Issue(ctx, uids, authn.PurposeInvite)
 	if err != nil {
 		return pgtype.UUID{}, "", err
 	}
@@ -226,11 +264,7 @@ func (s *Server) cpInvitedMaster(ctx context.Context, tx pgx.Tx, p Principal, ci
 		map[string]any{"inviter": p.User.Username, "client": clientName, "username": uname})); err != nil {
 		return pgtype.UUID{}, "", err
 	}
-	cids := ids.String(cid)
-	uids := ids.String(uid)
-	return uid, uname, s.writeAudit(ctx, tx,
-		auditlog.New(ctx, "account.user.created", audit.OutcomeSuccess,
-			auditlog.Object("user", uids, uname), auditlog.Client(cids), auditlog.Meta("role", "master")),
+	return uid, uname, s.writeAudit(ctx, tx, created,
 		auditlog.New(ctx, "account.invitation.sent", audit.OutcomeSuccess,
 			auditlog.Object("user", uids, uname), auditlog.Client(cids), auditlog.Meta("email_domain", cpEmailDomain(email))))
 }
@@ -383,7 +417,7 @@ func (s *Server) CreateClient(ctx context.Context, req gen.CreateClientRequestOb
 			return nil, validation("code", "invalid", "Use letters, digits, dots, dashes or underscores")
 		}
 	}
-	email, display, username, err := cpMasterInvite("master", b.Master)
+	email, display, username, masterPW, err := s.cpMasterInvite(ctx, "master", b.Master)
 	if err != nil {
 		return nil, err
 	}
@@ -430,6 +464,7 @@ func (s *Server) CreateClient(ctx context.Context, req gen.CreateClientRequestOb
 	cid := ids.NewUUID()
 	cids := ids.String(cid)
 	var projectIDs []string
+	var masterID string
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		q := store.Queries(tx)
 		projectIDs = projectIDs[:0]
@@ -463,9 +498,11 @@ func (s *Server) CreateClient(ctx context.Context, req gen.CreateClientRequestOb
 			auditlog.NewValue(map[string]any{"name": name, "code": code}))); err != nil {
 			return err
 		}
-		if _, _, err := s.cpInvitedMaster(ctx, tx, p, cid, name, email, display, username); err != nil {
+		muid, _, err := s.cpInvitedMaster(ctx, tx, p, cid, name, email, display, username, masterPW)
+		if err != nil {
 			return err
 		}
+		masterID = ids.String(muid)
 		for _, g := range grants {
 			gid, err := s.cpCreateGrant(ctx, tx, p, cid, g)
 			if err != nil {
@@ -480,6 +517,9 @@ func (s *Server) CreateClient(ctx context.Context, req gen.CreateClientRequestOb
 		return nil, mapErr(err)
 	}
 	s.prop.ClientChanged(cids)
+	if masterPW != nil && masterID != "" {
+		s.prop.UserChanged(masterID) // the master is active at once, unlike an invited one
+	}
 	for _, pid := range projectIDs {
 		s.prop.ProjectChanged(pid)
 	}
@@ -905,8 +945,9 @@ func (s *Server) ReplaceClientMaster(ctx context.Context, req gen.ReplaceClientM
 		return nil, validation("existing_user_id", "invalid", "Give either existing_user_id or new_master")
 	}
 	var email, display, username string
+	var masterPW *usersPassword
 	if b.NewMaster != nil {
-		if email, display, username, err = cpMasterInvite("new_master", *b.NewMaster); err != nil {
+		if email, display, username, masterPW, err = s.cpMasterInvite(ctx, "new_master", *b.NewMaster); err != nil {
 			return nil, err
 		}
 	}
@@ -957,7 +998,7 @@ func (s *Server) ReplaceClientMaster(ctx context.Context, req gen.ReplaceClientM
 			}
 			newID, newName = ids.String(target.ID), target.Username
 		} else {
-			uid, uname, err := s.cpInvitedMaster(ctx, tx, p, cid, cl.Name, email, display, username)
+			uid, uname, err := s.cpInvitedMaster(ctx, tx, p, cid, cl.Name, email, display, username, masterPW)
 			if err != nil {
 				return err
 			}

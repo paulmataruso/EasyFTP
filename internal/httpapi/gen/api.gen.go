@@ -2974,9 +2974,11 @@ type CreateClientRequest struct {
 	ContactName   *string        `json:"contact_name,omitempty"`
 	ContactPhone  *string        `json:"contact_phone,omitempty"`
 	InitialGrants *[]GrantCreate `json:"initial_grants,omitempty"`
-	Master        MasterInvite   `json:"master"`
-	Name          string         `json:"name"`
-	Notes         *string        `json:"notes,omitempty"`
+
+	// Master `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted. With `initial_password` the master is created active and no invitation is sent.
+	Master MasterInvite `json:"master"`
+	Name   string       `json:"name"`
+	Notes  *string      `json:"notes,omitempty"`
 
 	// Sharing Per-client sharing switches (the global and per-project switches also apply).
 	Sharing *struct {
@@ -2985,13 +2987,16 @@ type CreateClientRequest struct {
 	} `json:"sharing,omitempty"`
 }
 
-// CreateClientUserRequest Creates a client team member (never a master; use master replacement). Sends the invitation email.
+// CreateClientUserRequest Creates a client team member (never a master; use master replacement). Sends the invitation email unless `initial_password` is given. `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted.
 type CreateClientUserRequest struct {
 	Access           *MemberAccessWrite `json:"access,omitempty"`
 	AllowedProtocols *[]Protocol        `json:"allowed_protocols,omitempty"`
 	DisplayName      string             `json:"display_name"`
-	Email            string             `json:"email"`
-	Username         *string            `json:"username,omitempty"`
+	Email            *string            `json:"email,omitempty"`
+
+	// InitialPassword A password the admin sets instead of emailing an invitation or reset link. Must meet the password policy (400, field `password`).
+	InitialPassword *InitialPassword `json:"initial_password,omitempty"`
+	Username        *string          `json:"username,omitempty"`
 }
 
 // CreateFolderRequest defines model for CreateFolderRequest.
@@ -3017,11 +3022,14 @@ type CreateProjectRequest struct {
 	SiteAddress     *string             `json:"site_address,omitempty"`
 }
 
-// CreateStaffUserRequest defines model for CreateStaffUserRequest.
+// CreateStaffUserRequest `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted.
 type CreateStaffUserRequest struct {
 	AllowedProtocols *[]Protocol `json:"allowed_protocols,omitempty"`
 	DisplayName      string      `json:"display_name"`
-	Email            string      `json:"email"`
+	Email            *string     `json:"email,omitempty"`
+
+	// InitialPassword A password the admin sets instead of emailing an invitation or reset link. Must meet the password policy (400, field `password`).
+	InitialPassword *InitialPassword `json:"initial_password,omitempty"`
 
 	// StaffRoleId UUIDv7 identifier. Possessing an ID never grants access (I3).
 	StaffRoleId Uuid `json:"staff_role_id"`
@@ -3302,6 +3310,13 @@ type GrantUpdate struct {
 	Profile     *Profile        `json:"profile,omitempty"`
 }
 
+// InitialPassword A password the admin sets instead of emailing an invitation or reset link. Must meet the password policy (400, field `password`).
+type InitialPassword struct {
+	// MustChangePassword Require a new password at the next web sign-in. SFTP, FTPS and WebDAV logins are not affected.
+	MustChangePassword *bool   `json:"must_change_password,omitempty"`
+	Password           *string `json:"password,omitempty"`
+}
+
 // InvitationInfo defines model for InvitationInfo.
 type InvitationInfo struct {
 	Client      *ClientRef  `json:"client"`
@@ -3454,11 +3469,14 @@ type MarkAllReadRequest struct {
 	Before *Timestamp `json:"before,omitempty"`
 }
 
-// MasterInvite defines model for MasterInvite.
+// MasterInvite `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted. With `initial_password` the master is created active and no invitation is sent.
 type MasterInvite struct {
 	DisplayName string  `json:"display_name"`
-	Email       string  `json:"email"`
-	Username    *string `json:"username,omitempty"`
+	Email       *string `json:"email,omitempty"`
+
+	// InitialPassword A password the admin sets instead of emailing an invitation or reset link. Must meet the password policy (400, field `password`).
+	InitialPassword *InitialPassword `json:"initial_password,omitempty"`
+	Username        *string          `json:"username,omitempty"`
 }
 
 // MemberAccess defines model for MemberAccess.
@@ -4132,8 +4150,10 @@ type RenameRequest struct {
 // ReplaceMasterRequest Appoint a new client master. Either an existing active member of the client (`existing_user_id`) or a new person (`new_master`).
 type ReplaceMasterRequest struct {
 	// ExistingUserId UUIDv7 identifier. Possessing an ID never grants access (I3).
-	ExistingUserId *Uuid         `json:"existing_user_id,omitempty"`
-	NewMaster      *MasterInvite `json:"new_master,omitempty"`
+	ExistingUserId *Uuid `json:"existing_user_id,omitempty"`
+
+	// NewMaster `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted. With `initial_password` the master is created active and no invitation is sent.
+	NewMaster *MasterInvite `json:"new_master,omitempty"`
 
 	// Password Step-up: the caller's password.
 	Password string `json:"password"`
@@ -4235,7 +4255,10 @@ type SessionInfo struct {
 	// CsrfToken Send as `X-CSRF-Token` on every non-GET request. Rotated on login; stable for the session.
 	CsrfToken string `json:"csrf_token"`
 	Features  struct {
-		ClamavEnabled     *bool `json:"clamav_enabled,omitempty"`
+		ClamavEnabled *bool `json:"clamav_enabled,omitempty"`
+
+		// EmailConfigured SMTP is configured (settings section `email`), so invitation and reset emails can be delivered. Company users only; omitted for client users.
+		EmailConfigured   *bool `json:"email_configured,omitempty"`
 		InsecureTransport *bool `json:"insecure_transport,omitempty"`
 
 		// ProtocolsAvailable Intersection of globally enabled protocols and the user's allowed protocols. Drives the sidebar 'Connect' link.
@@ -5835,6 +5858,9 @@ type CreateStaffUserJSONRequestBody = CreateStaffUserRequest
 // UpdateUserJSONRequestBody defines body for UpdateUser for application/json ContentType.
 type UpdateUserJSONRequestBody = UpdateUserRequest
 
+// SetUserPasswordJSONRequestBody defines body for SetUserPassword for application/json ContentType.
+type SetUserPasswordJSONRequestBody = InitialPassword
+
 // SetUserProtocolsJSONRequestBody defines body for SetUserProtocols for application/json ContentType.
 type SetUserProtocolsJSONRequestBody = SetProtocolsRequest
 
@@ -6791,6 +6817,9 @@ type ServerInterface interface {
 	// ResendInvitation Resend a pending invitation
 	// (POST /admin/users/{user_id}/invitation)
 	ResendInvitation(w http.ResponseWriter, r *http.Request, userId UserId)
+	// SetUserPassword Set a user's password
+	// (PUT /admin/users/{user_id}/password)
+	SetUserPassword(w http.ResponseWriter, r *http.Request, userId UserId)
 	// SendUserPasswordReset Email a password-reset link to a user
 	// (POST /admin/users/{user_id}/password-reset)
 	SendUserPasswordReset(w http.ResponseWriter, r *http.Request, userId UserId)
@@ -9916,6 +9945,32 @@ func (siw *ServerInterfaceWrapper) ResendInvitation(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// SetUserPassword operation middleware
+func (siw *ServerInterfaceWrapper) SetUserPassword(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "user_id" -------------
+	var userId UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "user_id", r.PathValue("user_id"), &userId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "user_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetUserPassword(w, r, userId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // SendUserPasswordReset operation middleware
 func (siw *ServerInterfaceWrapper) SendUserPasswordReset(w http.ResponseWriter, r *http.Request) {
 
@@ -12828,6 +12883,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/users/{user_id}/reactivate", wrapper.ReactivateUser)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/users/{user_id}/deactivate", wrapper.DeactivateUser)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/users/{user_id}/password-reset", wrapper.SendUserPasswordReset)
+	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/admin/users/{user_id}/password", wrapper.SetUserPassword)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/users/{user_id}/unlock", wrapper.UnlockUser)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/users/{user_id}/invitation", wrapper.ResendInvitation)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/users/{user_id}/sessions", wrapper.RevokeUserSessions)
@@ -21442,6 +21498,112 @@ func (response ResendInvitation503ApplicationProblemPlusJSONResponse) VisitResen
 	return err
 }
 
+type SetUserPasswordRequestObject struct {
+	UserId UserId `json:"user_id"`
+	Body   *SetUserPasswordJSONRequestBody
+}
+
+type SetUserPasswordResponseObject interface {
+	VisitSetUserPasswordResponse(w http.ResponseWriter) error
+}
+
+type SetUserPassword204Response struct {
+}
+
+func (response SetUserPassword204Response) VisitSetUserPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type SetUserPassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SetUserPassword400ApplicationProblemPlusJSONResponse) VisitSetUserPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserPassword401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SetUserPassword401ApplicationProblemPlusJSONResponse) VisitSetUserPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserPassword403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SetUserPassword403ApplicationProblemPlusJSONResponse) VisitSetUserPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserPassword404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SetUserPassword404ApplicationProblemPlusJSONResponse) VisitSetUserPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SetUserPassword503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response SetUserPassword503ApplicationProblemPlusJSONResponse) VisitSetUserPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type SendUserPasswordResetRequestObject struct {
 	UserId UserId `json:"user_id"`
 }
@@ -29127,6 +29289,9 @@ type StrictServerInterface interface {
 	// ResendInvitation Resend a pending invitation
 	// (POST /admin/users/{user_id}/invitation)
 	ResendInvitation(ctx context.Context, request ResendInvitationRequestObject) (ResendInvitationResponseObject, error)
+	// SetUserPassword Set a user's password
+	// (PUT /admin/users/{user_id}/password)
+	SetUserPassword(ctx context.Context, request SetUserPasswordRequestObject) (SetUserPasswordResponseObject, error)
 	// SendUserPasswordReset Email a password-reset link to a user
 	// (POST /admin/users/{user_id}/password-reset)
 	SendUserPasswordReset(ctx context.Context, request SendUserPasswordResetRequestObject) (SendUserPasswordResetResponseObject, error)
@@ -32007,6 +32172,39 @@ func (sh *strictHandler) ResendInvitation(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ResendInvitationResponseObject); ok {
 		if err := validResponse.VisitResendInvitationResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SetUserPassword operation middleware
+func (sh *strictHandler) SetUserPassword(w http.ResponseWriter, r *http.Request, userId UserId) {
+	var request SetUserPasswordRequestObject
+
+	request.UserId = userId
+
+	var body SetUserPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SetUserPassword(ctx, request.(SetUserPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SetUserPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SetUserPasswordResponseObject); ok {
+		if err := validResponse.VisitSetUserPasswordResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

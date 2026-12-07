@@ -9,6 +9,7 @@ import { Avatar, Badge, Banner, Button, ConfirmDialog, Dialog, DropdownMenu, Emp
 import { NotFoundPage } from '../../routes/NotFound'
 import { can, useSession } from '../../session'
 import { runUserAction, USER_ACTION_DONE, type ClientDetail, type UserAction, type UserSummary } from './clientsApi'
+import { SetPasswordDialog, SignInSetup, canSetPassword, createdMessage, signInBody, signInErrors, signInReady, useSignInState } from './SignInSetup'
 import { AdminPage, FormError, PROFILE_LABEL, StatusBadge, errorMessage, fieldErrors, formatDate, formatWhen, isStatus, useReauth } from './lib'
 
 type Protocol = components['schemas']['Protocol']
@@ -248,6 +249,9 @@ function PeoplePanel({ c, q, onInvite }: { c: ClientDetail; q: ReturnType<typeof
   const toast = useToast()
   const manage = can(s, 'users.manage')
   const [confirm, setConfirm] = useState<UserSummary | null>(null)
+  const [setPw, setSetPw] = useState<UserSummary | null>(null)
+  const emailOff = s.features.email_configured === false
+  const noMail = emailOff ? { disabled: true, hint: 'Email not set up' } : {}
   const act = useMutation({
     mutationFn: ({ action, id }: { action: UserAction; id: string }) => runUserAction(action, id),
     onSuccess: (_d, v) => {
@@ -260,10 +264,11 @@ function PeoplePanel({ c, q, onInvite }: { c: ClientDetail; q: ReturnType<typeof
   const items = q.data?.items ?? []
   const menu = (u: UserSummary): MenuEntry[] => {
     const e: MenuEntry[] = []
-    if (u.status === 'invited') e.push({ id: 'invitation', label: 'Resend invitation', icon: 'mail', onSelect: () => act.mutate({ action: 'invitation', id: u.id }) })
+    if (u.status === 'invited') e.push({ id: 'invitation', label: 'Resend invitation', icon: 'mail', ...noMail, onSelect: () => act.mutate({ action: 'invitation', id: u.id }) })
     if (u.status === 'active' && u.client_role !== 'master') e.push({ id: 'suspend', label: 'Suspend', icon: 'ban', danger: true, onSelect: () => setConfirm(u) })
     if (u.status === 'suspended') e.push({ id: 'reactivate', label: 'Reactivate', icon: 'rotate-ccw', onSelect: () => act.mutate({ action: 'reactivate', id: u.id }) })
-    if (u.status !== 'invited') e.push({ id: 'password-reset', label: 'Send password reset email', icon: 'key-round', onSelect: () => act.mutate({ action: 'password-reset', id: u.id }) })
+    if (u.status !== 'invited') e.push({ id: 'password-reset', label: 'Send password reset email', icon: 'key-round', ...noMail, onSelect: () => act.mutate({ action: 'password-reset', id: u.id }) })
+    if (canSetPassword(u, s.user.id)) e.push({ id: 'set-password', label: 'Set password', icon: 'key-round', onSelect: () => setSetPw(u) })
     e.push({ id: 'unlock', label: 'Unlock account', icon: 'lock-open', onSelect: () => act.mutate({ action: 'unlock', id: u.id }) })
     return e
   }
@@ -274,7 +279,7 @@ function PeoplePanel({ c, q, onInvite }: { c: ClientDetail; q: ReturnType<typeof
         <span className="meta">{items.length} {items.length === 1 ? 'person' : 'people'}</span>
         {manage && c.status === 'active' && (
           <Button size="sm" icon="user-plus" onClick={onInvite}>
-            Invite user
+            Add team member
           </Button>
         )}
       </div>
@@ -354,6 +359,7 @@ function PeoplePanel({ c, q, onInvite }: { c: ClientDetail; q: ReturnType<typeof
       >
         <p>They are signed out and cannot sign in until reactivated.</p>
       </ConfirmDialog>
+      {setPw && <SetPasswordDialog user={setPw} onClose={() => setSetPw(null)} />}
     </section>
   )
 }
@@ -562,35 +568,35 @@ function InviteDialog({ c, onClose }: { c: ClientDetail; onClose: () => void }) 
   const qc = useQueryClient()
   const toast = useToast()
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const si = useSignInState()
   const m = useMutation({
-    mutationFn: async () => unwrap(await client.POST('/admin/clients/{client_id}/users', { params: { path: { client_id: c.id } }, body: { display_name: name.trim(), email: email.trim() } })),
+    mutationFn: async () => unwrap(await client.POST('/admin/clients/{client_id}/users', { params: { path: { client_id: c.id } }, body: { display_name: name.trim(), ...signInBody(si.value) } })),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: peopleKey(c.id) })
       void qc.invalidateQueries({ queryKey: detailKey(c.id) })
-      toast.show({ message: `Invitation sent to ${email.trim()}` })
+      toast.show({ message: createdMessage(si.value, name.trim()), duration: si.value.mode === 'invite' ? undefined : 0 })
       onClose()
     },
   })
   const fe = fieldErrors(m.error)
-  const ready = name.trim() && email.trim()
+  const ready = name.trim() && signInReady(si.value)
   return (
     <Dialog
       open
       onClose={onClose}
-      title="Invite user"
+      title="Add team member"
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" disabled={!ready || m.isPending} onClick={() => m.mutate()}>
-            {m.isPending ? 'Sending' : 'Send invitation'}
+            {m.isPending ? (si.value.mode === 'invite' ? 'Sending' : 'Creating') : si.value.mode === 'invite' ? 'Send invitation' : 'Create team member'}
           </Button>
         </>
       }
     >
       <form className="admin-dialog-grid" onSubmit={(e) => { e.preventDefault(); if (ready && !m.isPending) m.mutate() }}>
         <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} error={fe['display_name']} required />
-        <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={fe['email']} required help="The client master chooses which projects they can use." />
+        <SignInSetup state={si} errors={signInErrors(m.error)} invitationHelp="The client master chooses which projects they can use." />
         <FormError error={m.error && Object.keys(fe).length === 0 ? m.error : null} />
       </form>
     </Dialog>
@@ -605,7 +611,7 @@ function ReplaceMasterDialog({ c, members, onClose }: { c: ClientDetail; members
   const [mode, setMode] = useState<'existing' | 'new'>(candidates.length ? 'existing' : 'new')
   const [existing, setExisting] = useState(candidates[0]?.id ?? '')
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const si = useSignInState()
   const [password, setPassword] = useState('')
   const m = useMutation({
     mutationFn: async () =>
@@ -613,7 +619,7 @@ function ReplaceMasterDialog({ c, members, onClose }: { c: ClientDetail; members
         unwrap(
           await client.PUT('/admin/clients/{client_id}/master', {
             params: { path: { client_id: c.id } },
-            body: mode === 'existing' ? { existing_user_id: existing, password } : { new_master: { display_name: name.trim(), email: email.trim() }, password },
+            body: mode === 'existing' ? { existing_user_id: existing, password } : { new_master: { display_name: name.trim(), ...signInBody(si.value) }, password },
           }),
         ),
       ),
@@ -621,11 +627,11 @@ function ReplaceMasterDialog({ c, members, onClose }: { c: ClientDetail; members
       qc.setQueryData(detailKey(c.id), data)
       void qc.invalidateQueries({ queryKey: peopleKey(c.id) })
       void qc.invalidateQueries({ queryKey: ['admin', 'clients'] })
-      toast.show({ message: 'Client master changed' })
+      toast.show({ message: mode === 'new' && si.value.mode === 'password' ? `Client master changed. ${createdMessage(si.value, name.trim())}` : 'Client master changed', duration: mode === 'new' && si.value.mode === 'password' ? 0 : undefined })
       onClose()
     },
   })
-  const ready = password && (mode === 'existing' ? existing : name.trim() && email.trim())
+  const ready = password && (mode === 'existing' ? existing : name.trim() && signInReady(si.value))
   const fe = fieldErrors(m.error)
   return (
     <Dialog
@@ -644,7 +650,7 @@ function ReplaceMasterDialog({ c, members, onClose }: { c: ClientDetail; members
       <form className="admin-dialog-grid" onSubmit={(e) => { e.preventDefault(); if (ready && !m.isPending) m.mutate() }}>
         <div role="radiogroup" aria-label="New master" style={{ display: 'grid', gap: 'var(--space-2)' }}>
           {candidates.length > 0 && <Radio name="mm" label="An existing team member" checked={mode === 'existing'} onChange={() => setMode('existing')} />}
-          <Radio name="mm" label="Someone new, by invitation" checked={mode === 'new'} onChange={() => setMode('new')} />
+          <Radio name="mm" label="Someone new" checked={mode === 'new'} onChange={() => setMode('new')} />
         </div>
         {mode === 'existing' ? (
           <Select label="Team member" value={existing} onChange={(e) => setExisting(e.target.value)}>
@@ -657,7 +663,7 @@ function ReplaceMasterDialog({ c, members, onClose }: { c: ClientDetail; members
         ) : (
           <>
             <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} error={fe['new_master.display_name']} />
-            <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={fe['new_master.email']} />
+            <SignInSetup state={si} errors={signInErrors(m.error, 'new_master.')} />
           </>
         )}
         <TextField label="Your password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={fe['password']} help="The current master loses master rights and becomes a member." />

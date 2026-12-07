@@ -26,6 +26,7 @@ import {
   type MenuEntry,
 } from '../../components/ui'
 import { can, useSession } from '../../session'
+import { SetPasswordDialog, SignInSetup, canSetPassword, createdMessage, signInBody, signInErrors, signInReady, useSignInState } from './SignInSetup'
 import { AdminPage, FormError, StatusBadge, errorMessage, formatWhen, plural, useCursorPager, useDebounced, useReauth } from './lib'
 
 type User = components['schemas']['UserSummary']
@@ -50,14 +51,14 @@ function isLocked(u: User): boolean {
   return !!l && new Date(l) > new Date()
 }
 
-type Action = 'suspend' | 'reactivate' | 'reset' | 'unlock' | 'invite' | 'role'
+type Action = 'suspend' | 'reactivate' | 'reset' | 'unlock' | 'invite' | 'role' | 'setpw'
 
 function useUserActions() {
   const qc = useQueryClient()
   const toast = useToast()
   const reauth = useReauth()
   return useMutation({
-    mutationFn: async (a: { action: Action; user: User; reason?: string; roleId?: string }) => {
+    mutationFn: async (a: { action: Exclude<Action, 'setpw'>; user: User; reason?: string; roleId?: string }) => {
       const path = { user_id: a.user.id }
       switch (a.action) {
         case 'suspend':
@@ -88,12 +89,14 @@ function useUserActions() {
   })
 }
 
-function rowMenu(u: User, allowed: boolean, ask: (a: Action) => void, staff: boolean): MenuEntry[] {
+function rowMenu(u: User, allowed: boolean, ask: (a: Action) => void, staff: boolean, emailOff: boolean, selfId: string): MenuEntry[] {
   if (!allowed || u.kind === 'admin') return []
+  const noMail = emailOff ? { disabled: true, hint: 'Email not set up' } : {}
   const items: MenuEntry[] = []
   if (staff) items.push({ id: 'role', label: 'Change role', icon: 'shield', onSelect: () => ask('role') })
-  if (u.status === 'invited') items.push({ id: 'invite', label: 'Resend invitation', icon: 'mail', onSelect: () => ask('invite') })
-  if (u.status === 'active' || u.status === 'invited') items.push({ id: 'reset', label: 'Send password reset', icon: 'key-round', onSelect: () => ask('reset') })
+  if (u.status === 'invited') items.push({ id: 'invite', label: 'Resend invitation', icon: 'mail', ...noMail, onSelect: () => ask('invite') })
+  if (u.status === 'active' || u.status === 'invited') items.push({ id: 'reset', label: 'Send password reset', icon: 'key-round', ...noMail, onSelect: () => ask('reset') })
+  if (canSetPassword(u, selfId)) items.push({ id: 'setpw', label: 'Set password', icon: 'key-round', onSelect: () => ask('setpw') })
   if (isLocked(u)) items.push({ id: 'unlock', label: 'Unlock sign-in', icon: 'lock-open', onSelect: () => ask('unlock') })
   if (u.status === 'suspended') items.push({ id: 'reactivate', label: 'Reactivate', icon: 'circle-check', onSelect: () => ask('reactivate') })
   else if (u.status !== 'deactivated') items.push({ type: 'separator' }, { id: 'suspend', label: 'Suspend', icon: 'ban', danger: true, onSelect: () => ask('suspend') })
@@ -113,6 +116,7 @@ function UserActionsDialogs({ pending, roles, close }: { pending: { action: Acti
   async function run(extra: { reason?: string; roleId?: string } = {}) {
     if (!pending) return
     try {
+      if (pending.action === 'setpw') return
       await m.mutateAsync({ action: pending.action, user: pending.user, ...extra })
       done()
     } catch {
@@ -165,6 +169,7 @@ function UserActionsDialogs({ pending, roles, close }: { pending: { action: Acti
           {m.isError && <FormError error={m.error} />}
         </div>
       </Dialog>
+      {open === 'setpw' && pending && <SetPasswordDialog user={pending.user} onClose={done} />}
       <ConfirmDialog
         open={open === 'reset'}
         onClose={done}
@@ -214,6 +219,8 @@ function TableSkeleton() {
 // ---- Company staff ---------------------------------------------------------------------------
 
 function StaffTab({ roles }: { roles: Role[] }) {
+  const s = useSession()
+  const emailOff = s.features.email_configured === false
   const [pending, setPending] = useState<{ action: Action; user: User } | null>(null)
   const q = useQuery({
     queryKey: ['admin', 'users', 'company'],
@@ -251,7 +258,7 @@ function StaffTab({ roles }: { roles: Role[] }) {
             </thead>
             <tbody>
               {q.data.map((u) => {
-                const items = rowMenu(u, true, (action) => setPending({ action, user: u }), true)
+                const items = rowMenu(u, true, (action) => setPending({ action, user: u }), true, emailOff, s.user.id)
                 return (
                   <tr key={u.id}>
                     <td><PersonCell u={u} /></td>
@@ -287,6 +294,8 @@ function StaffTab({ roles }: { roles: Role[] }) {
 // ---- Client users ----------------------------------------------------------------------------
 
 function ClientUsersTab({ canManage, canClients }: { canManage: boolean; canClients: boolean }) {
+  const s = useSession()
+  const emailOff = s.features.email_configured === false
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [clientId, setClientId] = useState('')
@@ -368,7 +377,7 @@ function ClientUsersTab({ canManage, canClients }: { canManage: boolean; canClie
             </thead>
             <tbody>
               {rows.map((u) => {
-                const items = rowMenu(u, canManage, (action) => setPending({ action, user: u }), false)
+                const items = rowMenu(u, canManage, (action) => setPending({ action, user: u }), false, emailOff, s.user.id)
                 return (
                   <tr key={u.id}>
                     <td><PersonCell u={u} /></td>
@@ -546,16 +555,16 @@ function RolesTab({ roles, caps }: { roles: Role[]; caps: components['schemas'][
 function AddStaffDialog({ roles, open, onClose }: { roles: Role[]; open: boolean; onClose: () => void }) {
   const qc = useQueryClient()
   const toast = useToast()
-  const [email, setEmail] = useState('')
+  const si = useSignInState()
   const [name, setName] = useState('')
   const [roleId, setRoleId] = useState('')
   const role = roleId || roles[0]?.id || ''
   const m = useMutation({
-    mutationFn: async () => unwrap(await client.POST('/admin/users/staff', { body: { email: email.trim(), display_name: name.trim(), staff_role_id: role } })),
+    mutationFn: async () => unwrap(await client.POST('/admin/users/staff', { body: { ...signInBody(si.value), display_name: name.trim(), staff_role_id: role } })),
     onSuccess: () => {
-      toast.show({ message: `Invitation sent to ${email.trim()}.` })
+      toast.show({ message: createdMessage(si.value, name.trim()), duration: si.value.mode === 'invite' ? undefined : 0 })
       void qc.invalidateQueries({ queryKey: ['admin', 'users'] })
-      setEmail('')
+      si.patch({ email: '', username: '', password: '' })
       setName('')
       setRoleId('')
       onClose()
@@ -569,15 +578,15 @@ function AddStaffDialog({ roles, open, onClose }: { roles: Role[]; open: boolean
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" disabled={m.isPending || !email.trim() || !name.trim() || !role} onClick={() => m.mutate()}>
-            {m.isPending ? 'Sending' : 'Send invitation'}
+          <Button variant="primary" disabled={m.isPending || !signInReady(si.value) || !name.trim() || !role} onClick={() => m.mutate()}>
+            {m.isPending ? (si.value.mode === 'invite' ? 'Sending' : 'Creating') : si.value.mode === 'invite' ? 'Send invitation' : 'Create staff member'}
           </Button>
         </>
       }
     >
-      <form className="admin-dialog-grid" onSubmit={(e) => { e.preventDefault(); if (!m.isPending && email && name && role) m.mutate() }}>
+      <form className="admin-dialog-grid" onSubmit={(e) => { e.preventDefault(); if (!m.isPending && signInReady(si.value) && name && role) m.mutate() }}>
         <TextField label="Full name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-        <TextField label="Email address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} help="They get an email to set a password." autoComplete="off" />
+        <SignInSetup state={si} emailLabel="Email address" errors={signInErrors(m.error)} invitationHelp="They get an email to set a password." />
         <Select label="Role" value={role} onChange={(e) => setRoleId(e.target.value)}>
           {roles.map((r) => (
             <option key={r.id} value={r.id}>{r.name}</option>

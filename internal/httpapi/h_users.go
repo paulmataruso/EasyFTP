@@ -279,15 +279,76 @@ func usersWithin(want, allowed []string) bool {
 
 func usersCleanUsername(given *string, email string) (string, error) {
 	var u string
-	if given != nil {
+	switch {
+	case given != nil && (strings.TrimSpace(*given) != "" || email != ""):
 		u = strings.ToLower(strings.TrimSpace(*given))
-	} else {
+	case email == "":
+		return "", validation("username", "required", "Enter a username")
+	default:
 		u = strings.ToLower(email[:strings.LastIndexByte(email, '@')])
 	}
 	if !usersNameRe.MatchString(u) {
 		return "", validation("username", "invalid", "Use 3 to 64 letters, digits, dots, dashes or underscores")
 	}
 	return u, nil
+}
+
+// usersOptEmail validates a create request's optional email. Without an
+// initial password the email is required (the invitation goes there).
+func usersOptEmail(in *string, hasPassword bool) (string, error) {
+	if in == nil || strings.TrimSpace(*in) == "" {
+		if hasPassword {
+			return "", nil
+		}
+		return "", validation("email", "required", "Enter an email address")
+	}
+	e, ok := usersValidEmail(*in)
+	if !ok {
+		return "", validation("email", "invalid", "Enter a valid email address")
+	}
+	return e, nil
+}
+
+func usersOptText(s string) pgtype.Text { return pgtype.Text{String: s, Valid: s != ""} }
+
+// usersPassword is an admin-set password that passed the policy, hashed.
+type usersPassword struct {
+	hash       string
+	mustChange bool
+}
+
+// usersPrepPassword validates and hashes an InitialPassword (nil in: nil out).
+// field is the full field name the policy violations are reported on.
+func (s *Server) usersPrepPassword(ctx context.Context, field string, in *gen.InitialPassword, username, email string) (*usersPassword, error) {
+	if in == nil {
+		return nil, nil
+	}
+	if in.Password == nil {
+		return nil, validation(field, "required", "Enter a password")
+	}
+	if vs := s.policy().Validate(*in.Password, authn.PolicyContext{Username: username, Email: email}); len(vs) > 0 {
+		return nil, policyProblem(field, vs)
+	}
+	hash, err := s.d.Hasher.Hash(ctx, *in.Password)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &usersPassword{hash: hash, mustChange: in.MustChangePassword == nil || *in.MustChangePassword}, nil
+}
+
+// usersActivateWithPassword gives a freshly created (invited, passwordless)
+// user the admin-set password and flips it to active, in tx.
+func usersActivateWithPassword(ctx context.Context, tx pgx.Tx, id pgtype.UUID, pw *usersPassword) (sqlc.AppUser, error) {
+	return store.Queries(tx).SetUserPassword(ctx, sqlc.SetUserPasswordParams{
+		ID: id, PasswordHash: pgtype.Text{String: pw.hash, Valid: true}, MustChangePassword: pw.mustChange, SecurityStamp: newStamp()})
+}
+
+// usersOnboardingAudit is the audit meta for account.user.created.
+func usersOnboardingMeta(pw *usersPassword) []auditlog.Option {
+	if pw == nil {
+		return []auditlog.Option{auditlog.Meta("onboarding", "invitation")}
+	}
+	return []auditlog.Option{auditlog.Meta("onboarding", "password"), auditlog.Meta("must_change_password", pw.mustChange)}
 }
 
 // usersInvite issues an invitation token and queues the email, in tx.
@@ -419,15 +480,19 @@ func (s *Server) CreateStaffUser(ctx context.Context, req gen.CreateStaffUserReq
 		return nil, validation("body", "required", "A body is required")
 	}
 	b := req.Body
-	email, ok := usersValidEmail(b.Email)
-	if !ok {
-		return nil, validation("email", "invalid", "Enter a valid email address")
+	email, err := usersOptEmail(b.Email, b.InitialPassword != nil)
+	if err != nil {
+		return nil, err
 	}
 	name, ok := usersValidName(b.DisplayName)
 	if !ok {
 		return nil, validation("display_name", "invalid", "A name of 1 to 200 characters is required")
 	}
 	username, err := usersCleanUsername(b.Username, email)
+	if err != nil {
+		return nil, err
+	}
+	pw, err := s.usersPrepPassword(ctx, "initial_password.password", b.InitialPassword, username, email)
 	if err != nil {
 		return nil, err
 	}
@@ -450,18 +515,24 @@ func (s *Server) CreateStaffUser(ctx context.Context, req gen.CreateStaffUserReq
 			return validation("staff_role_id", "capability_not_delegable", "That role holds non-delegable capabilities")
 		}
 		u, err := q.CreateUser(ctx, sqlc.CreateUserParams{
-			ID: id, Kind: "staff", Username: username, Email: usersText(email), DisplayName: name, Status: "invited",
+			ID: id, Kind: "staff", Username: username, Email: usersOptText(email), DisplayName: name, Status: "invited",
 			StaffRoleID: role.ID, AllowedProtocols: protocols, SecurityStamp: newStamp(), CreatedBy: actorID,
 		})
 		if err != nil {
 			return err
 		}
+		created := auditlog.New(ctx, "account.user.created", audit.OutcomeSuccess,
+			usersAuditOpts(u, append(usersOnboardingMeta(pw), auditlog.Meta("role", role.Name))...)...)
+		if pw != nil {
+			if _, err := usersActivateWithPassword(ctx, tx, u.ID, pw); err != nil {
+				return err
+			}
+			return s.writeAudit(ctx, tx, created)
+		}
 		if err := s.usersInvite(ctx, tx, u, subj.User.DisplayName, ""); err != nil {
 			return err
 		}
-		return s.writeAudit(ctx, tx,
-			auditlog.New(ctx, "account.user.created", audit.OutcomeSuccess, usersAuditOpts(u, auditlog.Meta("role", role.Name))...),
-			usersInviteAudit(ctx, u))
+		return s.writeAudit(ctx, tx, created, usersInviteAudit(ctx, u))
 	})
 	if err != nil {
 		return nil, usersErr(err)
@@ -556,15 +627,19 @@ func (s *Server) CreateClientUser(ctx context.Context, req gen.CreateClientUserR
 		return nil, validation("body", "required", "A body is required")
 	}
 	b := req.Body
-	email, ok := usersValidEmail(b.Email)
-	if !ok {
-		return nil, validation("email", "invalid", "Enter a valid email address")
+	email, err := usersOptEmail(b.Email, b.InitialPassword != nil)
+	if err != nil {
+		return nil, err
 	}
 	name, ok := usersValidName(b.DisplayName)
 	if !ok {
 		return nil, validation("display_name", "invalid", "A name of 1 to 200 characters is required")
 	}
 	username, err := usersCleanUsername(b.Username, email)
+	if err != nil {
+		return nil, err
+	}
+	pw, err := s.usersPrepPassword(ctx, "initial_password.password", b.InitialPassword, username, email)
 	if err != nil {
 		return nil, err
 	}
@@ -611,7 +686,7 @@ func (s *Server) CreateClientUser(ctx context.Context, req gen.CreateClientUserR
 			}
 		}
 		u, err := q.CreateUser(ctx, sqlc.CreateUserParams{
-			ID: id, Kind: "client", Username: username, Email: usersText(email), DisplayName: name, Status: "invited",
+			ID: id, Kind: "client", Username: username, Email: usersOptText(email), DisplayName: name, Status: "invited",
 			ClientID: cid, ClientRole: role, MemberAccessMode: accessMode, AllowedProtocols: protocols,
 			SecurityStamp: newStamp(), CreatedBy: actorID,
 		})
@@ -624,12 +699,18 @@ func (s *Server) CreateClientUser(ctx context.Context, req gen.CreateClientUserR
 				return err
 			}
 		}
+		created := auditlog.New(ctx, "account.user.created", audit.OutcomeSuccess,
+			usersAuditOpts(u, append(usersOnboardingMeta(pw), auditlog.Meta("role", role.String))...)...)
+		if pw != nil {
+			if _, err := usersActivateWithPassword(ctx, tx, u.ID, pw); err != nil {
+				return err
+			}
+			return s.writeAudit(ctx, tx, created)
+		}
 		if err := s.usersInvite(ctx, tx, u, subj.User.DisplayName, cl.Name); err != nil {
 			return err
 		}
-		return s.writeAudit(ctx, tx,
-			auditlog.New(ctx, "account.user.created", audit.OutcomeSuccess, usersAuditOpts(u, auditlog.Meta("role", role.String))...),
-			usersInviteAudit(ctx, u))
+		return s.writeAudit(ctx, tx, created, usersInviteAudit(ctx, u))
 	})
 	if err != nil {
 		return nil, usersErr(err)
@@ -1093,6 +1174,57 @@ func (s *Server) SendUserPasswordReset(ctx context.Context, req gen.SendUserPass
 		return nil, usersErr(err)
 	}
 	return gen.SendUserPasswordReset202JSONResponse{Accepted: gen.True}, nil
+}
+
+// SetUserPassword implements PUT /admin/users/{user_id}/password.
+func (s *Server) SetUserPassword(ctx context.Context, req gen.SetUserPasswordRequestObject) (gen.SetUserPasswordResponseObject, error) {
+	if s.core == nil {
+		return nil, gen.ErrNotImplemented
+	}
+	subj, err := s.usersRequireAny(ctx, authz.CapUsersManage, authz.CapStaffManage)
+	if err != nil {
+		return nil, err
+	}
+	row, err := s.usersTarget(ctx, subj, req.UserId, false)
+	if err != nil {
+		return nil, err
+	}
+	if row.Kind == "admin" || ids.String(row.ID) == subj.User.ID {
+		return nil, errNotFound()
+	}
+	if req.Body == nil {
+		return nil, validation("body", "required", "A body is required")
+	}
+	pw, err := s.usersPrepPassword(ctx, "password", req.Body, row.Username, row.Email.String)
+	if err != nil {
+		return nil, err
+	}
+	var activated bool
+	err = s.tx(ctx, func(tx pgx.Tx) error {
+		q := store.Queries(tx)
+		cur, err := q.GetUserForUpdate(ctx, row.ID)
+		if err != nil {
+			return err
+		}
+		activated = cur.Status == "invited"
+		if _, err := usersActivateWithPassword(ctx, tx, cur.ID, pw); err != nil {
+			return err
+		}
+		if _, err := authnstore.NewSessions(tx).RevokeAllForUser(ctx, ids.String(cur.ID), authn.RevokePassword, s.now(), ""); err != nil {
+			return err
+		}
+		if _, err := q.InvalidateUserTokens(ctx, sqlc.InvalidateUserTokensParams{UserID: cur.ID, Purpose: authn.PurposeInvite}); err != nil {
+			return err
+		}
+		return s.writeAudit(ctx, tx, auditlog.New(ctx, "account.user.password.set_by_admin", audit.OutcomeSuccess,
+			usersAuditOpts(cur, auditlog.Meta("must_change_password", pw.mustChange), auditlog.Meta("activated", activated))...))
+	})
+	if err != nil {
+		return nil, usersErr(err)
+	}
+	_ = s.auth.Throttle.Unlock(ctx, row.Username) // a new password clears the lockout
+	s.prop.UserChanged(ids.String(row.ID))
+	return gen.SetUserPassword204Response{}, nil
 }
 
 // ResendInvitation implements POST /admin/users/{user_id}/invitation.

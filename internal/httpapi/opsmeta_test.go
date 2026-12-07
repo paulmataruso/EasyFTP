@@ -14,8 +14,8 @@ import (
 var pathParam = regexp.MustCompile(`\{[^}]+\}`)
 
 func TestOpsMetaComplete(t *testing.T) {
-	if len(gen.OpsMeta) != 177 {
-		t.Errorf("operations = %d, want 177", len(gen.OpsMeta))
+	if len(gen.OpsMeta) != 178 {
+		t.Errorf("operations = %d, want 178", len(gen.OpsMeta))
 	}
 	for _, m := range gen.OpsMeta {
 		if len(m.Authz) == 0 {

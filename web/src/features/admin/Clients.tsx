@@ -9,6 +9,7 @@ import { Avatar, Banner, Button, Dialog, EmptyState, Pager, Skeleton, TextField,
 import { can, useSession } from '../../session'
 import { AdminPage, FormError, StatusBadge, fieldErrors, formatBytes, formatWhen, plural, useCursorPager, useDebounced, errorMessage } from './lib'
 import { runUserAction, type ClientSummary } from './clientsApi'
+import { SignInSetup, createdMessage, signInBody, signInErrors, signInReady, useSignInState } from './SignInSetup'
 
 export function ClientsPage() {
   return (
@@ -203,7 +204,8 @@ function ClientsList() {
 function NewClientDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const toast = useToast()
   const navigate = useNavigate()
-  const [f, setF] = useState({ name: '', code: '', contact_name: '', contact_email: '', master_name: '', master_email: '' })
+  const [f, setF] = useState({ name: '', code: '', contact_name: '', contact_email: '', master_name: '' })
+  const si = useSignInState()
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((p) => ({ ...p, [k]: e.target.value }))
   const m = useMutation({
     mutationFn: async () =>
@@ -214,19 +216,19 @@ function NewClientDialog({ onClose, onCreated }: { onClose: () => void; onCreate
             code: f.code.trim() || undefined,
             contact_name: f.contact_name.trim() || undefined,
             contact_email: f.contact_email.trim() || undefined,
-            master: { display_name: f.master_name.trim(), email: f.master_email.trim() },
+            master: { display_name: f.master_name.trim(), ...signInBody(si.value) },
           },
         }),
       ),
     onSuccess: (c) => {
       onCreated()
-      toast.show({ message: `${c.name} created. An invitation was sent to ${f.master_email.trim()}.` })
+      toast.show({ message: si.value.mode === 'invite' ? `${c.name} created. An invitation was sent to ${si.value.email.trim()}.` : `${c.name} created. ${createdMessage(si.value, f.master_name.trim())}`, duration: si.value.mode === 'invite' ? undefined : 0 })
       onClose()
       void navigate({ to: '/admin/clients/$clientId', params: { clientId: c.id } })
     },
   })
   const fe = fieldErrors(m.error)
-  const ready = f.name.trim() && f.master_name.trim() && f.master_email.trim()
+  const ready = f.name.trim() && f.master_name.trim() && signInReady(si.value)
   return (
     <Dialog
       open
@@ -254,7 +256,7 @@ function NewClientDialog({ onClose, onCreated }: { onClose: () => void; onCreate
         <TextField label="Contact email (optional)" type="email" value={f.contact_email} onChange={set('contact_email')} error={fe['contact_email']} />
         <div className="label">Client master</div>
         <TextField label="Master name" value={f.master_name} onChange={set('master_name')} error={fe['master.display_name']} required />
-        <TextField label="Master email" type="email" value={f.master_email} onChange={set('master_email')} error={fe['master.email']} required help="They get an invitation and manage this client's team." />
+        <SignInSetup state={si} emailLabel="Master email" errors={signInErrors(m.error, 'master.')} invitationHelp="They get an invitation and manage this client's team." />
         <FormError error={m.error && Object.keys(fe).length === 0 ? m.error : null} />
       </form>
     </Dialog>

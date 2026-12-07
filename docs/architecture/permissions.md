@@ -50,7 +50,7 @@ Authorisation is capability-based. `authz.Can(subject, capability)` is the only 
 | Capability | Portal admin | Company staff (per role) |
 |---|:-:|:-:|
 | `clients.view` / `clients.manage` (create clients, appoint or replace a client master) | ✓ | optional |
-| `users.manage` (client users of any client: create, suspend, reset password) | ✓ | optional |
+| `users.manage` (client users of any client: create, suspend, reset or set password) | ✓ | optional |
 | `projects.view_all` / `projects.manage` / `projects.grants.manage` | ✓ | optional |
 | `files.access_all` (full file access in every project) | ✓ | optional |
 | `shares.manage_all` | ✓ | optional |
