@@ -138,6 +138,9 @@ export function makeDrawingPdf(opts: { sheet: string; title: string; project: st
   })
   objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
   objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>')
+  // Document title, shown by PDF viewers instead of the URL's last segment.
+  objs.push(`<< /Title (${pdfText(`${opts.sheet} ${opts.title}`)}) /Producer (EasyFTP demo data) >>`)
+  const info = objs.length
   let out = '%PDF-1.4\n'
   const offsets: number[] = []
   objs.forEach((o, i) => {
@@ -147,7 +150,7 @@ export function makeDrawingPdf(opts: { sheet: string; title: string; project: st
   const xref = out.length
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`
   for (const o of offsets) out += `${String(o).padStart(10, '0')} 00000 n \n`
-  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`
   return Buffer.from(out, 'latin1')
 }
 
@@ -168,6 +171,9 @@ export function makeDocPdf(title: string, lines: string[], pages = 1): Buffer {
     objs.push(`<< /Length ${s.length} >>\nstream\n${s}endstream`)
   })
   objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>')
+  // Document title, shown by PDF viewers instead of the URL's last segment.
+  objs.push(`<< /Title (${pdfText(title)}) /Producer (EasyFTP demo data) >>`)
+  const info = objs.length
   let out = '%PDF-1.4\n'
   const offsets: number[] = []
   objs.forEach((o, i) => {
@@ -177,6 +183,11 @@ export function makeDocPdf(title: string, lines: string[], pages = 1): Buffer {
   const xref = out.length
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`
   for (const o of offsets) out += `${String(o).padStart(10, '0')} 00000 n \n`
-  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`
   return Buffer.from(out, 'latin1')
+}
+
+/** Escapes a string for a PDF literal string. */
+function pdfText(t: string): string {
+  return t.replace(/[\\()]/g, (c) => '\\' + c)
 }

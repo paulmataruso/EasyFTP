@@ -102,6 +102,14 @@ async function writeTree(browser: Browser, d: Demo): Promise<string[]> {
     put('Drawings/Architectural/A-101 Floor Plan Level 1.pdf', makeDrawingPdf({ sheet: 'A-101', title: 'Floor Plan Level 1', project: proj, pages: 2 }))
     put('Drawings/Architectural/A-201 Floor Plan Level 2.pdf', makeDrawingPdf({ sheet: 'A-201', title: 'Floor Plan Level 2', project: proj, pages: 3 }))
     put('Drawings/Architectural/A-301 Building Elevations.pdf', makeDrawingPdf({ sheet: 'A-301', title: 'Building Elevations', project: proj, pages: 2 }))
+    put('Drawings/Architectural/A-102 Roof Plan.pdf', makeDrawingPdf({ sheet: 'A-102', title: 'Roof Plan', project: proj, pages: 1 }))
+    put('Drawings/Architectural/A-401 Wall Sections.pdf', makeDrawingPdf({ sheet: 'A-401', title: 'Wall Sections', project: proj, pages: 2 }))
+    put('Drawings/Architectural/A-501 Details.pdf', makeDrawingPdf({ sheet: 'A-501', title: 'Details', project: proj, pages: 3 }))
+    put('Drawings/Architectural/A-601 Door and Window Schedules.pdf', makeDrawingPdf({ sheet: 'A-601', title: 'Door and Window Schedules', project: proj, pages: 2 }))
+    put('Project Directory.xlsx', fake('Project directory placeholder'))
+    put('Drawing Index - Issued for Construction.pdf', makeDocPdf('Drawing Index - Issued for Construction', ['A-101 to A-601 Architectural', 'S-101 to S-201 Structural', 'Issue date: 2026-11-02'], 1))
+    put('OAC Meeting Minutes 2026-11-20.docx', fake('Meeting minutes placeholder'))
+    put('Baseline Schedule Rev 3.pdf', makeDocPdf('Baseline Schedule - Revision 3', ['Substantial completion: 2027-09-30', 'Critical path: structural steel, curtain wall'], 2))
     put('Drawings/Structural/S-101 Foundation Plan.pdf', makeDrawingPdf({ sheet: 'S-101', title: 'Foundation Plan', project: proj, pages: 2 }))
     put('Drawings/Structural/S-201 Framing Plan Level 2.pdf', makeDrawingPdf({ sheet: 'S-201', title: 'Framing Plan Level 2', project: proj, pages: 2 }))
     put('Submittals/Submittal 05 12 00 Structural Steel.pdf', makeDocPdf('Submittal 05 12 00 - Structural Steel', ['Spec section: 05 12 00', 'Subcontractor: Ridgeline Steel Fabricators', 'Status: Approved as noted', 'Shop drawings, mill certificates and weld procedures attached.'], 4))
@@ -128,7 +136,14 @@ async function writeTree(browser: Browser, d: Demo): Promise<string[]> {
 
 class Api {
   csrf = ''
-  constructor(private ctx: BrowserContext, private base: string) {}
+  private ctx: BrowserContext
+  private base: string
+  // Plain fields, not parameter properties: Node's built-in type stripping
+  // (used by Playwright on Node 22.6+) rejects parameter properties.
+  constructor(ctx: BrowserContext, base: string) {
+    this.ctx = ctx
+    this.base = base
+  }
   private headers() {
     return { 'X-CSRF-Token': this.csrf, Origin: this.base, 'Content-Type': 'application/json' }
   }
@@ -155,8 +170,8 @@ class Api {
   }
 }
 
-async function newCtx(browser: Browser, theme: 'light' | 'dark' = 'light') {
-  const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 2, colorScheme: theme })
+async function newCtx(browser: Browser, theme: 'light' | 'dark' = 'light', scale = 2) {
+  const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: scale, colorScheme: theme })
   await ctx.addInitScript((t) => localStorage.setItem('ef-theme', t), theme)
   return ctx
 }
@@ -245,7 +260,12 @@ test('regenerate the README screenshots', async ({ browser, baseURL }) => {
     await settle(p)
     const hasData = await p.getByText('Drawings', { exact: true }).first().isVisible().catch(() => false)
     if (!hasData) {
-      for (const dir of top) await p.locator('input[type=file][aria-label="Upload folder"]').setInputFiles(dir)
+      // Folders go through the folder picker (keeps the structure); loose files
+      // at the project root through the file picker.
+      const dirs = top.filter((t) => fs.statSync(t).isDirectory())
+      const loose = top.filter((t) => !fs.statSync(t).isDirectory())
+      for (const dir of dirs) await p.locator('input[type=file][aria-label="Upload folder"]').setInputFiles(dir)
+      if (loose.length) await p.locator('input[type=file][aria-label="Upload files"]').setInputFiles(loose)
       const queue = p.getByRole('region', { name: 'Uploads' })
       await expect(queue).toBeVisible()
       await expect(queue.locator('[data-status="waiting"], [data-status="uploading"], [data-status="scanning"]')).toHaveCount(0, { timeout: 180_000 })
@@ -267,12 +287,12 @@ test('regenerate the README screenshots', async ({ browser, baseURL }) => {
   await shot(ap, 'login')
   await anon.close()
 
-  // 5. Shot 2: files browser.
-  await harbor.goto(`/p/${hp}/files/Drawings/Architectural`)
-  await expect(harbor.getByText('A-201 Floor Plan Level 2.pdf', { exact: true })).toBeVisible()
-  const row = (n: string) => harbor.getByRole('row').filter({ has: harbor.getByText(n, { exact: true }) })
-  await row('A-101 Floor Plan Level 1.pdf').getByRole('checkbox').check()
-  await row('A-201 Floor Plan Level 2.pdf').getByRole('checkbox').check()
+  // 5. Shot 2: files browser at the project root (folders and files, breadcrumb
+  // and header visible, nothing selected so the selection bar does not cover them).
+  await harbor.goto(`/p/${hp}/files`)
+  await expect(harbor.getByText('Baseline Schedule Rev 3.pdf', { exact: true })).toBeVisible()
+  await expect(harbor.getByText('Drawings', { exact: true }).first()).toBeVisible()
+  await harbor.getByText('Drawing Index - Issued for Construction.pdf', { exact: true }).hover()
   await shot(harbor, 'files-browser')
 
   // 6. Shot 3: upload queue with progress (throttled upload of a few larger archives).
@@ -299,11 +319,17 @@ test('regenerate the README screenshots', async ({ browser, baseURL }) => {
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
   await expect(queue.locator('[data-status="waiting"], [data-status="uploading"], [data-status="scanning"]')).toHaveCount(0, { timeout: 120_000 })
 
-  // 7. Shot 4: PDF preview.
-  await harbor.goto(`/p/${hp}/preview/Drawings/Architectural/A-201 Floor Plan Level 2.pdf`)
-  await expect(harbor.locator('iframe[title^="Preview of"]')).toBeVisible()
-  await harbor.waitForTimeout(3000)
-  await shot(harbor, 'preview-pdf')
+  // 7. Shot 4: PDF preview. Taken at scale 1: headless Chromium over-scales its
+  // PDF viewer inside an iframe at deviceScaleFactor 2 (real browsers do not).
+  const pctx = await newCtx(browser, 'light', 1)
+  const pp = await pctx.newPage()
+  await signIn(pp, DEMOS[0]!.master.email, PASSWORD)
+  await pp.goto(`/p/${hp}/preview/Drawings/Architectural/A-201 Floor Plan Level 2.pdf`)
+  await expect(pp.locator('iframe[title^="Preview of"]')).toBeVisible()
+  // Chromium's PDF viewer needs several seconds to paint pages in headless mode.
+  await pp.waitForTimeout(15_000)
+  await shot(pp, 'preview-pdf')
+  await pctx.close()
 
   // 8. Shot 5 and 6: share dialog, then the public page.
   await harbor.goto(`/p/${hp}/files/Submittals`)

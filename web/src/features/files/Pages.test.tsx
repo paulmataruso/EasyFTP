@@ -94,7 +94,7 @@ describe('preview', () => {
     })
     renderAt(`/p/${P1}/preview/A-101%20Ground%20Floor%20Plan.pdf`)
     const frame = await screen.findByTitle('Preview of A-101 Ground Floor Plan.pdf')
-    expect(frame).toHaveAttribute('src', `/api/v1/files/${n.id}/preview`)
+    expect(frame).toHaveAttribute('src', `/api/v1/files/${n.id}/preview#navpanes=0&view=FitH`)
     await userEvent.click(await screen.findByRole('button', { name: 'Restore this version' }))
     await waitFor(() => expect(calls.some((c) => c.path === `/files/${n.id}/versions/v1/restore`)).toBe(true))
   })

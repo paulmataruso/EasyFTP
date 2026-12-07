@@ -37,7 +37,15 @@ function Stage({ node }: { node: Node }) {
   if (blocked && scanState(node) !== 'clean') return <ScanBanner node={node} />
   switch (node.preview_kind) {
     case 'pdf':
-      return <iframe className="viewer__frame" title={`Preview of ${node.name}`} src={previewUrl(node.id)} />
+      // Open parameters for the browser's PDF viewer: no thumbnail pane (it
+      // crowds the preview pane), page fitted to the width.
+      return (
+        <iframe
+          className="viewer__frame"
+          title={`Preview of ${node.name}`}
+          src={`${previewUrl(node.id)}#navpanes=0&view=FitH`}
+        />
+      )
     case 'image':
       return (
         <div className="paper">
