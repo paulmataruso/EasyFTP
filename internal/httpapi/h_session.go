@@ -21,7 +21,7 @@ var (
 		authz.CapAuditSettings, authz.CapOwnershipTransfer,
 	}
 	teamCaps = []authz.Capability{
-		authz.CapTeamInvite, authz.CapTeamManage, authz.CapTeamAccess, authz.CapTeamActivity, authz.CapTeamTransferMaster,
+		authz.CapTeamInvite, authz.CapTeamManage, authz.CapTeamAccess, authz.CapTeamActivity, authz.CapTeamTransferMaster, authz.CapTeamProjectsCreate,
 	}
 )
 
@@ -77,6 +77,14 @@ func (c *core) sessionInfo(ctx context.Context, u *authn.User, s *authn.Session)
 		uploadReq = cl.UploadRequestsEnabled
 	}
 	info.User = su
+	canCreate := false
+	if subj.User.Kind == authz.KindClient && authz.Can(subj, authz.CapTeamProjectsCreate) {
+		pol, err := c.clientProjectPolicy(ctx)
+		if err != nil {
+			return gen.SessionInfo{}, err
+		}
+		canCreate = pol.Enabled
+	}
 
 	for _, cp := range companyCaps {
 		if authz.Can(subj, cp) {
@@ -106,6 +114,7 @@ func (c *core) sessionInfo(ctx context.Context, u *authn.User, s *authn.Session)
 		return gen.SessionInfo{}, err
 	}
 	info.Features.SharingEnabled = sharing
+	info.Features.CanCreateProjects = ptr(canCreate)
 	info.Features.ClamavEnabled = ptr(c.d.ClamAV)
 	info.Features.InsecureTransport = ptr(c.d.TLSMode == "http")
 	info.Features.UploadRequestsEnabled = ptr(uploadReq && sharing)

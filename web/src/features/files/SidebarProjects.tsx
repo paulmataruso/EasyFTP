@@ -10,6 +10,7 @@ import { can, useSession } from '../../session'
 import { ApiError } from '../../api/client'
 import { errorMessage, fetchAllProjects, fetchProjects, keys, type Project } from './api'
 import { filesLink } from './format'
+import { NewProjectDialog, useCanCreateProject } from './NewProjectDialog'
 
 function ProjectLink({ p, active }: { p: Project; active: boolean }) {
   return (
@@ -25,6 +26,8 @@ export function SidebarProjects() {
   const s = useSession()
   const all = can(s, 'files.access_all')
   const [browse, setBrowse] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const canCreate = useCanCreateProject()
   const pathname = useRouterState({ select: (st) => st.location.pathname })
   const activeId = /^\/p\/([^/]+)\//.exec(pathname)?.[1]
   const q = useQuery({ queryKey: keys.projects(all ? 'all' : 'mine'), queryFn: () => fetchAllProjects(all ? 'all' : 'mine') })
@@ -44,6 +47,15 @@ export function SidebarProjects() {
         <ProjectLink key={p.id} p={p} active={p.id === activeId} />
       ))}
       {q.isSuccess && list.length === 0 && !all && <div className="nav-item" style={{ cursor: 'default', color: 'var(--text-tertiary)' }}><span className="label">No projects yet</span></div>}
+      {canCreate && (
+        <>
+          <button type="button" className="nav-item" onClick={() => setCreating(true)}>
+            <Icon name="plus" />
+            <span className="label">New project</span>
+          </button>
+          {creating && <NewProjectDialog onClose={() => setCreating(false)} />}
+        </>
+      )}
       {all && (
         <>
           <button type="button" className="nav-item" onClick={() => setBrowse(true)}>

@@ -70,12 +70,14 @@ SELECT p.id, p.code, p.name, p.primary_client_id, p.status, p.archived_mode, p.d
   p.quota_bytes, p.sharing_enabled, p.storage_key, p.created_at, p.created_by, p.updated_at, p.archived_at, p.deleted_at,
   c.name AS client_name,
   cb.display_name AS created_by_name, cb.username AS created_by_username,
+  cb.client_id AS created_by_client_id, cbc.name AS created_by_client_name,
   COALESCE(pu.live_bytes, 0)::bigint AS live_bytes, COALESCE(pu.live_files, 0)::bigint AS live_files,
   COALESCE(pu.trash_bytes, 0)::bigint AS trash_bytes, COALESCE(pu.versions_bytes, 0)::bigint AS versions_bytes,
   COALESCE(pu.quarantine_bytes, 0)::bigint AS quarantine_bytes, pu.updated_at AS usage_updated_at
 FROM app.projects p
 LEFT JOIN app.clients c ON c.id = p.primary_client_id
 LEFT JOIN app.users cb ON cb.id = p.created_by
+LEFT JOIN app.clients cbc ON cbc.id = cb.client_id
 LEFT JOIN app.project_usage pu ON pu.project_id = p.id
 WHERE (sqlc.narg('after')::uuid IS NULL OR p.id > sqlc.narg('after')::uuid)
   AND (sqlc.narg('only_id')::uuid IS NULL OR p.id = sqlc.narg('only_id')::uuid)

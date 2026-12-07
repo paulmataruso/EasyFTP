@@ -714,6 +714,8 @@ function SectionScreen({ id }: { id: Section }) {
             sw(['allow_unversioned'], 'Allow overwriting without keeping a version'),
             { path: ['trash_fail_mode'], label: 'If the trash cannot be written', kind: 'select', options: [['deny', 'Refuse the delete'], ['allow_unrecoverable_audited', 'Delete anyway and record it']] },
             num(['downloads_max_mbps'], 'Download speed limit', 'Megabits per second. Leave empty for no limit.', 1, undefined, true),
+            sw(['clients_can_create_projects'], 'Let client contacts create projects', 'The main contact of each client can start a project for their own company. Team members cannot.'),
+            size(['client_project_quota_bytes'], 'Storage limit for projects clients create', 'Applied to each new project a client creates. Leave empty for no limit.', true),
           ]}
         />
       )

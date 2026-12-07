@@ -75,6 +75,7 @@ func cpProjectDetail(r sqlc.ListProjectsAPIRow, access []gen.GrantHolder) gen.Pr
 	}
 	if r.CreatedBy.Valid {
 		d.CreatedBy = &gen.UserRef{Id: gen.Uuid(r.CreatedBy.Bytes), DisplayName: r.CreatedByName.String, Username: cpText(r.CreatedByUsername)}
+		d.CreatedByClient = cpClientRef(r.CreatedByClientID, r.CreatedByClientName)
 	}
 	return d
 }
@@ -82,7 +83,7 @@ func cpProjectDetail(r sqlc.ListProjectsAPIRow, access []gen.GrantHolder) gen.Pr
 func cpProjectSummary(r sqlc.ListProjectsAPIRow, access []gen.GrantHolder) gen.ProjectSummary {
 	d := cpProjectDetail(r, access)
 	return gen.ProjectSummary{
-		Access: d.Access, ArchivedAt: d.ArchivedAt, ArchivedMode: d.ArchivedMode, Code: d.Code, CreatedAt: d.CreatedAt,
+		Access: d.Access, CreatedBy: d.CreatedBy, CreatedByClient: d.CreatedByClient, ArchivedAt: d.ArchivedAt, ArchivedMode: d.ArchivedMode, Code: d.Code, CreatedAt: d.CreatedAt,
 		Description: d.Description, FileCount: d.FileCount, Id: d.Id, LastActivityAt: d.LastActivityAt, Name: d.Name,
 		PrimaryClient: d.PrimaryClient, QuotaBytes: d.QuotaBytes, SharingEnabled: d.SharingEnabled, SiteAddress: d.SiteAddress,
 		Status: d.Status, Usage: d.Usage,

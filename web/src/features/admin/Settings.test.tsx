@@ -255,6 +255,23 @@ describe('Settings sizes and names', () => {
     expect((calls.find((c) => c.method === 'PUT')!.body as { max_file_bytes: number }).max_file_bytes).toBe(2_000_000_000)
   })
 
+  it('saves who may create projects and the quota clients get, in GB', async () => {
+    const storage = { section: 'storage', version: 2, disk_free_floor_percent: 5, protocol_copy_max_bytes: 5_000_000_000, allow_unversioned: false, trash_fail_mode: 'deny', clients_can_create_projects: true, client_project_quota_bytes: null }
+    const calls = mockApi(adminSession(), { 'GET /admin/settings/storage': { body: storage }, 'PUT /admin/settings/storage': { body: { ...storage, version: 3 } } })
+    renderAt('/admin/settings/storage')
+    const user = userEvent.setup()
+    expect(await screen.findByLabelText('Let client contacts create projects')).toBeChecked()
+    const field = screen.getByLabelText('Storage limit for projects clients create')
+    await user.type(field, '50')
+    await user.selectOptions(screen.getByLabelText('Storage limit for projects clients create unit'), 'GB')
+    await user.click(screen.getByLabelText('Let client contacts create projects'))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+    const body = calls.find((c) => c.method === 'PUT')!.body as { client_project_quota_bytes: number; clients_can_create_projects: boolean }
+    expect(body.client_project_quota_bytes).toBe(50_000_000_000)
+    expect(body.clients_can_create_projects).toBe(false)
+  })
+
   it('names the settings page "Audit settings" so it is not mistaken for the audit log', async () => {
     mockApi(adminSession(), { 'GET /admin/settings/audit': { body: { section: 'audit', version: 1, retention_years: 7, hot_retention_months: 12 } } })
     renderAt('/admin/settings/audit')

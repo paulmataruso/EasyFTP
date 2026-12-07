@@ -28,8 +28,9 @@ export function fakeSession(over: { user?: Partial<SessionInfo['user']> } & Part
       absolute_expires_at: '2026-12-08T09:00:00Z',
     },
     capabilities: [],
-    client_capabilities: ['team.invite', 'team.manage', 'team.access', 'team.activity', 'team.transfer_master'],
+    client_capabilities: ['team.invite', 'team.manage', 'team.access', 'team.activity', 'team.transfer_master', 'team.projects.create'],
     features: {
+      can_create_projects: (user?.kind ?? 'client') === 'client' && (user?.client_role ?? 'master') === 'master',
       sharing_enabled: true,
       upload_requests_enabled: true,
       protocols_available: ['sftp', 'ftps', 'webdav'],

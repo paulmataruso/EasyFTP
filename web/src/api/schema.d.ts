@@ -1423,7 +1423,11 @@ export interface paths {
          */
         get: operations["listTeamProjects"];
         put?: never;
-        post?: never;
+        /**
+         * Create a project for the master's own client
+         * @description The client master creates a project. The primary client is always the caller's own client. `code` is optional: when absent a unique one is generated from the client code (for example NWB-001). The client gets a `full` grant (sharing follows the client's sharing setting). 404 when the caller is not a master or the company has turned the feature off. 409 `code_taken`.
+         */
+        post: operations["createTeamProject"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2938,7 +2942,7 @@ export interface components {
          */
         Capability: "clients.view" | "clients.manage" | "users.manage" | "projects.view_all" | "projects.manage" | "projects.grants.manage" | "files.access_all" | "shares.manage_all" | "audit.view" | "audit.export" | "audit.verify" | "settings.manage" | "branding.manage" | "staff.manage" | "security.manage" | "protocols.manage" | "audit.settings" | "ownership.transfer";
         /** @enum {string} */
-        ClientCapability: "team.invite" | "team.manage" | "team.access" | "team.activity" | "team.transfer_master";
+        ClientCapability: "team.invite" | "team.manage" | "team.access" | "team.activity" | "team.transfer_master" | "team.projects.create";
         /** @enum {string} */
         ProjectStatus: "active" | "archived" | "deleted";
         /** @enum {string} */
@@ -3128,6 +3132,8 @@ export interface components {
             /** @description team.* capabilities (client master only). */
             client_capabilities?: components["schemas"]["ClientCapability"][];
             features: {
+                /** @description The caller may create projects: a client master while the company setting `clients_can_create_projects` is on. Present for every user (false otherwise). */
+                can_create_projects?: boolean;
                 /** @description Global sharing switch (settings section `sharing`) AND the caller's client switch. Per-project and per-grant switches are reported on each project. */
                 sharing_enabled: boolean;
                 upload_requests_enabled?: boolean;
@@ -3460,6 +3466,9 @@ export interface components {
             status: components["schemas"]["ProjectStatus"];
             archived_mode: components["schemas"]["ArchivedMode"];
             primary_client?: components["schemas"]["ClientRef"] | null;
+            created_by?: components["schemas"]["UserRef"] | null;
+            /** @description Set when the creator was a client user (a client master created the project): the client they belong to. */
+            created_by_client?: components["schemas"]["ClientRef"] | null;
             description?: string | null;
             site_address?: string | null;
             /** Format: int64 */
@@ -3478,7 +3487,6 @@ export interface components {
         ProjectDetail: components["schemas"]["ProjectSummary"] & {
             updated_at?: components["schemas"]["Timestamp"];
             deleted_at?: components["schemas"]["DateTimeOrNull"];
-            created_by?: components["schemas"]["UserRef"] | null;
         };
         CreateProjectRequest: {
             /** @description Human reference, for example 2026-014. Unique. */
@@ -3689,6 +3697,13 @@ export interface components {
             project: components["schemas"]["ProjectRef"];
             ceiling_profile: components["schemas"]["Profile"];
             ceiling_permissions: components["schemas"]["Permission"][];
+        };
+        TeamProjectCreate: {
+            name: string;
+            description?: string;
+            site_address?: string;
+            /** @description Optional. Letters, digits, dots, dashes, underscores. Generated when empty. */
+            code?: string;
         };
         NodeCrumb: {
             id: components["schemas"]["Uuid"];
@@ -4374,6 +4389,13 @@ export interface components {
             /** @enum {string} */
             trash_fail_mode?: "deny" | "allow_unrecoverable_audited";
             downloads_max_mbps?: number | null;
+            /** @description Client masters may create projects for their own client. On by default. */
+            clients_can_create_projects?: boolean;
+            /**
+             * Format: int64
+             * @description Quota applied to projects created by a client; null means no quota.
+             */
+            client_project_quota_bytes?: number | null;
         } & {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -7741,6 +7763,35 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    createTeamProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamProjectCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRef"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     transferClientMaster: {

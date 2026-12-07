@@ -635,6 +635,7 @@ const (
 	TeamActivity       ClientCapability = "team.activity"
 	TeamInvite         ClientCapability = "team.invite"
 	TeamManage         ClientCapability = "team.manage"
+	TeamProjectsCreate ClientCapability = "team.projects.create"
 	TeamTransferMaster ClientCapability = "team.transfer_master"
 )
 
@@ -648,6 +649,8 @@ func (e ClientCapability) Valid() bool {
 	case TeamInvite:
 		return true
 	case TeamManage:
+		return true
+	case TeamProjectsCreate:
 		return true
 	case TeamTransferMaster:
 		return true
@@ -3866,11 +3869,14 @@ type ProjectDetail struct {
 	Code         string          `json:"code"`
 
 	// CreatedAt RFC 3339, always UTC (Z).
-	CreatedAt   Timestamp       `json:"created_at"`
-	CreatedBy   *UserRef        `json:"created_by"`
-	DeletedAt   *DateTimeOrNull `json:"deleted_at"`
-	Description *string         `json:"description"`
-	FileCount   *int64          `json:"file_count,omitempty"`
+	CreatedAt Timestamp `json:"created_at"`
+	CreatedBy *UserRef  `json:"created_by"`
+
+	// CreatedByClient Set when the creator was a client user (a client master created the project): the client they belong to.
+	CreatedByClient *ClientRef      `json:"created_by_client"`
+	DeletedAt       *DateTimeOrNull `json:"deleted_at"`
+	Description     *string         `json:"description"`
+	FileCount       *int64          `json:"file_count,omitempty"`
 
 	// Id UUIDv7 identifier. Possessing an ID never grants access (I3).
 	Id             Uuid            `json:"id"`
@@ -3939,9 +3945,13 @@ type ProjectSummary struct {
 	Code         string          `json:"code"`
 
 	// CreatedAt RFC 3339, always UTC (Z).
-	CreatedAt   Timestamp `json:"created_at"`
-	Description *string   `json:"description"`
-	FileCount   *int64    `json:"file_count,omitempty"`
+	CreatedAt Timestamp `json:"created_at"`
+	CreatedBy *UserRef  `json:"created_by"`
+
+	// CreatedByClient Set when the creator was a client user (a client master created the project): the client they belong to.
+	CreatedByClient *ClientRef `json:"created_by_client"`
+	Description     *string    `json:"description"`
+	FileCount       *int64     `json:"file_count,omitempty"`
 
 	// Id UUIDv7 identifier. Possessing an ID never grants access (I3).
 	Id             Uuid            `json:"id"`
@@ -4260,7 +4270,9 @@ type SessionInfo struct {
 	// CsrfToken Send as `X-CSRF-Token` on every non-GET request. Rotated on login; stable for the session.
 	CsrfToken string `json:"csrf_token"`
 	Features  struct {
-		ClamavEnabled *bool `json:"clamav_enabled,omitempty"`
+		// CanCreateProjects The caller may create projects: a client master while the company setting `clients_can_create_projects` is on. Present for every user (false otherwise).
+		CanCreateProjects *bool `json:"can_create_projects,omitempty"`
+		ClamavEnabled     *bool `json:"clamav_enabled,omitempty"`
 
 		// EmailConfigured SMTP is configured (settings section `email`), so invitation, reset, notification and share email-code messages can be delivered. Present for every user.
 		EmailConfigured   *bool `json:"email_configured,omitempty"`
@@ -4630,13 +4642,19 @@ type StorageOverview struct {
 
 // StorageSettings defines model for StorageSettings.
 type StorageSettings struct {
-	AllowUnversioned     *bool                         `json:"allow_unversioned,omitempty"`
-	DiskFreeFloorBytes   *int64                        `json:"disk_free_floor_bytes"`
-	DiskFreeFloorPercent *float32                      `json:"disk_free_floor_percent,omitempty"`
-	DownloadsMaxMbps     *float32                      `json:"downloads_max_mbps"`
-	ProtocolCopyMaxBytes *int64                        `json:"protocol_copy_max_bytes,omitempty"`
-	Section              any                           `json:"section"`
-	TrashFailMode        *StorageSettingsTrashFailMode `json:"trash_fail_mode,omitempty"`
+	AllowUnversioned *bool `json:"allow_unversioned,omitempty"`
+
+	// ClientProjectQuotaBytes Quota applied to projects created by a client; null means no quota.
+	ClientProjectQuotaBytes *int64 `json:"client_project_quota_bytes"`
+
+	// ClientsCanCreateProjects Client masters may create projects for their own client. On by default.
+	ClientsCanCreateProjects *bool                         `json:"clients_can_create_projects,omitempty"`
+	DiskFreeFloorBytes       *int64                        `json:"disk_free_floor_bytes"`
+	DiskFreeFloorPercent     *float32                      `json:"disk_free_floor_percent,omitempty"`
+	DownloadsMaxMbps         *float32                      `json:"downloads_max_mbps"`
+	ProtocolCopyMaxBytes     *int64                        `json:"protocol_copy_max_bytes,omitempty"`
+	Section                  any                           `json:"section"`
+	TrashFailMode            *StorageSettingsTrashFailMode `json:"trash_fail_mode,omitempty"`
 
 	// UpdatedAt RFC 3339, always UTC (Z).
 	UpdatedAt *Timestamp `json:"updated_at,omitempty"`
@@ -4693,6 +4711,15 @@ type TeamProject struct {
 	CeilingPermissions []Permission `json:"ceiling_permissions"`
 	CeilingProfile     Profile      `json:"ceiling_profile"`
 	Project            ProjectRef   `json:"project"`
+}
+
+// TeamProjectCreate defines model for TeamProjectCreate.
+type TeamProjectCreate struct {
+	// Code Optional. Letters, digits, dots, dashes, underscores. Generated when empty.
+	Code        *string `json:"code,omitempty"`
+	Description *string `json:"description,omitempty"`
+	Name        string  `json:"name"`
+	SiteAddress *string `json:"site_address,omitempty"`
 }
 
 // TeamProjectList defines model for TeamProjectList.
@@ -5968,6 +5995,9 @@ type SetTeamMemberProtocolsJSONRequestBody = SetProtocolsRequest
 // SuspendTeamMemberJSONRequestBody defines body for SuspendTeamMember for application/json ContentType.
 type SuspendTeamMemberJSONRequestBody = SuspendRequest
 
+// CreateTeamProjectJSONRequestBody defines body for CreateTeamProject for application/json ContentType.
+type CreateTeamProjectJSONRequestBody = TeamProjectCreate
+
 // TransferClientMasterJSONRequestBody defines body for TransferClientMaster for application/json ContentType.
 type TransferClientMasterJSONRequestBody = TransferMasterRequest
 
@@ -7074,6 +7104,9 @@ type ServerInterface interface {
 	// ListTeamProjects Projects the client has, with the grant ceiling
 	// (GET /team/projects)
 	ListTeamProjects(w http.ResponseWriter, r *http.Request)
+	// CreateTeamProject Create a project for the master's own client
+	// (POST /team/projects)
+	CreateTeamProject(w http.ResponseWriter, r *http.Request)
 	// TransferClientMaster Hand the master role to another member
 	// (POST /team/transfer-master)
 	TransferClientMaster(w http.ResponseWriter, r *http.Request)
@@ -12607,6 +12640,20 @@ func (siw *ServerInterfaceWrapper) ListTeamProjects(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// CreateTeamProject operation middleware
+func (siw *ServerInterfaceWrapper) CreateTeamProject(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateTeamProject(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // TransferClientMaster operation middleware
 func (siw *ServerInterfaceWrapper) TransferClientMaster(w http.ResponseWriter, r *http.Request) {
 
@@ -12948,6 +12995,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/team/members/{user_id}/password-reset", wrapper.SendTeamMemberPasswordReset)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/team/members/{user_id}/invitation", wrapper.ResendTeamInvitation)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/team/projects", wrapper.ListTeamProjects)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/team/projects", wrapper.CreateTeamProject)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/team/transfer-master", wrapper.TransferClientMaster)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/nodes", wrapper.ListNodes)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/nodes/by-path", wrapper.GetNodeByPath)
@@ -28613,6 +28661,117 @@ func (response ListTeamProjects404ApplicationProblemPlusJSONResponse) VisitListT
 	return err
 }
 
+type CreateTeamProjectRequestObject struct {
+	Body *CreateTeamProjectJSONRequestBody
+}
+
+type CreateTeamProjectResponseObject interface {
+	VisitCreateTeamProjectResponse(w http.ResponseWriter) error
+}
+
+type CreateTeamProject201JSONResponse ProjectRef
+
+func (response CreateTeamProject201JSONResponse) VisitCreateTeamProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTeamProject400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTeamProject400ApplicationProblemPlusJSONResponse) VisitCreateTeamProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTeamProject401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTeamProject401ApplicationProblemPlusJSONResponse) VisitCreateTeamProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTeamProject404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTeamProject404ApplicationProblemPlusJSONResponse) VisitCreateTeamProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTeamProject409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTeamProject409ApplicationProblemPlusJSONResponse) VisitCreateTeamProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTeamProject503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateTeamProject503ApplicationProblemPlusJSONResponse) VisitCreateTeamProjectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type TransferClientMasterRequestObject struct {
 	Body *TransferClientMasterJSONRequestBody
 }
@@ -29546,6 +29705,9 @@ type StrictServerInterface interface {
 	// ListTeamProjects Projects the client has, with the grant ceiling
 	// (GET /team/projects)
 	ListTeamProjects(ctx context.Context, request ListTeamProjectsRequestObject) (ListTeamProjectsResponseObject, error)
+	// CreateTeamProject Create a project for the master's own client
+	// (POST /team/projects)
+	CreateTeamProject(ctx context.Context, request CreateTeamProjectRequestObject) (CreateTeamProjectResponseObject, error)
 	// TransferClientMaster Hand the master role to another member
 	// (POST /team/transfer-master)
 	TransferClientMaster(ctx context.Context, request TransferClientMasterRequestObject) (TransferClientMasterResponseObject, error)
@@ -34469,6 +34631,37 @@ func (sh *strictHandler) ListTeamProjects(w http.ResponseWriter, r *http.Request
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListTeamProjectsResponseObject); ok {
 		if err := validResponse.VisitListTeamProjectsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateTeamProject operation middleware
+func (sh *strictHandler) CreateTeamProject(w http.ResponseWriter, r *http.Request) {
+	var request CreateTeamProjectRequestObject
+
+	var body CreateTeamProjectJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateTeamProject(ctx, request.(CreateTeamProjectRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateTeamProject")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTeamProjectResponseObject); ok {
+		if err := validResponse.VisitCreateTeamProjectResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

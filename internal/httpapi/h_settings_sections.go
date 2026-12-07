@@ -352,10 +352,14 @@ type storageSection struct {
 	AllowUnversioned     bool     `json:"allow_unversioned"`
 	TrashFailMode        string   `json:"trash_fail_mode"`
 	DownloadsMaxMbps     *float64 `json:"downloads_max_mbps"`
+	// ClientsCanCreateProjects lets client masters create projects; the quota
+	// (null = none) is applied to every project a client creates.
+	ClientsCanCreateProjects bool   `json:"clients_can_create_projects"`
+	ClientProjectQuotaBytes  *int64 `json:"client_project_quota_bytes"`
 }
 
 func newStorage() *storageSection {
-	return &storageSection{DiskFreeFloorPercent: 5, ProtocolCopyMaxBytes: 5 << 30, TrashFailMode: "deny"}
+	return &storageSection{DiskFreeFloorPercent: 5, ProtocolCopyMaxBytes: 5 << 30, TrashFailMode: "deny", ClientsCanCreateProjects: true}
 }
 
 func (s *storageSection) validate(v *vErrs) {
@@ -371,6 +375,9 @@ func (s *storageSection) validate(v *vErrs) {
 	v.oneOf("trash_fail_mode", s.TrashFailMode, "deny", "allow_unrecoverable_audited")
 	if s.DownloadsMaxMbps != nil && *s.DownloadsMaxMbps <= 0 {
 		v.add("downloads_max_mbps", "out_of_range", "must be positive or null")
+	}
+	if s.ClientProjectQuotaBytes != nil && *s.ClientProjectQuotaBytes < 1 {
+		v.add("client_project_quota_bytes", "out_of_range", "must be at least 1 byte or null")
 	}
 }
 

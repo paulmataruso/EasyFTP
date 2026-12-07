@@ -477,12 +477,14 @@ SELECT p.id, p.code, p.name, p.primary_client_id, p.status, p.archived_mode, p.d
   p.quota_bytes, p.sharing_enabled, p.storage_key, p.created_at, p.created_by, p.updated_at, p.archived_at, p.deleted_at,
   c.name AS client_name,
   cb.display_name AS created_by_name, cb.username AS created_by_username,
+  cb.client_id AS created_by_client_id, cbc.name AS created_by_client_name,
   COALESCE(pu.live_bytes, 0)::bigint AS live_bytes, COALESCE(pu.live_files, 0)::bigint AS live_files,
   COALESCE(pu.trash_bytes, 0)::bigint AS trash_bytes, COALESCE(pu.versions_bytes, 0)::bigint AS versions_bytes,
   COALESCE(pu.quarantine_bytes, 0)::bigint AS quarantine_bytes, pu.updated_at AS usage_updated_at
 FROM app.projects p
 LEFT JOIN app.clients c ON c.id = p.primary_client_id
 LEFT JOIN app.users cb ON cb.id = p.created_by
+LEFT JOIN app.clients cbc ON cbc.id = cb.client_id
 LEFT JOIN app.project_usage pu ON pu.project_id = p.id
 WHERE ($1::uuid IS NULL OR p.id > $1::uuid)
   AND ($2::uuid IS NULL OR p.id = $2::uuid)
@@ -505,31 +507,33 @@ type ListProjectsAPIParams struct {
 }
 
 type ListProjectsAPIRow struct {
-	ID                pgtype.UUID
-	Code              string
-	Name              string
-	PrimaryClientID   pgtype.UUID
-	Status            string
-	ArchivedMode      string
-	Description       pgtype.Text
-	SiteAddress       pgtype.Text
-	QuotaBytes        pgtype.Int8
-	SharingEnabled    bool
-	StorageKey        pgtype.UUID
-	CreatedAt         pgtype.Timestamptz
-	CreatedBy         pgtype.UUID
-	UpdatedAt         pgtype.Timestamptz
-	ArchivedAt        pgtype.Timestamptz
-	DeletedAt         pgtype.Timestamptz
-	ClientName        pgtype.Text
-	CreatedByName     pgtype.Text
-	CreatedByUsername pgtype.Text
-	LiveBytes         int64
-	LiveFiles         int64
-	TrashBytes        int64
-	VersionsBytes     int64
-	QuarantineBytes   int64
-	UsageUpdatedAt    pgtype.Timestamptz
+	ID                  pgtype.UUID
+	Code                string
+	Name                string
+	PrimaryClientID     pgtype.UUID
+	Status              string
+	ArchivedMode        string
+	Description         pgtype.Text
+	SiteAddress         pgtype.Text
+	QuotaBytes          pgtype.Int8
+	SharingEnabled      bool
+	StorageKey          pgtype.UUID
+	CreatedAt           pgtype.Timestamptz
+	CreatedBy           pgtype.UUID
+	UpdatedAt           pgtype.Timestamptz
+	ArchivedAt          pgtype.Timestamptz
+	DeletedAt           pgtype.Timestamptz
+	ClientName          pgtype.Text
+	CreatedByName       pgtype.Text
+	CreatedByUsername   pgtype.Text
+	CreatedByClientID   pgtype.UUID
+	CreatedByClientName pgtype.Text
+	LiveBytes           int64
+	LiveFiles           int64
+	TrashBytes          int64
+	VersionsBytes       int64
+	QuarantineBytes     int64
+	UsageUpdatedAt      pgtype.Timestamptz
 }
 
 // Admin project rows with the full usage record. Deleted projects are hidden unless status =
@@ -570,6 +574,8 @@ func (q *Queries) ListProjectsAPI(ctx context.Context, arg ListProjectsAPIParams
 			&i.ClientName,
 			&i.CreatedByName,
 			&i.CreatedByUsername,
+			&i.CreatedByClientID,
+			&i.CreatedByClientName,
 			&i.LiveBytes,
 			&i.LiveFiles,
 			&i.TrashBytes,

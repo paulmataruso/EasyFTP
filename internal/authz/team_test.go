@@ -10,7 +10,7 @@ import (
 func TestCapabilityMatrix(t *testing.T) {
 	companyDelegable := DelegableCapabilities()
 	nonDelegable := []Capability{CapStaffManage, CapSecurityManage, CapProtocolsManage, CapAuditSettings, CapOwnershipTransfer}
-	team := []Capability{CapTeamInvite, CapTeamManage, CapTeamAccess, CapTeamActivity, CapTeamTransferMaster}
+	team := []Capability{CapTeamInvite, CapTeamManage, CapTeamAccess, CapTeamActivity, CapTeamTransferMaster, CapTeamProjectsCreate}
 
 	if len(companyDelegable) != 13 {
 		t.Fatalf("delegable = %v", companyDelegable)

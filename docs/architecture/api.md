@@ -112,7 +112,7 @@ Names are validated server-side per [storage §3.2](storage.md) (400 `name_inval
 
 ### 1.10 Settings
 
-`GET /admin/settings/{section}` returns a `SettingsDocument` discriminated by `section`; `PUT` replaces it and must echo `version` (409 `version_conflict` otherwise). Sections and the capability each needs: `protocols`, `transport` (protocols.manage); `security`, `session` (security.manage); `audit` (audit.settings); `upload`, `email`, `storage`, `retention`, `antivirus`, `sharing`, `backup` (settings.manage). Secrets are write-only with a `*_set` boolean readback.
+`GET /admin/settings/{section}` returns a `SettingsDocument` discriminated by `section`; `PUT` replaces it and must echo `version` (409 `version_conflict` otherwise). Sections and the capability each needs: `protocols`, `transport` (protocols.manage); `security`, `session` (security.manage); `audit` (audit.settings); `upload`, `email`, `storage` (includes `clients_can_create_projects`, default true, and `client_project_quota_bytes`, default null), `retention`, `antivirus`, `sharing`, `backup` (settings.manage). Secrets are write-only with a `*_set` boolean readback.
 
 ## 2. Roles on the wire
 
@@ -228,6 +228,7 @@ Phase numbers follow [implementation-plan](implementation-plan.md): 4 identity a
 | POST | `/team/members/{user_id}/reactivate` | `reactivateTeamMember` | team | client master capability team.manage | account.team.member.reactivated |
 | POST | `/team/members/{user_id}/suspend` | `suspendTeamMember` | team | client master capability team.manage | account.team.member.suspended |
 | GET | `/team/projects` | `listTeamProjects` | team | client master (team.invite or team.access) |  |
+| POST | `/team/projects` | `createTeamProject` | team | client master capability team.projects.create, when settings storage.clients_can_create_projects is on | project.created, project.grant.added |
 | POST | `/team/transfer-master` | `transferClientMaster` | team | client master capability team.transfer_master, step-up | account.client.master.transferred |
 | POST | `/admin/clients/{client_id}/users` | `createClientUser` | users | capability users.manage | account.user.created, account.invitation.sent |
 | POST | `/admin/ownership/transfer` | `transferOwnership` | users | capability ownership.transfer (non-delegable), step-up | account.admin.master.transferred |

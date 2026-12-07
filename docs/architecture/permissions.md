@@ -80,11 +80,14 @@ Authorisation is capability-based. `authz.Can(subject, capability)` is the only 
 | `team.access`: set each member's project access (all client projects, or selected projects with a profile ≤ the client grant) | ✓ | – |
 | `team.activity`: view the team's activity within the client's projects (no IPs or user agents) | ✓ | own activity only |
 | `team.transfer_master`: hand the master role to another member of the same client | ✓ | – |
+| `team.projects.create`: create a project for the client (see below) | ✓, while the company allows it | – |
+
+**Client-created projects.** Information flows both ways, so a client master can start a project for **their own client** (`POST /team/projects`: name, optional description, site address and code). Team members can not (the capability is master-only and easy to extend later). The company controls it with two storage settings: `clients_can_create_projects` (default on; when off the endpoint answers 404 and the web hides the action) and `client_project_quota_bytes` (default none; when set, every client-created project gets that quota, and the global free-space floor still applies). The primary client is always the caller's own client, never taken from the request. When no code is given one is generated from the client code (`NWB-001`); codes stay globally unique and the admin can change one later. Creation uses the same path as the admin's (storage directory, SFTPGo folder object) and adds a client grant with the `full` profile whose `can_share` follows the client's sharing switch. The master sees the project at once, team members in "all client projects" mode see it automatically, and selected-mode members see it once the master adds it. The audit trail records `project.created` (actor: the master, `created_by_client: true` in the value) and `project.grant.added`.
 
 A client master can **not**:
 
 - change the client's project grants or folder rules (the company decides which projects a client has);
-- create clients or projects;
+- create clients, or projects for any client other than their own;
 - see or target anything belonging to another client;
 - give anyone permissions above the client ceiling;
 - remove or demote themselves without first transferring the master role.

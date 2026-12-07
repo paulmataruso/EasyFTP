@@ -32,6 +32,14 @@ describe('admin projects', () => {
     expect(screen.getByText('3.20 GB')).toBeInTheDocument()
   })
 
+  it('shows who created a project when a client did', async () => {
+    mockApi(manager(), {
+      'GET /admin/projects': { body: { items: [project({ created_by: { id: 'u1', display_name: 'Dana Reyes' }, created_by_client: { id: 'c1', name: 'Northwind Builders' } })] } },
+    })
+    renderAt('/admin/projects')
+    expect(await screen.findByText('Created by Dana Reyes, Northwind Builders')).toBeInTheDocument()
+  })
+
   it('shows the empty state', async () => {
     mockApi(manager(), { 'GET /admin/projects': { body: { items: [] } } })
     renderAt('/admin/projects')

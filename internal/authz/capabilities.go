@@ -43,6 +43,9 @@ const (
 	CapTeamAccess         Capability = "team.access"
 	CapTeamActivity       Capability = "team.activity"
 	CapTeamTransferMaster Capability = "team.transfer_master"
+	// CapTeamProjectsCreate lets the master create projects for their own
+	// client (subject to the company setting clients_can_create_projects).
+	CapTeamProjectsCreate Capability = "team.projects.create"
 )
 
 type side int
@@ -72,7 +75,7 @@ var registry = map[Capability]capInfo{
 
 	CapTeamInvite: {sideClient, false}, CapTeamManage: {sideClient, false},
 	CapTeamAccess: {sideClient, false}, CapTeamActivity: {sideClient, false},
-	CapTeamTransferMaster: {sideClient, false},
+	CapTeamTransferMaster: {sideClient, false}, CapTeamProjectsCreate: {sideClient, false},
 }
 
 // IsDelegable reports whether c may appear in a staff role. Unknown, client

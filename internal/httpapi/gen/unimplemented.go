@@ -111,6 +111,11 @@ func (Unimplemented) CreateStaffUser(context.Context, CreateStaffUserRequestObje
 	return nil, ErrNotImplemented
 }
 
+// CreateTeamProject is not implemented yet (POST /team/projects).
+func (Unimplemented) CreateTeamProject(context.Context, CreateTeamProjectRequestObject) (CreateTeamProjectResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // DeactivateKillSwitch is not implemented yet (POST /admin/audit/kill-switch/deactivate).
 func (Unimplemented) DeactivateKillSwitch(context.Context, DeactivateKillSwitchRequestObject) (DeactivateKillSwitchResponseObject, error) {
 	return nil, ErrNotImplemented

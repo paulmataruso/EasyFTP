@@ -201,7 +201,14 @@ function Projects() {
                         <span className="name">{p.name}</span>
                       </Link>
                     </td>
-                    <td>{p.primary_client?.name ?? 'None'}</td>
+                    <td>
+                      {p.primary_client?.name ?? 'None'}
+                      {p.created_by_client && p.created_by && (
+                        <div className="help">
+                          Created by {p.created_by.display_name}, {p.created_by_client.name}
+                        </div>
+                      )}
+                    </td>
                     <td>{accessText(p)}</td>
                     <td className="num">{formatBytes(p.usage.total_bytes)}</td>
                     <td className="num">{(p.file_count ?? p.usage.live_files).toLocaleString('en-US')}</td>

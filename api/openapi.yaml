@@ -2229,6 +2229,33 @@ paths:
               schema: {$ref: '#/components/schemas/TeamProjectList'}
         "401": {$ref: '#/components/responses/Unauthenticated'}
         "404": {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createTeamProject
+      summary: "Create a project for the master's own client"
+      description: "The client master creates a project. The primary client is always the caller's own client. `code` is optional: when absent a unique one is generated from the client code (for example NWB-001). The client gets a `full` grant (sharing follows the client's sharing setting). 404 when the caller is not a master or the company has turned the feature off. 409 `code_taken`."
+      tags: [team]
+      x-phase: 4
+      x-authz: "client master capability team.projects.create, when settings storage.clients_can_create_projects is on"
+      x-audit-event: [project.created, project.grant.added]
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TeamProjectCreate'}
+      responses:
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectRef'}
+        "400": {$ref: '#/components/responses/BadRequest'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
   /team/transfer-master:
     post:
       operationId: transferClientMaster
@@ -4639,7 +4666,7 @@ components:
       type: string
       enum: [clients.view, clients.manage, users.manage, projects.view_all, projects.manage, projects.grants.manage, files.access_all, shares.manage_all, audit.view, audit.export, audit.verify, settings.manage, branding.manage, staff.manage, security.manage, protocols.manage, audit.settings, ownership.transfer]
       description: "Company-side capabilities. The last five are non-delegable (portal admin only)."
-    ClientCapability: {type: string, enum: [team.invite, team.manage, team.access, team.activity, team.transfer_master]}
+    ClientCapability: {type: string, enum: [team.invite, team.manage, team.access, team.activity, team.transfer_master, team.projects.create]}
     ProjectStatus: {type: string, enum: [active, archived, deleted]}
     ArchivedMode: {type: string, enum: [read_only, hidden]}
     ScanStatus: {type: string, enum: [pending, clean, infected, error, skipped]}
@@ -4768,6 +4795,7 @@ components:
           type: object
           required: [sharing_enabled, protocols_available]
           properties:
+            can_create_projects: {type: boolean, description: "The caller may create projects: a client master while the company setting `clients_can_create_projects` is on. Present for every user (false otherwise)."}
             sharing_enabled: {type: boolean, description: "Global sharing switch (settings section `sharing`) AND the caller's client switch. Per-project and per-grant switches are reported on each project."}
             upload_requests_enabled: {type: boolean}
             protocols_available: {type: array, items: {$ref: '#/components/schemas/Protocol'}, description: "Intersection of globally enabled protocols and the user's allowed protocols. Drives the sidebar 'Connect' link."}
@@ -5013,6 +5041,8 @@ components:
         status: {$ref: '#/components/schemas/ProjectStatus'}
         archived_mode: {$ref: '#/components/schemas/ArchivedMode'}
         primary_client: {oneOf: [{$ref: '#/components/schemas/ClientRef'}, {type: 'null'}]}
+        created_by: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        created_by_client: {oneOf: [{$ref: '#/components/schemas/ClientRef'}, {type: 'null'}], description: "Set when the creator was a client user (a client master created the project): the client they belong to."}
         description: {type: [string, 'null']}
         site_address: {type: [string, 'null']}
         quota_bytes: {type: [integer, "null"], format: int64}
@@ -5027,7 +5057,7 @@ components:
       allOf:
         - {$ref: '#/components/schemas/ProjectSummary'}
         - type: object
-          properties: {updated_at: {$ref: '#/components/schemas/Timestamp'}, deleted_at: {$ref: '#/components/schemas/DateTimeOrNull'}, created_by: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}}
+          properties: {updated_at: {$ref: '#/components/schemas/Timestamp'}, deleted_at: {$ref: '#/components/schemas/DateTimeOrNull'}}
     CreateProjectRequest:
       type: object
       required: [code, name, primary_client_id]
@@ -5169,6 +5199,15 @@ components:
       required: [project, ceiling_profile, ceiling_permissions]
       description: "A project granted to the master's client, with the client ceiling (the invite dialog)."
       properties: {project: {$ref: '#/components/schemas/ProjectRef'}, ceiling_profile: {$ref: '#/components/schemas/Profile'}, ceiling_permissions: {type: array, items: {$ref: '#/components/schemas/Permission'}}}
+
+    TeamProjectCreate:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 200}
+        description: {type: string, maxLength: 4000}
+        site_address: {type: string, maxLength: 500}
+        code: {type: string, description: "Optional. Letters, digits, dots, dashes, underscores. Generated when empty."}
 
     # ---------- files ----------
     NodeCrumb: {type: object, required: [id, name], properties: {id: {$ref: '#/components/schemas/Uuid'}, name: {type: string}}}
@@ -5606,6 +5645,8 @@ components:
             allow_unversioned: {type: boolean}
             trash_fail_mode: {type: string, enum: [deny, allow_unrecoverable_audited]}
             downloads_max_mbps: {type: [number, "null"]}
+            clients_can_create_projects: {type: boolean, description: "Client masters may create projects for their own client. On by default."}
+            client_project_quota_bytes: {type: [integer, "null"], format: int64, description: "Quota applied to projects created by a client; null means no quota."}
     RetentionSettings:
       allOf:
         - {$ref: '#/components/schemas/SettingsBase'}
