@@ -7,12 +7,18 @@ type BrandTokens = components["schemas"]["BrandTokens"];
 export interface Branding {
   companyName: string;
   logoUrl: string;
+  /** Dark-theme logo; equals logoUrl when none was uploaded. */
+  logoDarkUrl: string;
+  /** Compact mark for the narrow sidebar; the uploaded logo when one exists. */
+  markUrl: string;
   supportLine: { text: string; email?: string; phone?: string } | null;
 }
 
 const DEFAULTS: Branding = {
   companyName: "Your company",
   logoUrl: "/logo.svg",
+  logoDarkUrl: "/logo-dark.svg",
+  markUrl: "/mark.svg",
   supportLine: null,
 };
 
@@ -72,6 +78,8 @@ function load() {
       publish({
         companyName: data.company_name,
         logoUrl: data.logo_url ?? DEFAULTS.logoUrl,
+        logoDarkUrl: data.logo_dark_url ?? data.logo_url ?? DEFAULTS.logoDarkUrl,
+        markUrl: data.logo_url ?? DEFAULTS.markUrl,
         supportLine:
           email || phone
             ? {

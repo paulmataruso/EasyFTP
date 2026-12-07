@@ -657,7 +657,7 @@ function LogoSlot({
             icon="upload"
             disabled={upload.isPending}
             onClick={() => input.current?.click()}
-            aria-label={`Replace ${slot.title}`}
+            aria-label={`${hasImage ? "Replace" : "Upload"} ${slot.title}`}
           >
             {upload.isPending ? "Uploading" : hasImage ? "Replace" : "Upload"}
           </Button>
@@ -730,20 +730,10 @@ function PreviewFrame({
       >
         <div className="brand-login">
           {logo ? <img src={logo} alt="" /> : <b>{name}</b>}
-          <h3>Sign in</h3>
-          {form.tagline && <span className="support">{form.tagline}</span>}
           <div className="field-mock" />
           <div className="field-mock" />
           <div className="btn-mock">Sign in</div>
           <span className="link-mock">Forgot your password?</span>
-          {(form.support_email || form.support_phone) && (
-            <span className="support">
-              Need help?{" "}
-              {[form.support_email, form.support_phone]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
-          )}
         </div>
         <div className="mini">
           <div className="mini__side">

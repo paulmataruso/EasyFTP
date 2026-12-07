@@ -562,15 +562,15 @@ function AuditContent({
               >
                 <thead>
                   <tr>
-                    <th style={{ width: 72 }}>Time</th>
+                    <th style={{ width: 92 }}>Time</th>
                     <th style={{ width: 112 }}>Actor</th>
-                    <th style={{ width: 148 }}>Event</th>
+                    <th style={{ width: 160 }}>Event</th>
                     <th>Target</th>
-                    <th style={{ width: 80 }}>Channel</th>
-                    <th style={{ width: 112 }} className="col-ip">
+                    <th style={{ width: 96 }}>Channel</th>
+                    <th style={{ width: 104 }} className="col-ip">
                       IP
                     </th>
-                    <th style={{ width: 108 }}>Outcome</th>
+                    <th style={{ width: 96 }}>Outcome</th>
                   </tr>
                 </thead>
                 <tbody>

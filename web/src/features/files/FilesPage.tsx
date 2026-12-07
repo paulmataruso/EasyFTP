@@ -225,11 +225,12 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
                 { value: 'grid', icon: 'layout-grid', ariaLabel: 'Grid view' },
               ]}
             />
-            <IconButton icon="panel-right" aria-label="Details" aria-controls="details-panel" aria-expanded={detailsOpen} aria-pressed={detailsOpen} active={detailsOpen} onClick={() => setDetailsOpen((v) => !v)} />
+            <IconButton icon="panel-right" aria-label="Details" aria-controls={detailsNode ? "details-panel" : undefined} aria-expanded={detailsOpen} aria-pressed={detailsOpen} active={detailsOpen} onClick={() => setDetailsOpen((v) => !v)} />
           </div>
         </div>
 
         {selectedNodes.length > 0 && (
+          <div className="selection-overlay">
           <SelectionBar count={selectedNodes.length} onClear={() => setSelected(new Set())}>
             {single && single.kind === 'file' && canDownload(single) && (
               <Button variant="ghost" size="sm" icon="download" onClick={() => downloadFile(single)}>
@@ -267,6 +268,7 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
               </Button>
             )}
           </SelectionBar>
+          </div>
         )}
 
         {q.isPending ? (

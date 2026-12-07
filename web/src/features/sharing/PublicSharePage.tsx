@@ -1,3 +1,4 @@
+import { BrandLogo } from '../../components/BrandLogo'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -20,7 +21,7 @@ function Frame({ company, children }: { company?: string; children: React.ReactN
   return (
     <div className="public">
       <header className="public__head">
-        <img className="logo" src={b.logoUrl} alt={name} />
+        <BrandLogo alt={name} />
       </header>
       <main className="public__main">{children}</main>
       <footer className="public__foot">

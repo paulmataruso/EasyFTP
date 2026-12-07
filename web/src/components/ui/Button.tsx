@@ -34,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   return (
     <button ref={ref} type={type} className={cls} {...rest}>
       {icon && <Icon name={icon} size={size === 'new' ? 'lg' : undefined} />}
-      {children}
+      {icon && typeof children === 'string' ? <span className="btn__label">{children}</span> : children}
       {iconEnd && <Icon name={iconEnd} />}
     </button>
   )

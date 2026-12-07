@@ -1,0 +1,388 @@
+/**
+ * Regenerates the README screenshots in docs/screenshots/ against a running stack.
+ *
+ *   BASE_URL=http://127.0.0.1:8080 ADMIN_PASSWORD=... DB_CONTAINER=<postgres container> npm run screenshots
+ *
+ * The admin account must already exist (easyftp admin bootstrap) with ADMIN_PASSWORD. Everything else is seeded
+ * through the API and the UI; the database is read only for invite tokens. Re-runnable: existing demo data is reused.
+ */
+import { test, expect, inviteLink, ADMIN_PASSWORD } from './helpers'
+import { makeDrawingPdf, makeDocPdf } from './fixtures'
+import type { Browser, BrowserContext, Page } from '@playwright/test'
+import fs from 'node:fs'
+import path from 'node:path'
+import crypto from 'node:crypto'
+
+const OUT = process.env.SCREENSHOT_DIR ?? '../docs/screenshots'
+const WORK = process.env.SCREENSHOT_WORK ?? 'test-results/demo-files'
+const PASSWORD = 'Granite-Harbor-Ledger-2026'
+const VIEW = { width: 1440, height: 900 }
+
+interface Demo {
+  client: string
+  code: string
+  master: { name: string; email: string }
+  project: { name: string; code: string }
+  full: boolean
+}
+const DEMOS: Demo[] = [
+  { client: 'Harbor Health Group', code: 'HHG', master: { name: 'Elena Marsh', email: 'elena.marsh@example.com' }, project: { name: 'Riverside Medical Center – Phase 2', code: 'NG-2026-014' }, full: true },
+  { client: 'Lakeview Schools District', code: 'LSD', master: { name: 'David Okafor', email: 'david.okafor@example.com' }, project: { name: 'Lakeview Elementary Addition', code: 'NG-2026-021' }, full: false },
+]
+
+// ---- file tree ------------------------------------------------------------------------------------------------
+
+async function jpeg(browser: Browser, seed: number, label: string): Promise<Buffer> {
+  const page = await browser.newPage()
+  const b64 = await page.evaluate(
+    ([seed, label]) => {
+      const c = document.createElement('canvas')
+      c.width = 1280
+      c.height = 853
+      const g = c.getContext('2d')!
+      const r = (n: number) => ((Math.sin(seed * 977 + n * 131) + 1) / 2)
+      const sky = g.createLinearGradient(0, 0, 0, 520)
+      sky.addColorStop(0, `hsl(${205 + r(1) * 15},70%,${62 + r(2) * 10}%)`)
+      sky.addColorStop(1, 'hsl(35,60%,86%)')
+      g.fillStyle = sky
+      g.fillRect(0, 0, 1280, 853)
+      g.fillStyle = `hsl(30,${18 + r(3) * 10}%,${46 + r(4) * 8}%)`
+      g.fillRect(0, 560, 1280, 293)
+      // Building frame: concrete floors and steel columns.
+      const bx = 220 + r(5) * 120
+      const floors = 3 + Math.floor(r(6) * 3)
+      for (let f = 0; f < floors; f++) {
+        g.fillStyle = '#9aa0a6'
+        g.fillRect(bx, 560 - (f + 1) * 90, 620, 14)
+        for (let col = 0; col < 6; col++) {
+          g.fillStyle = f === floors - 1 ? '#c2410c' : '#6b7280'
+          g.fillRect(bx + col * 120 + 4, 560 - (f + 1) * 90 + 14, 12, 76)
+        }
+      }
+      // Tower crane.
+      g.strokeStyle = '#eab308'
+      g.lineWidth = 8
+      const cx = 1000 + r(7) * 60
+      g.beginPath(); g.moveTo(cx, 575); g.lineTo(cx, 120); g.stroke()
+      g.lineWidth = 6
+      g.beginPath(); g.moveTo(cx - 380, 120); g.lineTo(cx + 120, 120); g.stroke()
+      g.lineWidth = 2
+      g.beginPath(); g.moveTo(cx - 300, 120); g.lineTo(cx - 300, 300); g.stroke()
+      g.fillStyle = '#374151'
+      g.fillRect(cx - 316, 300, 32, 24)
+      // Site fence and dirt piles.
+      g.fillStyle = '#d97706'
+      for (let i = 0; i < 18; i++) g.fillRect(i * 74, 690 + r(i) * 6, 52, 34)
+      g.fillStyle = 'rgba(0,0,0,0.45)'
+      g.fillRect(0, 813, 1280, 40)
+      g.fillStyle = '#fff'
+      g.font = '22px sans-serif'
+      g.fillText(label, 20, 840)
+      return c.toDataURL('image/jpeg', 0.7).split(',')[1]
+    },
+    [seed, label] as [number, string],
+  )
+  await page.close()
+  return Buffer.from(b64!, 'base64')
+}
+
+async function writeTree(browser: Browser, d: Demo): Promise<string[]> {
+  const root = path.join(WORK, d.code)
+  fs.rmSync(root, { recursive: true, force: true })
+  const put = (rel: string, data: Buffer | string) => {
+    const f = path.join(root, rel)
+    fs.mkdirSync(path.dirname(f), { recursive: true })
+    fs.writeFileSync(f, data)
+  }
+  const proj = d.project.name
+  const fake = (t: string) => Buffer.from(`${t}\n`)
+  if (d.full) {
+    put('Drawings/Architectural/A-101 Floor Plan Level 1.pdf', makeDrawingPdf({ sheet: 'A-101', title: 'Floor Plan Level 1', project: proj, pages: 2 }))
+    put('Drawings/Architectural/A-201 Floor Plan Level 2.pdf', makeDrawingPdf({ sheet: 'A-201', title: 'Floor Plan Level 2', project: proj, pages: 3 }))
+    put('Drawings/Architectural/A-301 Building Elevations.pdf', makeDrawingPdf({ sheet: 'A-301', title: 'Building Elevations', project: proj, pages: 2 }))
+    put('Drawings/Structural/S-101 Foundation Plan.pdf', makeDrawingPdf({ sheet: 'S-101', title: 'Foundation Plan', project: proj, pages: 2 }))
+    put('Drawings/Structural/S-201 Framing Plan Level 2.pdf', makeDrawingPdf({ sheet: 'S-201', title: 'Framing Plan Level 2', project: proj, pages: 2 }))
+    put('Submittals/Submittal 05 12 00 Structural Steel.pdf', makeDocPdf('Submittal 05 12 00 - Structural Steel', ['Spec section: 05 12 00', 'Subcontractor: Ridgeline Steel Fabricators', 'Status: Approved as noted', 'Shop drawings, mill certificates and weld procedures attached.'], 4))
+    put('Submittals/Submittal 03 30 00 Cast-in-Place Concrete.pdf', makeDocPdf('Submittal 03 30 00 - Cast-in-Place Concrete', ['Spec section: 03 30 00', 'Mix designs MD-4000 and MD-5000', 'Status: Under review'], 2))
+    put('Submittals/Submittal Log.xlsx', fake('Submittal log placeholder'))
+    put('RFIs/RFI-014 Slab Penetration at Grid C4.pdf', makeDocPdf('RFI-014 - Slab penetration at Grid C4', ['Question: Confirm sleeve size for the 6 in. sanitary riser.', 'Response requested by: 2026-12-11', 'Referenced sheets: S-201, A-201'], 2))
+    put('RFIs/RFI-015 Door Hardware Schedule.docx', fake('RFI-015 placeholder'))
+    put('RFIs/RFI Log.xlsx', fake('RFI log placeholder'))
+    const photos = ['North Elevation', 'Level 2 Steel Erection', 'Foundation Pour Grid C', 'Crane Pick Roof Trusses', 'Site Logistics Plan View', 'Rebar Inspection Level 1']
+    for (let i = 0; i < photos.length; i++) put(`Photos/Site Photo 2026-11-${String(10 + i * 2)} ${photos[i]}.jpg`, await jpeg(browser, i + 1, `${proj}  |  ${photos[i]}`))
+    put('Closeout/Closeout Checklist.docx', fake('Closeout checklist placeholder'))
+    put('Closeout/Warranty Tracker.xlsx', fake('Warranty tracker placeholder'))
+  } else {
+    put('Drawings/Architectural/A-101 Site and Floor Plan.pdf', makeDrawingPdf({ sheet: 'A-101', title: 'Site and Floor Plan', project: proj, pages: 2 }))
+    put('Drawings/Architectural/A-201 Classroom Wing Elevations.pdf', makeDrawingPdf({ sheet: 'A-201', title: 'Classroom Wing Elevations', project: proj, pages: 2 }))
+    put('Submittals/Submittal 07 21 00 Roof Insulation.pdf', makeDocPdf('Submittal 07 21 00 - Roof Insulation', ['Spec section: 07 21 00', 'Status: Approved'], 2))
+    put('Photos/Site Photo 2026-11-16 Addition Footings.jpg', await jpeg(browser, 11, `${proj}  |  Addition Footings`))
+    put('RFIs/RFI Log.xlsx', fake('RFI log placeholder'))
+  }
+  return fs.readdirSync(root).map((n) => path.join(root, n))
+}
+
+// ---- API helpers ----------------------------------------------------------------------------------------------
+
+class Api {
+  csrf = ''
+  constructor(private ctx: BrowserContext, private base: string) {}
+  private headers() {
+    return { 'X-CSRF-Token': this.csrf, Origin: this.base, 'Content-Type': 'application/json' }
+  }
+  async session() {
+    const r = await this.ctx.request.get('/api/v1/auth/session')
+    this.csrf = ((await r.json()) as { csrf_token: string }).csrf_token
+  }
+  async reauth() {
+    const r = await this.ctx.request.post('/api/v1/auth/reauth', { headers: this.headers(), data: { password: ADMIN_PASSWORD } })
+    expect(r.ok(), 'reauth').toBeTruthy()
+  }
+  async get<T>(p: string): Promise<T> {
+    const r = await this.ctx.request.get('/api/v1' + p)
+    expect(r.ok(), `GET ${p}`).toBeTruthy()
+    return (await r.json()) as T
+  }
+  async send(method: 'POST' | 'PUT', p: string, data: unknown) {
+    let r = await this.ctx.request.fetch('/api/v1' + p, { method, headers: this.headers(), data })
+    if (r.status() === 403) {
+      await this.reauth()
+      r = await this.ctx.request.fetch('/api/v1' + p, { method, headers: this.headers(), data })
+    }
+    return r
+  }
+}
+
+async function newCtx(browser: Browser, theme: 'light' | 'dark' = 'light') {
+  const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: 2, colorScheme: theme })
+  await ctx.addInitScript((t) => localStorage.setItem('ef-theme', t), theme)
+  return ctx
+}
+
+async function signIn(page: Page, user: string, password: string) {
+  await page.goto('/login')
+  await page.getByLabel('Email or username').fill(user)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('navigation', { name: 'Workspace' })).toBeVisible()
+}
+
+async function settle(page: Page) {
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
+  await expect(page.locator('[aria-busy="true"], .skeleton')).toHaveCount(0, { timeout: 15_000 })
+  await page.waitForTimeout(500)
+}
+
+async function shot(page: Page, name: string) {
+  fs.mkdirSync(OUT, { recursive: true })
+  await settle(page)
+  await page.screenshot({ path: path.join(OUT, `${name}.png`) })
+}
+
+// ---- the run --------------------------------------------------------------------------------------------------
+
+test('regenerate the README screenshots', async ({ browser, baseURL }) => {
+  test.setTimeout(20 * 60_000)
+  const base = baseURL!
+
+  // 1. Admin: branding, clients, projects, grants.
+  const adminCtx = await newCtx(browser)
+  const admin = await adminCtx.newPage()
+  await signIn(admin, 'admin', ADMIN_PASSWORD)
+  const api = new Api(adminCtx, base)
+  await api.session()
+  await api.reauth()
+  await api.send('PUT', '/admin/branding/draft', { company_name: 'Northgate Construction' })
+  await api.send('POST', '/admin/branding/publish', {})
+
+  const ids: Record<string, { client: string; project: string }> = {}
+  for (const d of DEMOS) {
+    const found = await api.get<{ items: { id: string; name: string }[] }>(`/admin/clients?q=${encodeURIComponent(d.client)}`)
+    let clientId = found.items.find((c) => c.name === d.client)?.id
+    if (!clientId) {
+      const r = await api.send('POST', '/admin/clients', { name: d.client, code: d.code, contact_name: d.master.name, contact_email: d.master.email, master: { display_name: d.master.name, email: d.master.email } })
+      expect(r.status(), await r.text()).toBe(201)
+      clientId = ((await r.json()) as { id?: string; client?: { id: string } }).id ?? ((await r.json()) as { client: { id: string } }).client.id
+    }
+    const pf = await api.get<{ items: { id: string; name: string }[] }>(`/admin/projects?q=${encodeURIComponent(d.project.code)}`)
+    let projectId = pf.items.find((p) => p.name === d.project.name)?.id
+    if (!projectId) {
+      const r = await api.send('POST', '/admin/projects', { code: d.project.code, name: d.project.name, primary_client_id: clientId, sharing_enabled: true, site_address: '1200 Riverside Drive' })
+      expect(r.status(), await r.text()).toBe(201)
+      projectId = ((await r.json()) as { id: string }).id
+    }
+    await api.send('POST', `/admin/projects/${projectId}/grants`, { principal_type: 'client', principal_id: clientId, profile: 'full', can_share: true })
+    ids[d.client] = { client: clientId, project: projectId }
+  }
+
+  // 2. Each client master accepts the invitation (token from the outbox) unless the account already works.
+  for (const d of DEMOS) {
+    const probe = await browser.newContext()
+    const pp = await probe.newPage()
+    const ok = (await pp.request.post(`${base}/api/v1/auth/login`, { data: { username: d.master.email, password: PASSWORD }, headers: { Origin: base } })).ok()
+    await probe.close()
+    if (ok) continue
+    const c = await newCtx(browser)
+    const p = await c.newPage()
+    await p.goto(inviteLink(d.master.email))
+    await p.getByLabel('Password', { exact: true }).fill(PASSWORD)
+    await p.getByLabel('Confirm password').fill(PASSWORD)
+    await p.getByRole('button', { name: /create account|continue|set password/i }).click()
+    await p.waitForURL((u) => !u.pathname.startsWith('/invite'))
+    await c.close()
+  }
+
+  // 3. Upload each project's files through the browser (folder upload keeps the structure).
+  const harborPage: { ctx?: BrowserContext; page?: Page } = {}
+  for (const d of DEMOS) {
+    const top = await writeTree(browser, d)
+    const c = await newCtx(browser)
+    const p = await c.newPage()
+    await signIn(p, d.master.email, PASSWORD)
+    await p.goto(`/p/${ids[d.client]!.project}/files`)
+    await settle(p)
+    const hasData = await p.getByText('Drawings', { exact: true }).first().isVisible().catch(() => false)
+    if (!hasData) {
+      for (const dir of top) await p.locator('input[type=file][aria-label="Upload folder"]').setInputFiles(dir)
+      const queue = p.getByRole('region', { name: 'Uploads' })
+      await expect(queue).toBeVisible()
+      await expect(queue.locator('[data-status="waiting"], [data-status="uploading"], [data-status="scanning"]')).toHaveCount(0, { timeout: 180_000 })
+      await expect(queue.locator('[data-status="failed"]')).toHaveCount(0)
+    }
+    if (d.full) {
+      harborPage.ctx = c
+      harborPage.page = p
+    } else await c.close()
+  }
+  const hctx = harborPage.ctx!
+  const harbor = harborPage.page!
+  const hp = ids[DEMOS[0]!.client]!.project
+
+  // 4. Shot 1: login (anonymous).
+  const anon = await newCtx(browser)
+  const ap = await anon.newPage()
+  await ap.goto('/login')
+  await shot(ap, 'login')
+  await anon.close()
+
+  // 5. Shot 2: files browser.
+  await harbor.goto(`/p/${hp}/files/Drawings/Architectural`)
+  await expect(harbor.getByText('A-201 Floor Plan Level 2.pdf', { exact: true })).toBeVisible()
+  const row = (n: string) => harbor.getByRole('row').filter({ has: harbor.getByText(n, { exact: true }) })
+  await row('A-101 Floor Plan Level 1.pdf').getByRole('checkbox').check()
+  await row('A-201 Floor Plan Level 2.pdf').getByRole('checkbox').check()
+  await shot(harbor, 'files-browser')
+
+  // 6. Shot 3: upload queue with progress (throttled upload of a few larger archives).
+  await harbor.goto(`/p/${hp}/files/Photos`)
+  await expect(harbor.getByRole('grid')).toBeVisible()
+  const day = new Date().toISOString().slice(0, 10)
+  const big = ['Drone Survey Orthophotos', 'Progress Video Clips', 'Laser Scan Level 2'].map((n, i) => {
+    const f = path.join(WORK, `${n} ${day}.zip`)
+    fs.writeFileSync(f, crypto.randomBytes(3_000_000 + i * 500_000))
+    return f
+  })
+  const cdp = await hctx.newCDPSession(harbor)
+  await cdp.send('Network.enable')
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: -1, uploadThroughput: 180 * 1024 })
+  await harbor.locator('input[type=file][aria-label="Upload files"]').setInputFiles(big)
+  const queue = harbor.getByRole('region', { name: 'Uploads' })
+  // Re-runs on the same day find the archives already there: replace them.
+  const exists = harbor.getByRole('dialog')
+  if (await exists.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) await exists.getByRole('button', { name: /Replace/ }).click()
+  await expect(queue.locator('[data-status="uploading"]').first()).toBeVisible({ timeout: 30_000 })
+  await harbor.waitForTimeout(6000)
+  fs.mkdirSync(OUT, { recursive: true })
+  await harbor.screenshot({ path: path.join(OUT, 'upload-queue.png') })
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+  await expect(queue.locator('[data-status="waiting"], [data-status="uploading"], [data-status="scanning"]')).toHaveCount(0, { timeout: 120_000 })
+
+  // 7. Shot 4: PDF preview.
+  await harbor.goto(`/p/${hp}/preview/Drawings/Architectural/A-201 Floor Plan Level 2.pdf`)
+  await expect(harbor.locator('iframe[title^="Preview of"]')).toBeVisible()
+  await harbor.waitForTimeout(3000)
+  await shot(harbor, 'preview-pdf')
+
+  // 8. Shot 5 and 6: share dialog, then the public page.
+  await harbor.goto(`/p/${hp}/files/Submittals`)
+  await harbor.getByRole('button', { name: 'More actions for Submittal 05 12 00 Structural Steel.pdf' }).click()
+  await harbor.getByRole('menuitem', { name: 'Share link', exact: true }).click()
+  const dlg = harbor.getByRole('dialog', { name: 'Create share link' })
+  await dlg.getByLabel('Require a password').check()
+  await dlg.getByLabel('Password', { exact: true }).fill('Steel-Review-2026')
+  await expect(dlg).toBeVisible()
+  await shot(harbor, 'share-dialog')
+  await dlg.getByRole('button', { name: 'Create link' }).click()
+  const reauth = harbor.getByRole('dialog', { name: /Confirm your password|Confirm it is you/ })
+  if (await reauth.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {
+    await reauth.locator('input[type=password]').fill(PASSWORD)
+    await reauth.getByRole('button', { name: /^(Confirm|Continue)$/ }).click()
+  }
+  const link = dlg.locator('.copy-field > span').first()
+  await expect(link).toContainText('/s/')
+  const shareUrl = (await link.innerText()).trim()
+  await dlg.getByRole('button', { name: 'Done' }).click()
+
+  const pubCtx = await newCtx(browser)
+  const pub = await pubCtx.newPage()
+  await pub.goto(new URL(shareUrl).pathname, { baseURL: base })
+  await pub.getByLabel('Password', { exact: true }).fill('Steel-Review-2026')
+  await pub.getByRole('button', { name: 'Continue' }).click()
+  await expect(pub.getByRole('heading', { name: /Submittal 05 12 00/ })).toBeVisible()
+  await shot(pub, 'public-share')
+  await pubCtx.close()
+
+  // 9. Dark files browser.
+  const dctx = await newCtx(browser, 'dark')
+  const dp = await dctx.newPage()
+  await signIn(dp, DEMOS[0]!.master.email, PASSWORD)
+  await dp.goto(`/p/${hp}/files/Drawings/Architectural`)
+  await expect(dp.getByText('A-201 Floor Plan Level 2.pdf', { exact: true })).toBeVisible()
+  await shot(dp, 'files-browser-dark')
+  await dctx.close()
+  await hctx.close()
+
+  // 10. Admin shots.
+  await admin.goto('/admin')
+  await expect(admin.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await shot(admin, 'admin-dashboard')
+  await admin.goto('/admin/clients')
+  await expect(admin.getByText(DEMOS[0]!.client).first()).toBeVisible()
+  await shot(admin, 'clients')
+  await admin.goto(`/admin/projects/${hp}/access`)
+  await expect(admin.getByRole('region', { name: 'Client access' }).getByText(DEMOS[0]!.client)).toBeVisible()
+  await shot(admin, 'project-access')
+
+  await admin.goto('/admin/audit')
+  await expect(admin.getByRole('table', { name: 'Audit events' })).toBeVisible()
+  await admin.getByRole('button', { name: 'Verify now' }).click()
+  const rd = admin.getByRole('dialog', { name: /Confirm your password|Confirm it is you/ })
+  if (await rd.waitFor({ timeout: 3000 }).then(() => true).catch(() => false)) {
+    await rd.locator('input[type=password]').fill(ADMIN_PASSWORD)
+    await rd.getByRole('button', { name: /^(Confirm|Continue)$/ }).click()
+  }
+  await expect(admin.getByText('Chain verified').first()).toBeVisible({ timeout: 30_000 })
+  await expect(admin.getByRole('button', { name: 'Verify now' })).toBeEnabled({ timeout: 30_000 })
+  await admin.getByRole('group', { name: 'Filters' }).getByRole('button', { name: /Channel/ }).click()
+  await admin.getByRole('menuitemradio', { name: /^Web$/ }).or(admin.getByRole('menuitem', { name: /^Web$/ })).first().click()
+  await expect(admin.getByText('Audit chain verified')).toHaveCount(0, { timeout: 15_000 })
+  await shot(admin, 'audit-log')
+
+  await admin.goto('/admin/branding')
+  await expect(admin.getByLabel('Company name')).toHaveValue('Northgate Construction')
+  await shot(admin, 'branding')
+  await admin.goto('/admin/settings/protocols')
+  await expect(admin.getByText('File transfer protocols')).toBeVisible()
+  await shot(admin, 'settings-protocols')
+  await admin.goto('/about')
+  await shot(admin, 'about')
+  await adminCtx.close()
+
+  const dark = await newCtx(browser, 'dark')
+  const da = await dark.newPage()
+  await signIn(da, 'admin', ADMIN_PASSWORD)
+  await da.goto('/admin')
+  await expect(da.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await shot(da, 'admin-dashboard-dark')
+  await dark.close()
+})

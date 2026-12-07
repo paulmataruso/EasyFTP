@@ -1,8 +1,8 @@
+import { BrandLogo } from './BrandLogo'
 import { Link, Outlet, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { client, setCsrfToken } from '../api/client'
-import { useBranding } from '../branding'
 import { SidebarProjects } from '../features/files/SidebarProjects'
 import { NewMenu } from '../features/files/NewMenu'
 import { can, canTeam, isAdmin, isCompanySide, useSession, type Capability, type SessionInfo } from '../session'
@@ -110,8 +110,9 @@ function AccountMenu({ s }: { s: SessionInfo }) {
       await client.POST('/auth/logout')
     } finally {
       setCsrfToken(null)
-      qc.clear()
+      // Leave the shell before dropping the cached session, or its components render without one and throw.
       await navigate({ to: '/login' })
+      qc.clear()
     }
   }
   const items: MenuEntry[] = [
@@ -137,7 +138,7 @@ function AccountMenu({ s }: { s: SessionInfo }) {
       items={items}
       trigger={(p) => (
         <button {...p} className="icon-btn" type="button" aria-label="Account" style={{ width: 'auto', padding: '0 4px' }}>
-          <Avatar name={s.user.display_name} size="sm" />
+          <Avatar name={s.user.display_name} size="sm" cssInitials />
         </button>
       )}
     />
@@ -145,15 +146,31 @@ function AccountMenu({ s }: { s: SessionInfo }) {
 }
 
 export function Shell() {
-  const brand = useBranding()
   const s = useSession()
   const team = clientNav(s)
   const admin = adminNav(s)
+  // Until the password is changed the API refuses everything else, so show a bare frame instead of a nav full of failing queries.
+  if (s.user.must_change_password) {
+    return (
+      <div className="app app--bare">
+        <div className="main">
+          <header className="topbar" aria-label="Top bar">
+            <BrandLogo compact />
+            <div className="topbar__spacer" />
+            <AccountMenu s={s} />
+          </header>
+          <div className="scroll">
+            <Outlet />
+          </div>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="app">
       <aside className="sidebar" aria-label="Main">
         <div className="sidebar__brand">
-          <img className="logo" src={brand.logoUrl} alt={brand.companyName} />
+          <BrandLogo compact />
         </div>
         <div className="sidebar__actions">
           <NewMenu />

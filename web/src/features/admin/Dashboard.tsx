@@ -168,7 +168,7 @@ function LiveSessions({ s }: { s: SessionInfo }) {
                 <th scope="col">Channel</th>
                 <th scope="col">IP address</th>
                 <th scope="col">Signed in</th>
-                <th scope="col">Current activity</th>
+                <th scope="col">Activity</th>
                 <th scope="col">
                   <span className="visually-hidden">Actions</span>
                 </th>
@@ -375,11 +375,6 @@ function DashboardBody() {
         <StripSkeleton />
       ) : (
         <>
-          {q.data.insecure_transport && (
-            <Banner tone="warning" className="admin-mb">
-              <b>Encryption is off.</b> Passwords and files travel unencrypted on this network.
-            </Banner>
-          )}
           <StatusStrip d={q.data} />
         </>
       )}

@@ -1,3 +1,4 @@
+import { BrandLogo } from '../../components/BrandLogo'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useBranding } from '../../branding'
@@ -21,13 +22,12 @@ export function SupportLine({ lead = 'Need help?' }: { lead?: string }) {
 
 /** The signed-out card shared by invite, forgot and reset. Matches the login page. */
 export function AuthLayout({ children }: { children: ReactNode }) {
-  const brand = useBranding()
   return (
     <div className="auth">
       <div className="auth__panel">
         <main className="auth__form">
           <div className="auth__logo">
-            <img className="logo" src={brand.logoUrl} alt={brand.companyName} />
+            <BrandLogo />
           </div>
           {children}
         </main>

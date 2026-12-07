@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo'
 import { useId, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { login } from '../api/endpoints'
@@ -47,14 +48,13 @@ export function LoginPage() {
 
   const uid = `${ids}-user`
   const pid = `${ids}-pw`
-  const support = brand.supportLine
 
   return (
     <div className="auth">
       <div className="auth__panel">
         <main className="auth__form">
           <div className="auth__logo">
-            <img className="logo" src={brand.logoUrl} alt={brand.companyName} />
+            <BrandLogo />
           </div>
           <h1 className="visually-hidden">Sign in to {brand.companyName}</h1>
           <form className="form-stack" style={{ maxWidth: 'none' }} onSubmit={onSubmit} noValidate>
@@ -122,22 +122,6 @@ export function LoginPage() {
           </form>
         </main>
         <footer className="auth__foot" aria-label="Support">
-          <span>
-            {support ? (
-              <>
-                {support.text}
-                {support.email && (
-                  <>
-                    {' '}
-                    <a href={`mailto:${support.email}`}>{support.email}</a>
-                  </>
-                )}
-                {support.phone && <> · {support.phone}</>}
-              </>
-            ) : (
-              <>Need help? Contact your administrator.</>
-            )}
-          </span>
           <Link to="/about" style={{ marginLeft: 'auto' }}>
             About and source code
           </Link>

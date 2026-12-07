@@ -47,6 +47,8 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 
 /* ---------- App shell ---------- */
 .app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100vh; overflow: hidden; }
+.app--bare { grid-template-columns: minmax(0, 1fr); }
+.app--bare .topbar .logo { max-height: 28px; max-width: 168px; }
 .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-canvas); }
 .workspace { flex: 1; display: flex; min-height: 0; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -134,6 +136,7 @@ kbd, .kbd { font-family: var(--font-sans); font-size: 11px; line-height: 18px; m
 
 /* ---------- Avatars ---------- */
 .avatar { width: 32px; height: 32px; border-radius: 50%; display: inline-grid; place-items: center; font-size: var(--text-sm); font-weight: var(--weight-semibold); background: var(--accent-subtle); color: var(--accent-fg); flex: none; letter-spacing: 0; }
+.avatar[data-initials]::before { content: attr(data-initials); }
 .avatar--sm { width: 24px; height: 24px; font-size: 11px; }
 .avatar--lg { width: 40px; height: 40px; font-size: var(--text-md); }
 .avatar--neutral { background: var(--bg-muted); color: var(--text-secondary); }
@@ -150,7 +153,17 @@ kbd, .kbd { font-family: var(--font-sans); font-size: 11px; line-height: 18px; m
 .toolbar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-6) var(--space-3); flex: none; }
 .toolbar__spacer { flex: 1; }
 .toolbar--selection { background: var(--accent-subtle); border-radius: var(--radius-md); margin: 0 var(--space-4) var(--space-2); padding: var(--space-1) var(--space-2); }
-.toolbar--selection .count { font-weight: var(--weight-semibold); color: var(--text); padding: 0 var(--space-2); }
+.toolbar--selection { flex-wrap: nowrap; }
+.toolbar--selection .count { font-weight: var(--weight-semibold); color: var(--text); padding: 0 var(--space-2); white-space: nowrap; }
+.toolbar--selection .btn { flex: none; }
+/* The selection bar replaces the page head instead of pushing the list down, so a double-click on a row lands on the same row. */
+.selection-overlay { position: absolute; z-index: 5; inset: 0 0 auto 0; height: 56px; display: flex; align-items: center; background: var(--bg-canvas); }
+.selection-overlay .toolbar--selection { flex: 1; min-width: 0; margin: 0 var(--space-4); }
+/* In a narrow content column (details panel open, 1024px window) the actions collapse to icons. */
+.content { container-type: inline-size; container-name: content; }
+@container content (max-width: 820px) {
+  .toolbar--selection .btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 .chip { display: inline-flex; align-items: center; gap: var(--space-1); height: 28px; padding: 0 var(--space-2-5); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-canvas); color: var(--text-secondary); font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; white-space: nowrap; }
 .chip:hover { background: var(--bg-hover); color: var(--text); }
 .chip.is-on { background: var(--accent-subtle); border-color: var(--accent-border); color: var(--accent-fg); }
@@ -402,3 +415,13 @@ body { min-width: 1024px; }
 /* Native <dialog>: the .dialog-backdrop element already draws the scrim. */
 dialog.dialog-backdrop::backdrop { background: transparent; }
 .details__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-4) 0; }
+
+/* Theme-specific logos: the dark variant shows only under data-theme="dark". */
+.logo--dark { display: none !important; }
+[data-theme="dark"] .logo--light { display: none !important; }
+[data-theme="dark"] .logo--dark { display: block !important; }
+
+/* Links inside running banner text must not rely on colour alone. */
+.banner a { text-decoration: underline; }
+/* Scroll containers are the containing block for visually-hidden table text, so it cannot widen the page. */
+.panel__body--flush, .panel__body { position: relative; }

@@ -95,6 +95,7 @@
 /* Public share page */
 .public { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg-subtle); }
 .public__head { height: 56px; padding: 0 var(--space-6); display: flex; align-items: center; background: var(--bg-canvas); border-bottom: 1px solid var(--border); flex: none; }
+.public__head .logo { display: block; height: 32px; width: auto; max-width: 240px; object-fit: contain; }
 .public__main { flex: 1; width: min(880px, 100%); margin: 0 auto; padding: var(--space-8) var(--space-6); }
 .public__card h1 { font-size: var(--text-2xl); line-height: var(--lh-2xl); }
 .public__title { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
@@ -270,6 +271,7 @@
 .table--live th:nth-child(3) { width: 124px; }
 .table--live th:nth-child(4) { width: 84px; }
 .table--live th:nth-child(6) { width: 116px; }
+.table--live th { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table--live td.activity { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .table--tight .mono { font-size: var(--text-xs); }
 

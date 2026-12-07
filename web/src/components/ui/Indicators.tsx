@@ -41,17 +41,20 @@ export interface AvatarProps {
   neutral?: boolean
   /** Hide from assistive tech when the name is shown next to it. Default true. */
   decorative?: boolean
+  /** Draw the initials with CSS so they are not counted as the visible label of a button that wraps the avatar. */
+  cssInitials?: boolean
 }
 
-export function Avatar({ name, size = 'md', neutral, decorative = true }: AvatarProps) {
+export function Avatar({ name, size = 'md', neutral, decorative = true, cssInitials }: AvatarProps) {
   return (
     <span
       className={cx('avatar', size !== 'md' && `avatar--${size}`, neutral && 'avatar--neutral')}
       aria-hidden={decorative ? true : undefined}
       role={decorative ? undefined : 'img'}
       aria-label={decorative ? undefined : name}
+      data-initials={cssInitials ? initialsOf(name) : undefined}
     >
-      {initialsOf(name)}
+      {cssInitials ? null : initialsOf(name)}
     </span>
   )
 }
