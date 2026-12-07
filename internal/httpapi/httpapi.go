@@ -27,7 +27,9 @@ type Options struct {
 	// everything except GET /meta answers 501 not_implemented.
 	API gen.StrictServerInterface
 	// Middlewares wrap every generated route at the net/http level, before
-	// request decoding (request id, session, CSRF). The first one is outermost.
+	// request decoding (request id, session, CSRF). The first one is outermost
+	// (the generated wrapper applies the last one outermost; NewHandler reverses
+	// the list so callers can read it in execution order).
 	Middlewares []gen.MiddlewareFunc
 	// StrictMiddlewares wrap typed handlers and receive the operationId
 	// (authorisation and audit lookups via gen.OpsMeta).
@@ -43,19 +45,19 @@ func NewHandler(o Options) http.Handler {
 	})
 	mux.HandleFunc("GET /readyz", readyz(o))
 	srv := &Server{tlsMode: o.TLSMode, log: o.Log}
-	var api gen.StrictServerInterface = srv
+	var api gen.StrictServerInterface = stubServer{srv: srv}
 	if o.API != nil {
 		api = o.API
 	}
 	gen.HandlerWithOptions(
-		gen.NewStrictHandlerWithOptions(api, o.StrictMiddlewares, gen.StrictHTTPServerOptions{
+		gen.NewStrictHandlerWithOptions(api, reversed(o.StrictMiddlewares), gen.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  srv.requestError,
 			ResponseErrorHandlerFunc: srv.responseError,
 		}),
 		gen.StdHTTPServerOptions{
 			BaseURL:          "/api/v1",
 			BaseRouter:       mux,
-			Middlewares:      o.Middlewares,
+			Middlewares:      reversed(o.Middlewares),
 			ErrorHandlerFunc: srv.requestError,
 		})
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -107,4 +109,24 @@ func securityHeaders(tlsMode string, next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// reversed returns a reversed copy: the generated code makes the last
+// middleware outermost, the Options contract says the first is.
+func reversed[T any](in []T) []T {
+	out := make([]T, len(in))
+	for i, v := range in {
+		out[len(in)-1-i] = v
+	}
+	return out
+}
+
+// stubServer is the API used when Options.API is nil: only GET /meta is live.
+type stubServer struct {
+	gen.Unimplemented
+	srv *Server
+}
+
+func (s stubServer) GetMeta(ctx context.Context, r gen.GetMetaRequestObject) (gen.GetMetaResponseObject, error) {
+	return s.srv.GetMeta(ctx, r)
 }

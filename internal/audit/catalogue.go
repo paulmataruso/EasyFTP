@@ -179,6 +179,9 @@ func init() {
 	def("auth", []opt{clientVisible(), actors(ActorUser), outcomes(OutcomeSuccess)}, "auth.login.succeeded")
 	def("auth", []opt{clientVisible(), security(), sev(SevWarning), actors(ActorUser, ActorAnonymous), outcomes(OutcomeFailure, OutcomeDenied)}, "auth.login.failed")
 	def("auth", []opt{actors(ActorUser, ActorSystem)}, "auth.logout", "auth.session.expired", "auth.session.revoked")
+	// SFTP, FTP(S) and WebDAV connections (SFTPGo connect and disconnect hooks). The connect hook
+	// runs before authentication, so its actor is anonymous.
+	def("auth", []opt{actors(ActorUser, ActorAnonymous), outcomes(OutcomeSuccess)}, "auth.protocol_session.started", "auth.protocol_session.ended")
 	def("auth", []opt{security(), sev(SevNotice), actors(ActorUser, ActorSystem)}, "auth.password.changed", "auth.password.reset.completed")
 	def("auth", []opt{security(), sev(SevNotice), actors(ActorUser, ActorAnonymous, ActorSystem)}, "auth.password.reset.requested")
 	def("auth", []opt{security(), sev(SevWarning), actors(ActorUser, ActorAnonymous, ActorSystem)}, "auth.account.locked")
@@ -232,7 +235,7 @@ func init() {
 	// admin
 	def("admin", []opt{security(), sev(SevNotice)}, "admin.settings.changed")
 	registry["admin.settings.changed"].RequiredMetadata = []string{"section"}
-	registry["admin.settings.changed"].MetadataEnums = map[string][]string{"section": {"protocols", "security", "upload", "email", "storage", "retention", "antivirus", "backup", "session", "audit"}}
+	registry["admin.settings.changed"].MetadataEnums = map[string][]string{"section": {"protocols", "security", "upload", "email", "storage", "retention", "antivirus", "backup", "session", "audit", "transport", "sharing"}}
 	def("admin", []opt{sev(SevNotice)}, "admin.branding.changed")
 	def("admin", []opt{security(), sev(SevNotice)}, "admin.staff_role.created", "admin.staff_role.changed", "admin.staff_role.deleted", "admin.ip_rule.changed")
 

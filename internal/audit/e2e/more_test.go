@@ -475,8 +475,11 @@ func TestMigrationsUpDownAllUp(t *testing.T) {
 	if _, err := r.Down(ctx, true); err == nil {
 		t.Fatal("down --all succeeded with a sealed chain (installation id would be lost)")
 	}
-	if v, _ := r.Version(ctx); v != latest-1 {
-		t.Fatalf("expected 00017 rolled back and 00016 refused: version %d", v)
+	// Every migration above 00016 (the sealer, which owns the installation id)
+	// rolls back; 00016 itself refuses.
+	const sealerMigration = 16
+	if v, _ := r.Version(ctx); v != sealerMigration {
+		t.Fatalf("expected migrations above %d rolled back and %d refused: version %d", sealerMigration, sealerMigration, v)
 	}
 	_ = auditdb.GetHead
 }

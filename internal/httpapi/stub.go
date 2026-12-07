@@ -17,12 +17,14 @@ type Server struct {
 	gen.Unimplemented
 	tlsMode string
 	log     *slog.Logger
+	*core   // nil on the bare stub; set by NewApp
 }
 
 var _ gen.StrictServerInterface = (*Server)(nil)
 
 // GetMeta implements GET /api/v1/meta (public).
-func (s *Server) GetMeta(context.Context, gen.GetMetaRequestObject) (gen.GetMetaResponseObject, error) {
+func (s *Server) GetMeta(ctx context.Context, _ gen.GetMetaRequestObject) (gen.GetMetaResponseObject, error) {
+	Public(ctx)
 	api := "v1"
 	return gen.GetMeta200JSONResponse{
 		Version:           version.Version,

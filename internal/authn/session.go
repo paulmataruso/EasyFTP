@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"sync"
 	"time"
 )
 
@@ -84,20 +85,54 @@ func HashToken(token string) []byte {
 type SessionManager struct {
 	Store SessionStore
 	Users UserStore
+	// Cfg is the initial configuration. After construction change it only
+	// through SetConfig, which is safe while requests are served.
 	Cfg   SessionConfig
 	Clock Clock
+	live  *liveSessionCfg // shared by copies of the manager (per-transaction copies)
+}
+
+type liveSessionCfg struct {
+	mu  sync.RWMutex
+	set bool
+	cfg SessionConfig
+}
+
+// SetConfig replaces the lifetimes and touch interval; it is safe for
+// concurrent use with Create, Validate and Rotate.
+func (m *SessionManager) SetConfig(c SessionConfig) {
+	if m.live == nil {
+		m.live = &liveSessionCfg{}
+	}
+	m.live.mu.Lock()
+	m.live.cfg, m.live.set = c, true
+	m.live.mu.Unlock()
+}
+
+// Config returns the configuration in force.
+func (m *SessionManager) Config() SessionConfig {
+	if m.live == nil {
+		return m.Cfg
+	}
+	m.live.mu.RLock()
+	defer m.live.mu.RUnlock()
+	if m.live.set {
+		return m.live.cfg
+	}
+	return m.Cfg
 }
 
 // NewSessionManager returns a manager with default config.
 func NewSessionManager(s SessionStore, u UserStore) *SessionManager {
-	return &SessionManager{Store: s, Users: u, Cfg: DefaultSessionConfig()}
+	return &SessionManager{Store: s, Users: u, Cfg: DefaultSessionConfig(), live: &liveSessionCfg{}}
 }
 
 func (m *SessionManager) lifetimes(kind string) (idle, abs time.Duration) {
+	c := m.Config()
 	if kind == "admin" {
-		return m.Cfg.AdminIdle, m.Cfg.AdminAbsolute
+		return c.AdminIdle, c.AdminAbsolute
 	}
-	return m.Cfg.ClientIdle, m.Cfg.ClientAbsolute
+	return c.ClientIdle, c.ClientAbsolute
 }
 
 // Create issues a new session with a fresh 256-bit token. Use on login and
@@ -165,7 +200,7 @@ func (m *SessionManager) Validate(ctx context.Context, token string) (*Session, 
 		_ = m.Store.Revoke(ctx, s.ID, RevokeStamp, now)
 		return nil, nil, ErrSessionRevoked
 	}
-	if now.Sub(s.LastSeenAt) >= m.Cfg.TouchInterval {
+	if now.Sub(s.LastSeenAt) >= m.Config().TouchInterval {
 		idle, _ := m.lifetimes(u.Kind)
 		idleExp := now.Add(idle)
 		if idleExp.After(s.AbsoluteExpiresAt) {

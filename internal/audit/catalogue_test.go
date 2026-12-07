@@ -7,7 +7,7 @@ import (
 
 // Every type literally listed in audit-system.md section 2.1.
 var docTypes = strings.Fields(`
-auth.login.succeeded auth.login.failed auth.logout auth.session.expired auth.session.revoked auth.password.changed
+auth.protocol_session.started auth.protocol_session.ended auth.login.succeeded auth.login.failed auth.logout auth.session.expired auth.session.revoked auth.password.changed
 auth.password.reset.requested auth.password.reset.completed auth.account.locked auth.account.unlocked
 account.user.created account.user.updated account.user.activated account.user.suspended account.user.reactivated
 account.user.deactivated account.user.deleted account.user.role.changed account.user.protocols.changed
@@ -105,5 +105,22 @@ func TestSecurityAndClientFlags(t *testing.T) {
 	}
 	if d, _ := Lookup("auth.login.failed"); !d.Security || !d.ClientVisible {
 		t.Error("login failed flags")
+	}
+}
+
+func TestSettingsChangedSectionEnum(t *testing.T) {
+	d, ok := Lookup("admin.settings.changed")
+	if !ok {
+		t.Fatal("admin.settings.changed missing")
+	}
+	// Every settings section of the API must be an allowed value.
+	for _, sec := range []string{"protocols", "transport", "security", "session", "upload", "email", "storage", "retention", "antivirus", "sharing", "backup", "audit"} {
+		found := false
+		for _, v := range d.MetadataEnums["section"] {
+			found = found || v == sec
+		}
+		if !found {
+			t.Errorf("section %q not in the enum", sec)
+		}
 	}
 }

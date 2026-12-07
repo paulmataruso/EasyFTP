@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -679,4 +680,53 @@ func TestRandomnessDistinct(t *testing.T) {
 	if a == b || len(a) != 36 {
 		t.Fatal(a)
 	}
+}
+
+func TestRuntimeConfigSwap(t *testing.T) {
+	h := newCounting()
+	e := newEnv(t, mkUser(h, "carol", "carol-password-1", "client", "active"), mkUser(h, "root", "root-password-123", "admin", "active"))
+	sm, th := e.auth.Sessions, e.auth.Throttle
+
+	cfg := sm.Config()
+	cfg.ClientIdle, cfg.ClientAbsolute, cfg.AdminIdle, cfg.AdminAbsolute = time.Hour, 2*time.Hour, 5*time.Minute, 10*time.Minute
+	sm.SetConfig(cfg)
+	// A per-transaction copy of the manager sees the swap too.
+	cp := *sm
+	_, s, err := cp.Create(bg, &User{ID: "id-carol", Kind: "client", SecurityStamp: "stamp1"}, web("1.1.1.1"))
+	if err != nil || s.IdleExpiresAt.Sub(s.CreatedAt) != time.Hour || s.AbsoluteExpiresAt.Sub(s.CreatedAt) != 2*time.Hour {
+		t.Fatalf("client lifetimes: %+v %v", s, err)
+	}
+	_, s, err = sm.Create(bg, &User{ID: "id-root", Kind: "admin", SecurityStamp: "stamp1"}, web("1.1.1.1"))
+	if err != nil || s.IdleExpiresAt.Sub(s.CreatedAt) != 5*time.Minute || s.AbsoluteExpiresAt.Sub(s.CreatedAt) != 10*time.Minute {
+		t.Fatalf("admin lifetimes: %+v %v", s, err)
+	}
+
+	tc := th.Config()
+	tc.IPUser = Rule{Free: 1, BaseDelay: time.Second, MaxDelay: time.Second, LockAt: 2, LockFor: time.Hour}
+	th.SetConfig(tc)
+	for i := 0; i < 2; i++ {
+		_ = e.thr.AddFailure(bg, ScopeIPUser, pairKey("9.9.9.9", UserKey("carol")), e.clock.Now())
+	}
+	if d, err := th.Check(bg, "9.9.9.9", "carol"); err != nil || d.Allowed || !d.Locked {
+		t.Fatalf("lock at the swapped threshold: %+v %v", d, err)
+	}
+
+	// Concurrent readers and writers (run with -race).
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			for j := 0; j < 50; j++ {
+				if i%2 == 0 {
+					sm.SetConfig(cfg)
+					th.SetConfig(tc)
+				} else {
+					_, _, _ = cp.Create(bg, &User{ID: "id-carol", Kind: "client", SecurityStamp: "stamp1"}, web("1.1.1.1"))
+					_, _ = th.Check(bg, "9.9.9.9", "carol")
+				}
+			}
+		}(i)
+	}
+	wg.Wait()
 }

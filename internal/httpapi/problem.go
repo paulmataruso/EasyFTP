@@ -90,6 +90,9 @@ func itoa(n int) string {
 // responseError maps handler errors to problem+json (generated strict handler hook).
 func (s *Server) responseError(w http.ResponseWriter, r *http.Request, err error) {
 	var pe *ProblemError
+	if !errors.Is(err, gen.ErrNotImplemented) {
+		err = mapErr(err)
+	}
 	switch {
 	case errors.As(err, &pe):
 		WriteProblem(w, r, pe)
@@ -105,6 +108,11 @@ func (s *Server) responseError(w http.ResponseWriter, r *http.Request, err error
 
 // requestError maps request decoding and parameter binding failures to 400.
 func (s *Server) requestError(w http.ResponseWriter, r *http.Request, err error) {
+	var mbe *http.MaxBytesError
+	if errors.As(err, &mbe) {
+		WriteProblem(w, r, &ProblemError{Status: http.StatusRequestEntityTooLarge, Code: "payload_too_large"})
+		return
+	}
 	d := err.Error()
 	if len(d) > 200 {
 		d = d[:200]

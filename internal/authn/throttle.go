@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -70,13 +71,45 @@ func DefaultThrottleConfig() ThrottleConfig {
 // Throttle is the single throttle shared by web login and the protocol hook.
 type Throttle struct {
 	Store ThrottleStore
+	// Cfg is the initial configuration. After construction change it only
+	// through SetConfig, which is safe while requests are served.
 	Cfg   ThrottleConfig
 	Clock Clock
+	live  *liveThrottleCfg
+}
+
+type liveThrottleCfg struct {
+	mu  sync.RWMutex
+	set bool
+	cfg ThrottleConfig
+}
+
+// SetConfig replaces the rules; it is safe for concurrent use with Check.
+func (t *Throttle) SetConfig(c ThrottleConfig) {
+	if t.live == nil {
+		t.live = &liveThrottleCfg{}
+	}
+	t.live.mu.Lock()
+	t.live.cfg, t.live.set = c, true
+	t.live.mu.Unlock()
+}
+
+// Config returns the rules in force.
+func (t *Throttle) Config() ThrottleConfig {
+	if t.live == nil {
+		return t.Cfg
+	}
+	t.live.mu.RLock()
+	defer t.live.mu.RUnlock()
+	if t.live.set {
+		return t.live.cfg
+	}
+	return t.Cfg
 }
 
 // NewThrottle returns a Throttle with default config.
 func NewThrottle(s ThrottleStore) *Throttle {
-	return &Throttle{Store: s, Cfg: DefaultThrottleConfig()}
+	return &Throttle{Store: s, Cfg: DefaultThrottleConfig(), live: &liveThrottleCfg{}}
 }
 
 // UserKey derives the bounded store key for a normalised username.
@@ -114,16 +147,17 @@ func (r Rule) evaluate(n int, last, now time.Time) (wait time.Duration, locked b
 // Check decides whether an attempt for (ip, username) may proceed.
 func (t *Throttle) Check(ctx context.Context, ip, username string) (Decision, error) {
 	now := t.Clock.now()
-	since := now.Add(-t.Cfg.Lookback)
+	cfg := t.Config()
+	since := now.Add(-cfg.Lookback)
 	uk := UserKey(username)
 	dec := Decision{Allowed: true}
 	for _, s := range []struct {
 		scope, key string
 		rule       Rule
 	}{
-		{ScopeIPUser, pairKey(ip, uk), t.Cfg.IPUser},
-		{ScopeUser, uk, t.Cfg.User},
-		{ScopeIP, ip, t.Cfg.IP},
+		{ScopeIPUser, pairKey(ip, uk), cfg.IPUser},
+		{ScopeUser, uk, cfg.User},
+		{ScopeIP, ip, cfg.IP},
 	} {
 		n, last, err := t.Store.Failures(ctx, s.scope, s.key, since)
 		if err != nil {
