@@ -196,7 +196,7 @@ kbd, .kbd { font-family: var(--font-sans); font-size: 11px; line-height: 18px; m
 .cell-name .name { overflow: hidden; text-overflow: ellipsis; }
 .cell-name .tag { margin-left: var(--space-1); }
 .row-actions { display: inline-flex; gap: 2px; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
-tr:hover .row-actions, tr.is-selected .row-actions, tr:focus-within .row-actions { opacity: 1; }
+tr:hover .row-actions, .row-actions:has([aria-expanded="true"]), tr.is-selected .row-actions, tr:focus-within .row-actions { opacity: 1; }
 .table-foot { padding: var(--space-3) var(--space-3) 0; color: var(--text-tertiary); font-size: var(--text-sm); display: flex; gap: var(--space-4); }
 
 /* Checkbox */
@@ -362,8 +362,10 @@ tr:hover .row-actions, tr.is-selected .row-actions, tr:focus-within .row-actions
 .form-row__control { flex: none; min-width: 280px; display: flex; justify-content: flex-end; }
 
 /* ---------- Admin / settings layout ---------- */
-.page { padding: var(--space-6) var(--space-8) var(--space-12); max-width: var(--content-max); }
+.page { padding: var(--space-6) var(--space-8) var(--space-12); max-width: none; width: 100%; min-width: 0; }
 .page--wide { max-width: none; }
+.page--center { min-height: 100%; display: flex; align-items: center; justify-content: center; padding-bottom: var(--space-6); }
+.page-center__card { width: min(480px, 100%); }
 .page-title { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); }
 .page-title h1 { font-size: var(--text-2xl); line-height: var(--lh-2xl); }
 .page-title p { color: var(--text-secondary); margin-top: 2px; }
