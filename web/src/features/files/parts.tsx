@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { Link } from '@tanstack/react-router'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Icon } from '../../components/Icon'
 import { Badge, Banner, Button } from '../../components/ui'
 import { errorMessage } from './api'
@@ -55,6 +55,18 @@ export function NameCell({ node, to }: { node: Pick<Node, 'kind' | 'name' | 'mim
       <ScanBadge node={node} />
     </div>
   )
+}
+
+/** A grid thumbnail that falls back to the file-type icon when the server can't make one (too large, unreadable). */
+export function TileThumb({ src, icon, className }: { src: string; icon: ReturnType<typeof iconFor>['icon']; className?: string }) {
+  const [failed, setFailed] = useState(false)
+  if (failed)
+    return (
+      <span className="tile__thumb--icon">
+        <Icon name={icon} className={className} />
+      </span>
+    )
+  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
 }
 
 /** NameCell whose name is a link: a folder opens in the file browser, a file in the preview. For lists outside a folder (search, recent, starred, home). */

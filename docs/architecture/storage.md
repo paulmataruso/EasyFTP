@@ -353,7 +353,7 @@ Quarantine release (false positive) is an admin action: moved back to the origin
 
 | Data | Location | Rebuild | Control |
 |---|---|---|---|
-| Thumbnails and previews (image, PDF first page, text) | `previews/<node id>/<variant>` keyed by `(node_id, sha256, variant)` | Regenerated on demand or by worker from the live file | LRU eviction at a size cap (default 5 GiB, configurable), TTL for unused entries; never backed up |
+| Thumbnails (images only; other types show their file-type icon) and previews (image, PDF, text) | `previews/<node id>/<variant>` keyed by `(node_id, sha256, variant)` | Regenerated on demand or by worker from the live file | LRU eviction at a size cap (default 5 GiB, configurable), TTL for unused entries; never backed up |
 | Branding variants (logo sizes, favicon, apple-touch) | `branding/<asset uuid>` + `app.branding_assets` | Re-derived from the stored `original` variant | Originals count as critical; variants as derived |
 
 Image decoding runs under the decode-bomb limits in [security](security.md); a preview failure never affects the file. Preview cache entries are keyed by checksum, so an out-of-band content change invalidates them naturally. Previews of files with `scan_status` `pending`/`infected` are not generated under the hold policy.

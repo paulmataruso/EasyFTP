@@ -146,3 +146,32 @@ export async function confirmPassword(page: Page, password = ADMIN_PASSWORD) {
   await dlg.getByRole('button', { name: /^(Confirm|Continue)$/ }).click()
   await expect(dlg).toBeHidden()
 }
+
+/**
+ * Makes the install look email-configured by saving dummy SMTP settings through the API (nothing is delivered;
+ * invitations then queue in the outbox, which inviteLink reads). Call after the admin has signed in on this page.
+ */
+export async function configureDummySmtp(page: Page) {
+  const sess = await page.request.get('/api/v1/auth/session')
+  expect(sess.ok()).toBeTruthy()
+  const csrf = ((await sess.json()) as { csrf_token: string }).csrf_token
+  const headers = { 'X-CSRF-Token': csrf, Origin: new URL(page.url()).origin }
+  const cur = await page.request.get('/api/v1/admin/settings/email')
+  expect(cur.ok()).toBeTruthy()
+  const { version } = (await cur.json()) as { version: number }
+  const put = await page.request.put('/api/v1/admin/settings/email', {
+    headers,
+    data: {
+      section: 'email',
+      version,
+      enabled: true,
+      smtp_host: '127.0.0.1',
+      smtp_port: 2525,
+      smtp_security: 'none',
+      smtp_username: '',
+      from_address: 'easyftp@example.test',
+      from_name: 'EasyFTP acceptance',
+    },
+  })
+  expect(put.status(), await put.text()).toBe(200)
+}

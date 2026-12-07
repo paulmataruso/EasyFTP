@@ -99,14 +99,22 @@ test('preview an image, a PDF and a text file; download', async ({ page }) => {
   // The frame must not be blocked from embedding (X-Frame-Options / CSP frame-ancestors).
   expect.soft(res.headers()['x-frame-options'] ?? '').not.toMatch(/deny/i)
   expect.soft(res.headers()['content-security-policy'] ?? '').not.toMatch(/frame-ancestors\s+'none'/)
-  await page.waitForTimeout(2500)
-  await page.screenshot({ path: `${SHOTS}/preview-pdf.png` })
+  // A blank frame is a single flat colour; a rendered PDF has viewer chrome or page contents. Chromium's
+  // viewer can take several seconds to draw the first page, so poll rather than wait a fixed time.
   const box = (await frame.boundingBox())!
-  const png = await page.screenshot({ clip: box })
-  // A blank frame is a single flat colour; a rendered PDF has a dark viewer chrome or page contents.
-  const distinct = new Set<number>()
-  for (let i = 0; i < png.length; i += 997) distinct.add(png[i]!)
-  expect.soft(distinct.size, 'PDF frame looks blank').toBeGreaterThan(20)
+  await expect
+    .poll(
+      async () => {
+        const png = await page.screenshot({ clip: box })
+        const distinct = new Set<number>()
+        // A flat frame compresses to a few hundred bytes; a drawn page or viewer toolbar does not.
+        for (let i = 0; i < png.length; i += 97) distinct.add(png[i]!)
+        return distinct.size
+      },
+      { message: 'PDF frame looks blank', timeout: 20_000, intervals: [1000] },
+    )
+    .toBeGreaterThan(20)
+  await page.screenshot({ path: `${SHOTS}/preview-pdf.png` })
 
 })
 

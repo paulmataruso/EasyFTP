@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeSession } from '../../test/session'
@@ -116,5 +116,32 @@ describe('server name errors', () => {
     const { ApiError } = await import('../../api/client')
     const e = new ApiError(400, 'Names can be up to 255 characters.', 'name_invalid', { detail: 'Names can be up to 255 characters.', code: 'name_invalid' })
     expect(errorMessage(e)).toBe('Names can be up to 255 characters.')
+  })
+})
+
+describe('grid thumbnails', () => {
+  const mocks = (items: unknown[]) => ({
+    [`GET /projects/${P1}`]: { body: project() },
+    'GET /projects': { body: { items: [project()], next_cursor: null } },
+    [`GET /projects/${P1}/nodes`]: { body: listing(items) },
+    'GET /uploads/config': { body: { tus_endpoint: '/uploads/', chunk_size_bytes: 1, max_concurrent_uploads: 3, metadata_keys: [] } },
+  })
+
+  it('asks for thumbnails only for images: a PDF shows its icon, not a broken image', async () => {
+    mockApi(fakeSession(), mocks([node({ name: 'A-101.pdf', id: 'n-pdf', path: '/A-101.pdf', preview_kind: 'pdf', mime_type: 'application/pdf' }), node({ name: 'Site.jpg', id: 'n-img', path: '/Site.jpg', preview_kind: 'image', mime_type: 'image/jpeg' })]))
+    const { container } = renderAt(`/p/${P1}/files/?view=grid`)
+    await screen.findByText('A-101.pdf')
+    const srcs = [...container.querySelectorAll('.tile__thumb img')].map((i) => i.getAttribute('src'))
+    expect(srcs).toEqual(['/api/v1/files/n-img/thumbnail'])
+  })
+
+  it('falls back to the file icon when a thumbnail cannot be made', async () => {
+    mockApi(fakeSession(), mocks([node({ name: 'Huge.jpg', id: 'n-huge', path: '/Huge.jpg', preview_kind: 'image', mime_type: 'image/jpeg' })]))
+    const { container } = renderAt(`/p/${P1}/files/?view=grid`)
+    await screen.findByText('Huge.jpg')
+    const img = container.querySelector('.tile__thumb img')!
+    fireEvent.error(img)
+    await waitFor(() => expect(container.querySelector('.tile__thumb img')).toBeNull())
+    expect(container.querySelector('.tile__thumb .icon')).not.toBeNull()
   })
 })

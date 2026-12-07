@@ -9,7 +9,7 @@ import { keys } from './api'
 import { downloadFile } from './actions'
 import { VersionsList } from './Versions'
 import { QueryError, ScanBanner } from './parts'
-import { canDownload, filesLink, formatBytes, formatDate, formatDateTime, iconFor, parentPath, previewLink, scanState, thumbnailUrl, typeLabel, type Node } from './format'
+import { canDownload, filesLink, hasThumbnail, formatBytes, formatDate, formatDateTime, iconFor, parentPath, previewLink, scanState, thumbnailUrl, typeLabel, type Node } from './format'
 
 function ScanValue({ node }: { node: Node }) {
   switch (scanState(node)) {
@@ -74,7 +74,7 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
   const [tab, setTab] = useState('details')
   const ic = iconFor(node)
   const isFile = node.kind === 'file'
-  const showThumb = isFile && canDownload(node) && (node.preview_kind === 'image' || node.preview_kind === 'pdf')
+  const showThumb = hasThumbnail(node)
   const content = (
     <>
       <ScanBanner node={node} />

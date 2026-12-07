@@ -35,10 +35,11 @@ import {
   formatDate,
   iconFor,
   previewLink,
+  hasThumbnail,
   thumbnailUrl,
   type Node,
 } from './format'
-import { NameCell, QueryError } from './parts'
+import { NameCell, TileThumb, QueryError } from './parts'
 import { collectDropped, startUploads } from './startUploads'
 
 const SORT_COLUMNS: Record<string, SortKey> = { name: 'name', modified: 'modified', size: 'size' }
@@ -187,7 +188,7 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
   const detailsNode = detailsOpen ? single : null
   const tiles: TileItem[] = nodes.map((n) => {
     const ic = iconFor(n)
-    const thumb = n.kind === 'file' && canDownload(n) && (n.preview_kind === 'image' || n.preview_kind === 'pdf')
+    const thumb = hasThumbnail(n)
     return {
       id: n.id,
       name: n.name,
@@ -195,7 +196,7 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
       icon: ic.icon,
       iconClassName: ic.className,
       tag: n.kind === 'file' && (n.version_count ?? 0) > 1 ? `v${n.version_count}` : undefined,
-      thumb: thumb ? <img src={thumbnailUrl(n.id)} alt="" loading="lazy" /> : undefined,
+      thumb: thumb ? <TileThumb src={thumbnailUrl(n.id)} icon={ic.icon} className={ic.className} /> : undefined,
     }
   })
 

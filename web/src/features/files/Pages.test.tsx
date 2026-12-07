@@ -117,6 +117,40 @@ describe('preview', () => {
     await waitFor(() => expect(calls.some((c) => c.path === `/files/${n.id}/versions/v1/restore`)).toBe(true))
   })
 
+  it('loads the PDF only once its area has a settled width, and again when the width changes', async () => {
+    // The browser's PDF viewer fits the page once at load and does not re-fit on resize.
+    let width = 0
+    const observers: (() => void)[] = []
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private cb: () => void) {}
+        observe() {
+          observers.push(this.cb)
+        }
+        disconnect() {}
+        unobserve() {}
+      },
+    )
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ width, height: width ? 600 : 0, x: 0, y: 0, top: 0, left: 0, right: width, bottom: 600, toJSON: () => ({}) }))
+    const n = detail()
+    mockApi(fakeSession(), { [`GET /projects/${P1}/nodes/by-path`]: { body: n }, [`GET /files/${n.id}/versions`]: { body: { items: [] } } })
+    renderAt(`/p/${P1}/preview/A-101%20Ground%20Floor%20Plan.pdf`)
+    await screen.findByRole('main', { name: 'Document' })
+    await waitFor(() => expect(observers.length).toBeGreaterThan(0))
+    // Not laid out yet (hidden or zero-sized): no frame, so the viewer can't fit to a wrong size.
+    observers.forEach((cb) => cb())
+    await new Promise((r) => setTimeout(r, 200))
+    expect(screen.queryByTitle(/Preview of/)).toBeNull()
+    width = 692
+    observers.forEach((cb) => cb())
+    const first = await screen.findByTitle('Preview of A-101 Ground Floor Plan.pdf')
+    width = 1032
+    observers.forEach((cb) => cb())
+    await waitFor(() => expect(screen.getByTitle('Preview of A-101 Ground Floor Plan.pdf')).not.toBe(first))
+    vi.restoreAllMocks()
+  })
+
   it('says there is no preview for other types and offers download', async () => {
     const n = detail({ name: 'Model.rvt', path: '/Model.rvt', preview_kind: 'none', mime_type: 'application/octet-stream' })
     mockApi(fakeSession(), { [`GET /projects/${P1}/nodes/by-path`]: { body: n }, [`GET /files/${n.id}/versions`]: { body: { items: [] } } })

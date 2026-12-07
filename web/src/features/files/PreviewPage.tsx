@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useParams } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { Icon } from '../../components/Icon'
 import { Banner, Button, EmptyState, IconButton, Skeleton } from '../../components/ui'
@@ -38,6 +38,39 @@ function TextPreview({ id, rev }: { id: string; rev: string }) {
   )
 }
 
+/**
+ * The browser's PDF viewer fits the page to the frame once, when it loads, and does not reliably re-fit when the
+ * frame changes size afterwards (Chromium leaves the page off-centre or cut off under the versions panel). So the
+ * frame loads only once its box has a settled width, and loads again when that width changes (versions panel
+ * shown or hidden, window resized).
+ */
+function PdfFrame({ title, src }: { title: string; src: string }) {
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState<number | null>(typeof ResizeObserver === 'undefined' ? -1 : null)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const measure = () => {
+      const r = el.getBoundingClientRect()
+      const next = r.width > 0 && r.height > 0 ? Math.round(r.width) : null
+      clearTimeout(timer)
+      timer = setTimeout(() => setWidth(next), 150)
+    }
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => {
+      ro.disconnect()
+      clearTimeout(timer)
+    }
+  }, [])
+  return (
+    <div ref={box} className="viewer__frame-box">
+      {width !== null && <iframe key={width} className="viewer__frame" title={title} src={src} />}
+    </div>
+  )
+}
+
 function Stage({ node }: { node: Node }) {
   const rev = usePreviewRev(node)
   const blocked = scanState(node) !== 'clean' || !allowsPreview(node)
@@ -46,13 +79,7 @@ function Stage({ node }: { node: Node }) {
     case 'pdf':
       // Open parameters for the browser's PDF viewer: no thumbnail pane (it
       // crowds the preview pane), page fitted to the width.
-      return (
-        <iframe
-          className="viewer__frame"
-          title={`Preview of ${node.name}`}
-          src={`${previewUrl(node.id, rev)}#navpanes=0&view=FitH`}
-        />
-      )
+      return <PdfFrame title={`Preview of ${node.name}`} src={`${previewUrl(node.id, rev)}#navpanes=0&view=FitH`} />
     case 'image':
       return (
         <div className="paper">
