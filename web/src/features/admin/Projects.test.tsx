@@ -46,8 +46,9 @@ describe('admin projects', () => {
   })
 
   it('creates a project', async () => {
-    const calls = mockApi(manager(), {
+    const calls = mockApi(staffSession(['projects.view_all', 'projects.manage', 'clients.view']), {
       'GET /admin/projects': { body: { items: [] } },
+      'GET /admin/clients': { body: { items: [{ id: 'c1', name: 'Harbor Health Group' }], next_cursor: null } },
       'POST /admin/projects': { status: 201, body: project({ name: 'New Site' }) },
     })
     const user = userEvent.setup()
@@ -56,11 +57,50 @@ describe('admin projects', () => {
     const dlg = await screen.findByRole('dialog', { name: 'New project', hidden: true })
     await user.type(within(dlg).getByLabelText('Project name'), 'New Site')
     await user.type(within(dlg).getByLabelText('Project code'), 'NS-1')
+    // A client is required: the button stays disabled until one is chosen.
+    expect(within(dlg).getByRole('button', { name: 'Create project' })).toBeDisabled()
+    await within(dlg).findByRole('option', { name: 'Harbor Health Group' })
+    await user.selectOptions(within(dlg).getByLabelText('Client'), 'c1')
     await user.click(within(dlg).getByRole('button', { name: 'Create project' }))
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/admin/projects')).toBeTruthy())
     const post = calls.find((c) => c.method === 'POST')!
-    expect(post.body).toMatchObject({ name: 'New Site', code: 'NS-1', sharing_enabled: true })
+    expect(post.body).toMatchObject({ name: 'New Site', code: 'NS-1', primary_client_id: 'c1', sharing_enabled: true })
     expect(await screen.findByText('New Site was created.')).toBeInTheDocument()
+  })
+
+  it('asks for a client first when there are none', async () => {
+    mockApi(staffSession(['projects.view_all', 'projects.manage', 'clients.view']), {
+      'GET /admin/projects': { body: { items: [] } },
+      'GET /admin/clients': { body: { items: [], next_cursor: null } },
+    })
+    const user = userEvent.setup()
+    renderAt('/admin/projects')
+    await user.click(await screen.findByRole('button', { name: 'New project' }))
+    const dlg = await screen.findByRole('dialog', { name: 'New project', hidden: true })
+    expect(await within(dlg).findByText(/Every project belongs to a client/)).toBeInTheDocument()
+    expect(within(dlg).getByRole('link', { name: 'Add a client' })).toHaveAttribute('href', '/admin/clients')
+    await user.type(within(dlg).getByLabelText('Project name'), 'New Site')
+    await user.type(within(dlg).getByLabelText('Project code'), 'NS-1')
+    expect(within(dlg).getByRole('button', { name: 'Create project' })).toBeDisabled()
+  })
+
+  it('shows what to fix instead of the bare status on a validation error', async () => {
+    mockApi(staffSession(['projects.view_all', 'projects.manage']), {
+      'GET /admin/projects': { body: { items: [] } },
+      'POST /admin/projects': {
+        status: 400,
+        body: { type: 'about:blank', title: 'Bad Request', status: 400, detail: 'Bad Request', code: 'validation_failed', errors: [{ field: 'primary_client_id', code: 'required', message: 'A project needs a primary client' }] },
+      },
+    })
+    const user = userEvent.setup()
+    renderAt('/admin/projects')
+    await user.click(await screen.findByRole('button', { name: 'New project' }))
+    const dlg = await screen.findByRole('dialog', { name: 'New project', hidden: true })
+    await user.type(within(dlg).getByLabelText('Project name'), 'New Site')
+    await user.type(within(dlg).getByLabelText('Project code'), 'NS-1')
+    await user.click(within(dlg).getByRole('button', { name: 'Create project' }))
+    expect(await within(dlg).findByText('A project needs a primary client')).toBeInTheDocument()
+    expect(within(dlg).queryByText('Bad Request')).toBeNull()
   })
 
   it('gives staff without projects.view_all the not-found page', async () => {

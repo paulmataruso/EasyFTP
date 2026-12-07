@@ -26,6 +26,9 @@ export const keys = {
   versions: (nodeId: string) => ['versions', nodeId] as const,
   activity: (nodeId: string) => ['activity', nodeId] as const,
   recent: (projectId?: string) => ['recent', projectId ?? 'all'] as const,
+  // The home page's short list. Its own key: the Recent page caches the same
+  // endpoint as an infinite query, and the two cache shapes must never share a key.
+  recentPreview: () => ['recent', 'all', 'preview'] as const,
   starred: () => ['starred'] as const,
   trash: () => ['trash'] as const,
   uploadConfig: () => ['upload-config'] as const,

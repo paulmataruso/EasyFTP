@@ -97,7 +97,7 @@ function ProjectsSection({ title, scope, pinnedOnly, empty }: { title: string; s
 export function RecentSection() {
   const navigate = useNavigate()
   const q = useQuery({
-    queryKey: keys.recent(),
+    queryKey: keys.recentPreview(),
     queryFn: async () => unwrap(await client.GET('/recent', { params: { query: { limit: 8 } } })),
   })
   return (

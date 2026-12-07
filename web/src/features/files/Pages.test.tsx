@@ -42,6 +42,24 @@ describe('home', () => {
 })
 
 describe('recent', () => {
+  // Home's short list and the Recent page read the same endpoint with different
+  // cache shapes (plain vs infinite). Sharing a key crashed whichever page came second.
+  it('moves between Home and Recent in both directions without crashing', async () => {
+    mockApi(fakeSession(), {
+      'GET /projects': { body: { items: [], next_cursor: null } },
+      'GET /recent': { body: { items: [{ ...loc, at: new Date().toISOString() }], next_cursor: null } },
+    })
+    const user = userEvent.setup()
+    renderAt('/')
+    expect(await screen.findByText('A-101 Ground Floor Plan.pdf')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'View all' }))
+    expect(await screen.findByText('Today')).toBeInTheDocument()
+    await user.click(screen.getAllByRole('link', { name: 'Home' })[0]!)
+    expect(await screen.findByRole('heading', { name: 'Recent files' })).toBeInTheDocument()
+    expect(await screen.findByText('A-101 Ground Floor Plan.pdf')).toBeInTheDocument()
+    expect(screen.queryByText(/Something went wrong/)).toBeNull()
+  })
+
   it('groups by day', async () => {
     mockApi(fakeSession(), { 'GET /recent': { body: { items: [{ ...loc, at: new Date().toISOString() }], next_cursor: null } } })
     renderAt('/recent')

@@ -297,7 +297,9 @@ function CreateProjectDialog({ onClose }: { onClose: () => void }) {
   })
   const fe = fieldErrors(create.error)
   const quotaBad = quota.trim() !== '' && !(Number(quota) >= 0)
-  const valid = code.trim() !== '' && name.trim() !== '' && !quotaBad
+  // Every project belongs to a client (it organises the SFTP folder layout); the server requires one.
+  const noClients = canClients && clients.isSuccess && clients.data.items.length === 0
+  const valid = code.trim() !== '' && name.trim() !== '' && !quotaBad && (!canClients || clientId !== '')
 
   return (
     <Dialog
@@ -322,9 +324,16 @@ function CreateProjectDialog({ onClose }: { onClose: () => void }) {
       >
         <TextField label="Project name" value={name} onChange={(e) => setName(e.target.value)} error={fe.name} />
         <TextField label="Project code" help="Short and unique, for example RCX-2026." value={code} onChange={(e) => setCode(e.target.value)} error={fe.code} />
-        {canClients && (
-          <Select label="Primary client" value={clientId} onChange={(e) => setClientId(e.target.value)}>
-            <option value="">None</option>
+        {noClients && (
+          <Banner tone="info">
+            Every project belongs to a client. <Link to="/admin/clients">Add a client</Link> first, then create the project.
+          </Banner>
+        )}
+        {canClients && !noClients && (
+          <Select label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)} error={fe.primary_client_id}>
+            <option value="" disabled>
+              Choose a client
+            </option>
             {(clients.data?.items ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}

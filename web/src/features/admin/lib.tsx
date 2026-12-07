@@ -57,6 +57,10 @@ export function errorMessage(e: unknown): string {
       return "This is temporarily unavailable. Try again in a moment.";
     if (e.code === "version_conflict")
       return "Someone else changed this while you were editing. Reload to see the latest version.";
+    // Validation errors: say what to fix, not the bare status ("Bad Request"),
+    // since a form may not show every field's error inline.
+    const fields = [...new Set((e.problem?.errors ?? []).map((f) => f.message).filter(Boolean))];
+    if (fields.length > 0) return fields.join(" ");
     return e.message;
   }
   return "Something went wrong. Check your connection and try again.";
