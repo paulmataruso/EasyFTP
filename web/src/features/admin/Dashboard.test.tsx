@@ -33,6 +33,8 @@ describe('admin dashboard', () => {
     expect(screen.getByText('Dana Whitfield')).toBeInTheDocument()
     expect(screen.getByText('Storage quota at 92%')).toBeInTheDocument()
     expect(screen.getByText('Ridgeway Gymnasium')).toBeInTheDocument()
+    // The header totals all project storage (538 GB is 28.8% of it), not the disk.
+    expect(screen.getByText('1.87 TB total')).toBeInTheDocument()
     expect(screen.getByText('7 Web · 3 SFTP · 2 WebDAV')).toBeInTheDocument()
   })
 

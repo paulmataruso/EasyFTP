@@ -2,7 +2,7 @@
 
 // Package authz is the single source of authorization decisions for EasyFTP.
 //
-// It implements docs/architecture/permissions.md: company capabilities,
+// It implements dev/architecture/permissions.md: company capabilities,
 // client-team capabilities (with the I8 scope checks), project grants,
 // member access, folder rules and the section 3.4 effective-permission
 // algorithm.

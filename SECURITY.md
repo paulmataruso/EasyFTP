@@ -16,4 +16,8 @@ Vulnerabilities in SFTPGo itself should also go to the [SFTPGo project](https://
 
 ## Supported versions
 
-EasyFTP is in its design phase and has no releases yet. Once releases exist, the latest minor version receives security fixes.
+| Version | Security fixes |
+|---|---|
+| 1.0.x | Yes |
+
+The latest minor release receives security fixes. See the [security overview](docs/security.md) for how EasyFTP protects accounts, files and the audit log, and for its known limitations.

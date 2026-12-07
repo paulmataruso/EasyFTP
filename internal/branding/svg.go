@@ -207,16 +207,6 @@ func setAttr(n *node, name, val string) {
 	n.attrs = append(n.attrs, xml.Attr{Name: xml.Name{Local: name}, Value: val})
 }
 
-func delAttr(n *node, name string) {
-	out := n.attrs[:0]
-	for _, a := range n.attrs {
-		if attrName(a) != name {
-			out = append(out, a)
-		}
-	}
-	n.attrs = out
-}
-
 // attrName gives the canonical attribute name; xlink attributes are rendered
 // with the fixed "xlink:" prefix.
 func attrName(a xml.Attr) string {

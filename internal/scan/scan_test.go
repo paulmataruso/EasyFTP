@@ -58,10 +58,10 @@ func fakeClamd(t *testing.T, limit int, mode string) (addr string, conns *atomic
 				}
 				switch string(cmd) {
 				case "zPING":
-					c.Write([]byte("PONG\x00"))
+					_, _ = c.Write([]byte("PONG\x00"))
 				case "zINSTREAM":
 					if mode == "garbage" {
-						c.Write([]byte("what is this\x00"))
+						_, _ = c.Write([]byte("what is this\x00"))
 						return
 					}
 					var data []byte
@@ -80,20 +80,20 @@ func fakeClamd(t *testing.T, limit int, mode string) (addr string, conns *atomic
 						}
 						data = append(data, chunk...)
 						if limit > 0 && len(data) > limit {
-							c.Write([]byte("INSTREAM size limit exceeded. ERROR\x00"))
+							_, _ = c.Write([]byte("INSTREAM size limit exceeded. ERROR\x00"))
 							return
 						}
 					}
 					switch {
 					case mode == "error":
-						c.Write([]byte("stream: lstat() failed. ERROR\x00"))
+						_, _ = c.Write([]byte("stream: lstat() failed. ERROR\x00"))
 					case bytes.Contains(data, scan.EICAR):
-						c.Write([]byte("stream: Win.Test.EICAR_HDB-1 FOUND\x00"))
+						_, _ = c.Write([]byte("stream: Win.Test.EICAR_HDB-1 FOUND\x00"))
 					default:
-						c.Write([]byte("stream: OK\x00"))
+						_, _ = c.Write([]byte("stream: OK\x00"))
 					}
 				default:
-					c.Write([]byte("UNKNOWN COMMAND\x00"))
+					_, _ = c.Write([]byte("UNKNOWN COMMAND\x00"))
 				}
 			}()
 		}
@@ -287,7 +287,7 @@ func TestScanErrorsRetryThenError(t *testing.T) {
 	if _, err := e.Pool.Exec(ctx, "UPDATE app.file_nodes SET scan_next_at = now() - interval '1 second' WHERE id = $1", f.ID); err != nil {
 		t.Fatal(err)
 	}
-	sc.RunBatch(ctx)
+	_, _ = sc.RunBatch(ctx)
 	g, _ = e.Svc.Get(ctx, f.ID)
 	if g.ScanStatus != "error" {
 		t.Fatalf("after max attempts: %+v", g.ScanStatus)
@@ -304,7 +304,7 @@ func TestScanErrorsRetryThenError(t *testing.T) {
 	if err := e.Svc.RequeueScan(ctx, f.ID); err != nil {
 		t.Fatal(err)
 	}
-	sc.RunBatch(ctx)
+	_, _ = sc.RunBatch(ctx)
 	if g, _ = e.Svc.Get(ctx, f.ID); g.ScanStatus != "clean" {
 		t.Fatalf("%s", g.ScanStatus)
 	}
@@ -317,7 +317,7 @@ func TestScanOversizeContentChangeAndDisabled(t *testing.T) {
 	eng := &stubEngine{}
 	sc := &scan.Scanner{Files: e.Svc, Engine: eng}
 	big := e.MustUpload(p, "/big.bin", "0123456789")
-	sc.RunBatch(ctx)
+	_, _ = sc.RunBatch(ctx)
 	if g, _ := e.Svc.Get(ctx, big.ID); g.ScanStatus != "skipped" || eng.calls.Load() != 0 {
 		t.Fatalf("oversize: %s calls=%d", g.ScanStatus, eng.calls.Load())
 	}
@@ -333,7 +333,7 @@ func TestScanOversizeContentChangeAndDisabled(t *testing.T) {
 	}
 	// AV switched off: pending files are released as skipped without calling clamd
 	e.Settings.ClamEnabled, e.Settings.HoldUntilScanned = false, false
-	sc.RunBatch(ctx)
+	_, _ = sc.RunBatch(ctx)
 	if g, _ := e.Svc.Get(ctx, f.ID); g.ScanStatus != "skipped" || eng.calls.Load() != 0 {
 		t.Fatalf("%s", g.ScanStatus)
 	}

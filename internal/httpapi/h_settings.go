@@ -52,10 +52,6 @@ func secretKeyName(k string) bool {
 	return false
 }
 
-// storedValue is the JSON kept in app.settings.value: the section's own
-// fields only (no envelope, no read-only fields), secrets sealed as *_enc.
-type storedValue = map[string]any
-
 func toMap(v any) (map[string]any, error) {
 	b, err := json.Marshal(v)
 	if err != nil {

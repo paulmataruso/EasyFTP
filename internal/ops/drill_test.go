@@ -73,12 +73,12 @@ func TestRestoreDrill(t *testing.T) {
 
 	cleanup := func() {
 		if _, err := os.Stat(filepath.Join(dir, ".env")); err == nil {
-			cp.Do(ctx, nil, nil, "down", "-v", "--remove-orphans")
+			_ = cp.Do(ctx, nil, nil, "down", "-v", "--remove-orphans")
 		}
-		exec.Command("docker", "compose", "-p", drillProject, "down", "-v", "--remove-orphans").Run()
+		_ = exec.Command("docker", "compose", "-p", drillProject, "down", "-v", "--remove-orphans").Run()
 		if err := os.RemoveAll(scratch); err != nil {
 			// Files owned by container users: remove with a root container.
-			exec.Command("docker", "run", "--rm", "-v", scratch+":/x", "--entrypoint", "sh", "postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71", "-c", "rm -rf /x/* /x/.[!.]*").Run()
+			_ = exec.Command("docker", "run", "--rm", "-v", scratch+":/x", "--entrypoint", "sh", "postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71", "-c", "rm -rf /x/* /x/.[!.]*").Run()
 			os.RemoveAll(scratch)
 		}
 	}
@@ -102,10 +102,14 @@ func TestRestoreDrill(t *testing.T) {
 	if len(missing) > 0 {
 		patched := strings.Replace(string(mainGo), "newAudit())", "newAudit(), "+strings.Join(missing, ", ")+")", 1)
 		pf := filepath.Join(scratch, "main_overlay.go")
-		os.WriteFile(pf, []byte(patched), 0o644)
+		if err := os.WriteFile(pf, []byte(patched), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		ov, _ := json.Marshal(map[string]map[string]string{"Replace": {filepath.Join(repo, "cmd/easyftp/main.go"): pf}})
 		of := filepath.Join(scratch, "overlay.json")
-		os.WriteFile(of, ov, 0o644)
+		if err := os.WriteFile(of, ov, 0o644); err != nil {
+			t.Fatal(err)
+		}
 		build = append(build, "-overlay", of)
 	}
 	build = append(build, "-o", bin, "./cmd/easyftp")
@@ -118,10 +122,16 @@ func TestRestoreDrill(t *testing.T) {
 	// Layer the binary onto the existing easyftp:dev image (retagged) when its binary lacks admin.
 	if exec.Command("docker", "run", "--rm", "easyftp:dev", "admin", "--help").Run() != nil {
 		ctxDir := filepath.Join(scratch, "image")
-		os.MkdirAll(ctxDir, 0o755)
+		if err := os.MkdirAll(ctxDir, 0o755); err != nil {
+			t.Fatal(err)
+		}
 		b, _ := os.ReadFile(bin)
-		os.WriteFile(filepath.Join(ctxDir, "easyftp"), b, 0o755)
-		os.WriteFile(filepath.Join(ctxDir, "Dockerfile"), []byte("FROM easyftp:dev\nCOPY --chmod=0755 easyftp /usr/local/bin/easyftp\n"), 0o644)
+		if err := os.WriteFile(filepath.Join(ctxDir, "easyftp"), b, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(ctxDir, "Dockerfile"), []byte("FROM easyftp:dev\nCOPY --chmod=0755 easyftp /usr/local/bin/easyftp\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
 		sh(t, "", "docker", "build", "-t", "easyftp:dev", ctxDir)
 	}
 
@@ -138,8 +148,12 @@ func TestRestoreDrill(t *testing.T) {
 		t.Fatalf("login before backup: %d", code)
 	}
 	testFile := filepath.Join(dir, "data", "projects", "drill", "files", "hello.txt")
-	os.MkdirAll(filepath.Dir(testFile), 0o750)
-	os.WriteFile(testFile, []byte("restore drill payload"), 0o640)
+	if err := os.MkdirAll(filepath.Dir(testFile), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(testFile, []byte("restore drill payload"), 0o640); err != nil {
+		t.Fatal(err)
+	}
 
 	// Wait for the sealer so the backup records a non-trivial chain head.
 	var head *ops.ChainHead
@@ -184,8 +198,10 @@ func TestRestoreDrill(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	os.MkdirAll(filepath.Join(dir, "postgres"), 0o700)
-	os.Chown(filepath.Join(dir, "postgres"), 70, 70)
+	if err := os.MkdirAll(filepath.Join(dir, "postgres"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Chown(filepath.Join(dir, "postgres"), 70, 70)
 
 	ro := sh(t, "", bin, "restore", "--from", bdir, "--dir", dir, "--deploy-dir", deploy, "-p", drillProject, "--yes")
 	t.Log(ro)

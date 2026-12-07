@@ -138,7 +138,7 @@ func resolve(o *Options) (*config.Config, error) {
 		"EASYFTP_SFTP_PORT":              fmt.Sprint(o.SFTPPort),
 		"EASYFTP_FTP_PORT":               fmt.Sprint(o.FTPPort),
 		"EASYFTP_FTPS_IMPLICIT_PORT":     fmt.Sprint(o.FTPSImplicit),
-		"EASYFTP_TRUSTED_PROXIES":        strings.Join(o.TrustedProxies, ","),
+		"EASYFTP_TRUSTED_PROXIES":        strings.Join(o.TrustedProxies, " "),
 		"EASYFTP_ACME_EMAIL":             o.ACMEEmail,
 		"EASYFTP_UID":                    fmt.Sprint(o.UID),
 		"EASYFTP_GID":                    fmt.Sprint(o.GID),
@@ -167,5 +167,3 @@ func resolve(o *Options) (*config.Config, error) {
 func (w *writer) join(parts ...string) string {
 	return filepath.Join(append([]string{w.opts.Dir}, parts...)...)
 }
-
-func hostIsIP(h string) bool { return net.ParseIP(strings.Trim(h, "[]")) != nil }

@@ -38,8 +38,8 @@ function portal(withInstaller: boolean, extra: Parameters<typeof mockApi>[1] = {
 
 describe('portalInstallerName', () => {
   it('names the portal, leaving out default ports', () => {
-    expect(portalInstallerName({ protocol: 'http:', hostname: '172.16.0.45', port: '' })).toBe('EasyFTP-Setup--http--172.16.0.45.exe')
-    expect(portalInstallerName({ protocol: 'http:', hostname: '172.16.0.45', port: '8080' })).toBe('EasyFTP-Setup--http--172.16.0.45--8080.exe')
+    expect(portalInstallerName({ protocol: 'http:', hostname: '192.168.1.50', port: '' })).toBe('EasyFTP-Setup--http--192.168.1.50.exe')
+    expect(portalInstallerName({ protocol: 'http:', hostname: '192.168.1.50', port: '8080' })).toBe('EasyFTP-Setup--http--192.168.1.50--8080.exe')
     expect(portalInstallerName({ protocol: 'https:', hostname: 'files.acme.com', port: '443' })).toBe('EasyFTP-Setup--https--files.acme.com.exe')
     expect(portalInstallerName({ protocol: 'https:', hostname: 'files.acme.com', port: '' })).toBe('EasyFTP-Setup--https--files.acme.com.exe')
   })
@@ -200,7 +200,7 @@ describe('Files open for editing', () => {
     inApp((cmd) => {
       if (cmd === 'download_folder') return { folder: 'C:\\Users\\Dana\\Downloads\\EasyFTP' }
       if (cmd === 'set_download_folder') return { folder: 'D:\\Plans' }
-      if (cmd === 'desktop_info') return { appVersion: '1.2.0', portal: 'http://172.16.0.45', secure: false, update: { version: '1.3.0', file: 'EasyFTP-Setup-1.3.0-x64.exe' } }
+      if (cmd === 'desktop_info') return { appVersion: '1.2.0', portal: 'http://192.168.1.50', secure: false, update: { version: '1.3.0', file: 'EasyFTP-Setup-1.3.0-x64.exe' } }
       return null
     })
     renderAt('/account')

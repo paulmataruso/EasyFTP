@@ -28,7 +28,7 @@ func newSFTPGoBootstrap() *cobra.Command {
 		Short: "Verify SFTPGo accepts the service API key (idempotent, changes nothing)",
 		Long: `The service admin easyftp-svc and its API key are provisioned by SFTPGo itself at
 startup from the load file written by ` + "`easyftp init`" + ` (config/sftpgo/bootstrap.json;
-see docs/architecture/file-transfer.md section 3). This command waits for SFTPGo and
+see dev/architecture/file-transfer.md section 3). This command waits for SFTPGo and
 checks that the key in the sftpgo_api_key secret file works. It exits 0 when it does
 (the normal, idempotent case) and non-zero with a pointer to
 ` + "`easyftp admin sftpgo-reset`" + ` when it does not.`,

@@ -851,6 +851,12 @@ func upEnsureDirs(ctx context.Context, svc *files.Service, a files.Actor, pid pg
 			parent = n.ID
 		case files.Code(err) == files.CodeNotFound:
 			n, err = svc.CreateFolder(ctx, a, pid, parent, seg)
+			if files.Code(err) == files.CodeNameConflict {
+				// A parallel upload of the same folder created it first: use that folder.
+				if ex, gerr := svc.GetByPath(ctx, pid, cur); gerr == nil && ex.Kind == "dir" {
+					n, err = ex, nil
+				}
+			}
 			if err != nil {
 				return err
 			}

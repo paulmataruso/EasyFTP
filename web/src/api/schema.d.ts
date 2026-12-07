@@ -4307,6 +4307,7 @@ export interface components {
             /** @constant */
             section?: "security";
             password_min_length?: number;
+            /** @description Reserved for an online breach check; has no effect in this version. The built-in list of the 10,000 most common passwords is always applied. */
             breached_password_check?: boolean;
             lockout?: {
                 threshold?: number;

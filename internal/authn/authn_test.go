@@ -582,7 +582,7 @@ func TestMiddleware(t *testing.T) {
 		if !ok {
 			t.Error("no user in ctx")
 		}
-		w.Write([]byte(u.Username))
+		_, _ = w.Write([]byte(u.Username))
 	}))))
 	do := func(method string, cookie, token, origin string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(method, "/", nil)

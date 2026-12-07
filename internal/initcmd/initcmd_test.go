@@ -364,7 +364,7 @@ func TestEnvRendersPublicPortsAndTrustedProxies(t *testing.T) {
 	}
 	env := read(t, dir, ".env")
 	for _, want := range []string{"EASYFTP_SFTP_PORT=12300", "EASYFTP_FTP_PORT=2121", "EASYFTP_FTPS_IMPLICIT_PORT=990",
-		"EASYFTP_TRUSTED_PROXIES=10.0.0.0/8,192.168.1.5"} {
+		"EASYFTP_TRUSTED_PROXIES=10.0.0.0/8 192.168.1.5"} {
 		if !strings.Contains(env, want) {
 			t.Errorf(".env lacks %s:\n%s", want, env)
 		}

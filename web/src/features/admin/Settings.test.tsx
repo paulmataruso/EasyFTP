@@ -260,11 +260,11 @@ describe('Settings sizes and names', () => {
     const calls = mockApi(adminSession(), { 'GET /admin/settings/storage': { body: storage }, 'PUT /admin/settings/storage': { body: { ...storage, version: 3 } } })
     renderAt('/admin/settings/storage')
     const user = userEvent.setup()
-    expect(await screen.findByLabelText('Let client contacts create projects')).toBeChecked()
+    expect(await screen.findByLabelText('Let client masters create projects')).toBeChecked()
     const field = screen.getByLabelText('Storage limit for projects clients create')
     await user.type(field, '50')
     await user.selectOptions(screen.getByLabelText('Storage limit for projects clients create unit'), 'GB')
-    await user.click(screen.getByLabelText('Let client contacts create projects'))
+    await user.click(screen.getByLabelText('Let client masters create projects'))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
     const body = calls.find((c) => c.method === 'PUT')!.body as { client_project_quota_bytes: number; clients_can_create_projects: boolean }

@@ -332,7 +332,7 @@ func TestClaimSkipsLockedAndLeasedRows(t *testing.T) {
 	enq(t, pool, "b@example.test", "")
 	// a transaction holds a row lock: a concurrent claim must skip it instead of waiting
 	tx, _ := pool.BeginTx(ctx, pgx.TxOptions{})
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var id string
 	if err := tx.QueryRow(ctx, "SELECT id::text FROM app.email_outbox ORDER BY created_at LIMIT 1 FOR UPDATE").Scan(&id); err != nil {
 		t.Fatal(err)
@@ -396,7 +396,7 @@ func TestSettingsConfigAndBranding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(ctx, "DELETE FROM app.branding_state")
+	defer func() { _, _ = pool.Exec(ctx, "DELETE FROM app.branding_state") }()
 	b, _ = LoadBranding(ctx, pool, "https://x.example.test")
 	if b.CompanyName != "Acme" || b.Color != "#112233" || !strings.Contains(b.SupportLine, "help@acme.test") || b.Footer != "Footer" {
 		t.Fatalf("%+v", b)

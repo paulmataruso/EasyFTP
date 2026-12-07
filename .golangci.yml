@@ -1,0 +1,13 @@
+version: "2"
+
+linters:
+  # Default set: errcheck, govet, ineffassign, staticcheck, unused.
+  exclusions:
+    presets:
+      - std-error-handling      # unchecked Close/Fprint*/Remove idioms
+      - common-false-positives
+  settings:
+    staticcheck:
+      # Keep correctness (SA*) and simplifications (S1*); drop stylistic
+      # quickfix suggestions (QF*) and ST* naming/style checks.
+      checks: ["all", "-QF*", "-ST*"]

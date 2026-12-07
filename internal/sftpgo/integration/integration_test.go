@@ -192,7 +192,7 @@ func TestSFTPGoIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go srv.Serve(ln)
+	go func() { _ = srv.Serve(ln) }()
 	t.Cleanup(func() { _ = srv.Close() })
 	w.waitSFTPGoAuth()
 

@@ -122,7 +122,7 @@ func TestServiceIdentityBootstrap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	go srv.Serve(ln)
+	go func() { _ = srv.Serve(ln) }()
 	t.Cleanup(func() { srv.Close() })
 
 	cfg := t.TempDir()

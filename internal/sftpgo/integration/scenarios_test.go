@@ -166,7 +166,7 @@ func (w *world) testDenials(t *testing.T) {
 		t.Fatalf("hook success shape: %d %s", c, body)
 	}
 	for _, b := range []string{
-		fmt.Sprintf(`{"username":"alice","password":"nope","ip":"127.0.0.1","protocol":"SSH"}`),
+		`{"username":"alice","password":"nope","ip":"127.0.0.1","protocol":"SSH"}`,
 		fmt.Sprintf(`{"username":"alice","password":%q,"ip":"127.0.0.1","protocol":"HTTP"}`, pw),
 		fmt.Sprintf(`{"username":"alice","password":%q,"ip":"127.0.0.1","protocol":"FTP"}`, "")} {
 		if c, body := post(hookSecret, b); c == 200 || !strings.Contains(body, `"username":""`) {
@@ -209,7 +209,8 @@ func (w *world) testPermissionChange(t *testing.T) {
 	w.prop.ProjectChanged(w.proj["Beta"])
 	d := w.propagated("alice", suspendBnd)
 	select {
-	case <-done:
+	case err := <-done:
+		_ = err // the session ending is the signal; its exit status is not
 	case <-time.After(suspendBnd):
 		t.Fatal("live session survived a permission change")
 	}
@@ -278,7 +279,8 @@ func (w *world) testSuspension(t *testing.T) {
 	w.suspend(ctx)
 	w.prop.UserSuspended(w.aliceID)
 	select {
-	case <-done:
+	case err := <-done:
+		_ = err // the session ending is the signal; its exit status is not
 		t.Logf("suspension closed the live SFTP session in %s", time.Since(start).Round(time.Millisecond))
 	case <-time.After(suspendBnd):
 		t.Fatalf("live SFTP session still open %s after suspension\n%s", suspendBnd, w.lastHoldOut())
@@ -314,7 +316,8 @@ func (w *world) testReconcile(t *testing.T) {
 		t.Fatalf("reconcile revoked a healthy user: %+v", rep)
 	}
 	select {
-	case <-done:
+	case err := <-done:
+		_ = err // the session ending is the signal; its exit status is not
 		t.Fatal("healthy session closed by reconcile")
 	case <-time.After(500 * time.Millisecond):
 	}
@@ -325,7 +328,8 @@ func (w *world) testReconcile(t *testing.T) {
 		t.Fatalf("reconcile did not close the revoked session: %+v %v", rep, err)
 	}
 	select {
-	case <-done:
+	case err := <-done:
+		_ = err // the session ending is the signal; its exit status is not
 	case <-time.After(suspendBnd):
 		t.Fatal("session survived the reconcile")
 	}

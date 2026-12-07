@@ -53,14 +53,6 @@ func cpText(t pgtype.Text) *string {
 	return &t.String
 }
 
-func cpUUIDPtr(u pgtype.UUID) *gen.Uuid {
-	if !u.Valid {
-		return nil
-	}
-	v := gen.Uuid(u.Bytes)
-	return &v
-}
-
 func cpProtocols(in []string) []gen.Protocol {
 	out := make([]gen.Protocol, 0, len(in))
 	for _, p := range in {
@@ -359,9 +351,19 @@ func (s *Server) ListClients(ctx context.Context, req gen.ListClientsRequestObje
 		return nil, mapErr(err)
 	}
 	page := store.NewPage(rows, pp, func(r sqlc.ListClientsAPIRow) pgtype.UUID { return r.ID })
+	cids := make([]pgtype.UUID, 0, len(page.Items))
+	for _, r := range page.Items {
+		cids = append(cids, r.ID)
+	}
+	seen, err := s.lastActivity(ctx, lastActivityByClientSQL, cids)
+	if err != nil {
+		return nil, mapErr(err)
+	}
 	out := gen.ClientSummaryPage{Items: make([]gen.ClientSummary, 0, len(page.Items))}
 	for _, r := range page.Items {
-		out.Items = append(out.Items, cpClientSummary(r))
+		cs := cpClientSummary(r)
+		cs.LastActivityAt = lastActivityPtr(seen, r.ID)
+		out.Items = append(out.Items, cs)
 	}
 	if page.NextCursor != "" {
 		out.NextCursor = &page.NextCursor

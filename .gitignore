@@ -11,7 +11,7 @@ secrets/
 /var/
 
 # Spike runtime state
-research/**/runtime/
+dev/research/**/runtime/
 
 # Build output
 node_modules/
@@ -30,14 +30,15 @@ coverage/
 .DS_Store
 
 # SFTPGo spike runtime artifacts (test data, host keys, self-signed certs, sqlite state)
-research/sftpgo-spike/data/
-research/sftpgo-spike/testfiles/
-research/sftpgo-spike/state/
-research/sftpgo-spike/certs/
+dev/research/sftpgo-spike/data/
+dev/research/sftpgo-spike/testfiles/
+dev/research/sftpgo-spike/state/
+dev/research/sftpgo-spike/certs/
 
 # Impeccable design-review artifacts (screenshots, decision mocks)
-.impeccable/review/
-.impeccable/mocks/
+dev/.impeccable/review/
+dev/.impeccable/mocks/
+dev/.impeccable/hook.cache.json
 
 # Local go build output
 /easyftp

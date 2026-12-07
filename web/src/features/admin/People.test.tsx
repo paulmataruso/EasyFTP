@@ -106,16 +106,16 @@ describe('People password reset', () => {
 
   it('offers it for an active person with an email', async () => {
     await menuFor(marcus)
-    expect(screen.getByRole('menuitem', { name: 'Send password reset' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Send password reset email' })).toBeInTheDocument()
   })
   it('does not offer it for an invited person', async () => {
     await menuFor({ ...marcus, status: 'invited' })
     expect(screen.getByRole('menuitem', { name: 'Resend invitation' })).toBeInTheDocument()
-    expect(screen.queryByRole('menuitem', { name: 'Send password reset' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Send password reset email' })).toBeNull()
   })
   it('does not offer it without an email address', async () => {
     await menuFor({ ...marcus, email: null })
-    expect(screen.queryByRole('menuitem', { name: 'Send password reset' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Send password reset email' })).toBeNull()
   })
 })
 

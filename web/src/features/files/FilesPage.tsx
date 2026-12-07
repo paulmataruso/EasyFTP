@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import {
@@ -23,7 +23,7 @@ import {
 import { NotFoundPage } from '../../routes/NotFound'
 import { ApiError } from '../../api/client'
 import { downloadFile, useNodeActions } from './actions'
-import { fetchNodes, keys, type FolderContext, type SortKey } from './api'
+import { fetchNodes, fetchUploadConfig, keys, type FolderContext, type SortKey } from './api'
 import { pathFromSplat, useFolderContext } from './hooks'
 import { NodeDetails } from './Details'
 import {
@@ -87,6 +87,14 @@ function FilesPage({ projectId, path }: { projectId: string; path: string }) {
   )
 }
 
+/** What happens to a dropped file whose name is already taken, by the company's upload setting. */
+const DROP_NOTE: Record<'prompt' | 'replace' | 'keep_both' | 'skip', string> = {
+  prompt: 'If a file with the same name is already here, you will be asked what to do.',
+  replace: 'Files with the same name become a new version. Older versions stay in history.',
+  keep_both: 'Files with the same name are kept as separate copies.',
+  skip: 'Files with the same name are skipped.',
+}
+
 function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view: 'list' | 'grid'; sort: SortState; onSort: (s: SortState) => void; onView: (v: 'list' | 'grid') => void }) {
   const navigate = useNavigate()
   const actions = useNodeActions()
@@ -94,6 +102,9 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
   const [detailsOpen, setDetailsOpen] = useState(true)
   const [dragging, setDragging] = useState<number | null>(null)
   const dragDepth = useRef(0)
+  // The same setting startUploads reads; shared cache key, so no extra request in practice.
+  const uploadConfig = useQuery({ queryKey: keys.uploadConfig(), queryFn: fetchUploadConfig, staleTime: 5 * 60_000 })
+  const dropNote = DROP_NOTE[uploadConfig.data?.default_conflict ?? 'prompt']
   const [menu, setMenu] = useState<{ x: number; y: number; nodes: Node[] } | null>(null)
 
   const sortKey = SORT_COLUMNS[sort.columnId] ?? 'name'
@@ -352,7 +363,7 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
         )}
 
         {dragging != null && (
-          <DropOverlay fileCount={dragging} destination={destination} note="Files with the same name become a new version. Older versions stay in history." />
+          <DropOverlay fileCount={dragging} destination={destination} note={dropNote} />
         )}
         {menu && (
           <Menu

@@ -201,7 +201,7 @@ function Projects() {
                         <span className="name">{p.name}</span>
                       </Link>
                     </td>
-                    <td>
+                    <td className="wrap">
                       {p.primary_client?.name ?? 'None'}
                       {p.created_by_client && p.created_by && (
                         <div className="help">
@@ -209,7 +209,7 @@ function Projects() {
                         </div>
                       )}
                     </td>
-                    <td>{accessText(p)}</td>
+                    <td className="wrap">{accessText(p)}</td>
                     <td className="num">{formatBytes(p.usage.total_bytes)}</td>
                     <td className="num">{(p.file_count ?? p.usage.live_files).toLocaleString('en-US')}</td>
                     <td>{formatWhen(p.last_activity_at)}</td>

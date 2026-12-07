@@ -359,7 +359,7 @@ type storageSection struct {
 }
 
 func newStorage() *storageSection {
-	return &storageSection{DiskFreeFloorPercent: 5, ProtocolCopyMaxBytes: 5 << 30, TrashFailMode: "deny", ClientsCanCreateProjects: true}
+	return &storageSection{DiskFreeFloorPercent: 5, ProtocolCopyMaxBytes: 5_000_000_000, TrashFailMode: "deny", ClientsCanCreateProjects: true}
 }
 
 func (s *storageSection) validate(v *vErrs) {
@@ -417,14 +417,14 @@ type antivirusSection struct {
 }
 
 func newAntivirus(s *Server) *antivirusSection {
-	return &antivirusSection{Enabled: s.d.ClamAV, ScanMode: "hold_until_scanned", MaxScanBytes: 25 << 20, OversizePolicy: "skip"}
+	return &antivirusSection{Enabled: s.d.ClamAV, ScanMode: "hold_until_scanned", MaxScanBytes: 25_000_000, OversizePolicy: "skip"}
 }
 
 func (a *antivirusSection) validate(v *vErrs) {
 	v.oneOf("scan_mode", a.ScanMode, "hold_until_scanned", "async")
 	v.oneOf("oversize_policy", a.OversizePolicy, "skip", "hold")
-	if a.MaxScanBytes < 1 || a.MaxScanBytes > 2<<30 {
-		v.add("max_scan_bytes", "out_of_range", "must be between 1 and 2147483648")
+	if a.MaxScanBytes < 1 || a.MaxScanBytes > 2_000_000_000 {
+		v.add("max_scan_bytes", "out_of_range", "must be between 1 and 2000000000")
 	}
 }
 

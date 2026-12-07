@@ -142,6 +142,4 @@ func TestTransferLifecycleSharesOneTransferID(t *testing.T) {
 	}
 }
 
-type poolT = *pgxpool.Pool
-
 func pool(rec *capture.Recorder) *pgxpool.Pool { return rec.DB.(*pgxpool.Pool) }

@@ -100,7 +100,7 @@ describe('account page', () => {
     renderAt('/account')
     const locked = await screen.findByRole('switch', { name: 'Sign-in from a new location' })
     expect(locked).toBeDisabled()
-    expect(screen.getByText(/Always on to protect your account/)).toBeInTheDocument()
+    expect(screen.getByText(/Your administrator decides whether these are sent/)).toBeInTheDocument()
     // Preferences that do not apply to this person are not shown.
     expect(screen.queryByRole('switch', { name: 'File quarantined' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: 'Upload request received' }))
@@ -147,7 +147,7 @@ describe('connect page', () => {
   })
 
   it('warns that Windows needs HTTPS when the drive address is plain http, and mentions the 50 MB limit', async () => {
-    mockApi({ ...sessionHandler(), 'GET /account/connection-info': () => ({ ...info, webdav: endpoint({ url: 'http://172.16.0.45/dav' }) }) })
+    mockApi({ ...sessionHandler(), 'GET /account/connection-info': () => ({ ...info, webdav: endpoint({ url: 'http://192.168.1.50/dav' }) }) })
     renderAt('/account/connect')
     const win = (await screen.findByRole('heading', { name: 'Windows File Explorer' })).closest('section')!
     expect(within(win).getByText(/Windows only connects a drive over HTTPS/)).toBeInTheDocument()

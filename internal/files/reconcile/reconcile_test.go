@@ -170,7 +170,7 @@ func TestReconcilerIndexesDirectoryTreeAndRunAllLocks(t *testing.T) {
 	}
 	// a second worker holding the singleton lock makes RunAll a no-op
 	tx, _ := e.Pool.Begin(ctx)
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended('reconcile', 1))"); err != nil {
 		t.Fatal(err)
 	}

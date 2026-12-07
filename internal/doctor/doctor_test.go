@@ -16,7 +16,9 @@ func setup(t *testing.T) Params {
 	t.Helper()
 	root := t.TempDir()
 	for _, d := range []string{"data/projects", "data/trash", "data/versions", "data/staging", "secrets"} {
-		os.MkdirAll(filepath.Join(root, d), 0o755)
+		if err := os.MkdirAll(filepath.Join(root, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	cfg, _ := config.Load(func(string) string { return "" })
 	cfg.MinFreePercent = 0
@@ -53,8 +55,12 @@ func TestHealthyLayout(t *testing.T) {
 func TestWorldReadableSecretFails(t *testing.T) {
 	p := setup(t)
 	f := filepath.Join(p.SecretsDir, config.SecretHook)
-	os.WriteFile(f, []byte("x"), 0o644)
-	os.Chmod(f, 0o644)
+	if err := os.WriteFile(f, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(f, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	rs := Run(p)
 	if find(rs, "secrets").Status != Fail || !Failed(rs) {
 		t.Fatalf("%+v", rs)

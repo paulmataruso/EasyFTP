@@ -35,7 +35,9 @@ func TestManifestHashingRoundTrip(t *testing.T) {
 	if errs := VerifyParts(dir, got); len(errs) != 0 {
 		t.Fatal(errs)
 	}
-	os.WriteFile(filepath.Join(dir, "a.dump"), []byte("hellx"), 0o600)
+	if err := os.WriteFile(filepath.Join(dir, "a.dump"), []byte("hellx"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if errs := VerifyParts(dir, got); len(errs) != 1 || !strings.Contains(errs[0].Error(), "mismatch") {
 		t.Fatalf("tamper not detected: %v", errs)
 	}
@@ -60,22 +62,30 @@ func TestSchemaRefusal(t *testing.T) {
 func TestPreflightRefusesNewerSchemaAndTamper(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, body string) Part {
-		os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600)
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
 		s, n, _ := HashFile(filepath.Join(dir, name))
 		return Part{Name: name, SHA256: s, Bytes: n}
 	}
 	c, e, d := write("config.tar", "c"), write("dotenv", "EASYFTP_TLS_MODE=http\n"), write("easyftp.dump", "d")
 	c.Kind, e.Kind, d.Kind = "config", "env", "db-app"
-	WriteManifest(dir, &Manifest{Format: ManifestFormat, SchemaVersion: 99, Parts: []Part{c, e, d}})
+	if err := WriteManifest(dir, &Manifest{Format: ManifestFormat, SchemaVersion: 99, Parts: []Part{c, e, d}}); err != nil {
+		t.Fatal(err)
+	}
 	_, err := PreflightRestore(dir, "/srv/easyftp", func() (int64, error) { return 23, nil })
 	if err == nil || !strings.Contains(err.Error(), "newer") {
 		t.Fatalf("want schema refusal, got %v", err)
 	}
-	WriteManifest(dir, &Manifest{Format: ManifestFormat, SchemaVersion: 1, Parts: []Part{c, e, d}})
+	if err := WriteManifest(dir, &Manifest{Format: ManifestFormat, SchemaVersion: 1, Parts: []Part{c, e, d}}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := PreflightRestore(dir, "/srv/easyftp", func() (int64, error) { return 23, nil }); err != nil {
 		t.Fatal(err)
 	}
-	os.WriteFile(filepath.Join(dir, "easyftp.dump"), []byte("X"), 0o600)
+	if err := os.WriteFile(filepath.Join(dir, "easyftp.dump"), []byte("X"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := PreflightRestore(dir, "/srv/easyftp", func() (int64, error) { return 23, nil }); err == nil || !strings.Contains(err.Error(), "integrity") {
 		t.Fatalf("want integrity failure, got %v", err)
 	}
@@ -121,11 +131,21 @@ func TestParseHead(t *testing.T) {
 
 func TestTarRoundTrip(t *testing.T) {
 	src := t.TempDir()
-	os.MkdirAll(filepath.Join(src, "a", "b"), 0o750)
-	os.MkdirAll(filepath.Join(src, "staging", "tus"), 0o750)
-	os.WriteFile(filepath.Join(src, "a", "b", "f.txt"), []byte("data"), 0o640)
-	os.WriteFile(filepath.Join(src, "staging", "tus", "partial"), []byte("x"), 0o640)
-	os.Symlink("b/f.txt", filepath.Join(src, "a", "link"))
+	if err := os.MkdirAll(filepath.Join(src, "a", "b"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(src, "staging", "tus"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "a", "b", "f.txt"), []byte("data"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "staging", "tus", "partial"), []byte("x"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("b/f.txt", filepath.Join(src, "a", "link")); err != nil {
+		t.Fatal(err)
+	}
 	tarPath := filepath.Join(t.TempDir(), "x.tar")
 	sum, n, err := TarTree(src, tarPath, map[string]bool{"staging/tus": true})
 	if err != nil || n == 0 {
@@ -159,10 +179,16 @@ func TestPrune(t *testing.T) {
 	out := t.TempDir()
 	for _, n := range []string{"20260101T000000Z", "20260102T000000Z", "20260103T000000Z"} {
 		d := filepath.Join(out, BackupPrefix+n)
-		os.Mkdir(d, 0o700)
-		os.WriteFile(filepath.Join(d, ManifestName), []byte("{}"), 0o600)
+		if err := os.Mkdir(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(d, ManifestName), []byte("{}"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	os.Mkdir(filepath.Join(out, BackupPrefix+"20260104T000000Z.partial"), 0o700)
+	if err := os.Mkdir(filepath.Join(out, BackupPrefix+"20260104T000000Z.partial"), 0o700); err != nil {
+		t.Fatal(err)
+	}
 	removed, err := Prune(out, 2)
 	if err != nil || len(removed) != 1 || removed[0] != BackupPrefix+"20260101T000000Z" {
 		t.Fatal(removed, err)
@@ -194,10 +220,18 @@ func planFixture(t *testing.T, tls string) (*config.Config, map[string]string, A
 	t.Helper()
 	dir := t.TempDir()
 	sec := filepath.Join(dir, "config", "secrets")
-	os.MkdirAll(sec, 0o750)
-	os.MkdirAll(filepath.Join(dir, "config", "sftpgo"), 0o750)
-	os.WriteFile(filepath.Join(sec, config.SecretHook), []byte("hooksecret"), 0o600)
-	os.WriteFile(filepath.Join(sec, config.SecretDBSFTPGo), []byte("dbpw"), 0o600)
+	if err := os.MkdirAll(sec, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "config", "sftpgo"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sec, config.SecretHook), []byte("hooksecret"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(sec, config.SecretDBSFTPGo), []byte("dbpw"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	env := map[string]string{
 		"EASYFTP_TLS_MODE": tls, "EASYFTP_PUBLIC_HOSTNAME": "files.example.com", "EASYFTP_ACME_EMAIL": "a@example.com",
 		"EASYFTP_CONFIG_DIR": filepath.Join(dir, "config"), "EASYFTP_DATA_ROOT": filepath.Join(dir, "data"),

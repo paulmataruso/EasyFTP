@@ -28,7 +28,7 @@ func tgt(src audit.Source) Target {
 		Proj: &ProjectInfo{ID: projID, ClientID: clientID}, Rel: "/docs/a.txt", RelTarget: "/docs/b.txt", Source: src}
 }
 
-// Golden payloads: the shape SFTPGo v2.7.6 sends (research/sftpgo-spike q2 and
+// Golden payloads: the shape SFTPGo v2.7.6 sends (dev/research/sftpgo-spike q2 and
 // the integration capture), with the project path adapted to a storage key.
 var goldenHook = map[string]string{
 	"pre-upload":   `{"action":"pre-upload","username":"alice","path":"` + root + `/docs/a.txt","virtual_path":"/Acme/Alpha/docs/a.txt","fs_provider":0,"status":1,"protocol":"SFTP","ip":"172.20.0.1","session_id":"SFTP_abc_1","timestamp":1796587601817516818}`,

@@ -41,7 +41,7 @@ fn origin_of(s: &str) -> Result<String, String> {
     Ok(out)
 }
 
-/// Parse an installer file name such as `EasyFTP-Setup--http--172.16.0.45.exe` or
+/// Parse an installer file name such as `EasyFTP-Setup--http--192.168.1.50.exe` or
 /// `EasyFTP-Setup--https--files.acme.com--8443 (1).exe` into an origin.
 pub fn parse_installer_hint(file_name: &str) -> Option<String> {
     let base = file_name.trim().rsplit(['/', '\\']).next()?.trim();
@@ -108,7 +108,7 @@ mod tests {
     #[test]
     fn normalises() {
         assert_eq!(normalize_origin("Files.Acme.com").unwrap(), "https://files.acme.com");
-        assert_eq!(normalize_origin("http://172.16.0.45/").unwrap(), "http://172.16.0.45");
+        assert_eq!(normalize_origin("http://192.168.1.50/").unwrap(), "http://192.168.1.50");
         assert_eq!(normalize_origin("  https://files.acme.com:443/app?x=1#y ").unwrap(), "https://files.acme.com");
         assert_eq!(normalize_origin("http://host:80").unwrap(), "http://host");
         assert_eq!(normalize_origin("http://127.0.0.1:56611/a/b").unwrap(), "http://127.0.0.1:56611");
@@ -126,17 +126,17 @@ mod tests {
 
     #[test]
     fn candidate_order() {
-        assert_eq!(candidates("172.16.0.45").unwrap(), vec!["https://172.16.0.45", "http://172.16.0.45"]);
-        assert_eq!(candidates("http://172.16.0.45").unwrap(), vec!["http://172.16.0.45"]);
+        assert_eq!(candidates("192.168.1.50").unwrap(), vec!["https://192.168.1.50", "http://192.168.1.50"]);
+        assert_eq!(candidates("http://192.168.1.50").unwrap(), vec!["http://192.168.1.50"]);
     }
 
     #[test]
     fn hints() {
-        assert_eq!(parse_installer_hint("EasyFTP-Setup--http--172.16.0.45.exe").as_deref(), Some("http://172.16.0.45"));
+        assert_eq!(parse_installer_hint("EasyFTP-Setup--http--192.168.1.50.exe").as_deref(), Some("http://192.168.1.50"));
         assert_eq!(parse_installer_hint("EasyFTP-Setup--https--files.acme.com--8443.exe").as_deref(), Some("https://files.acme.com:8443"));
         assert_eq!(parse_installer_hint("EasyFTP-Setup--https--files.acme.com.exe").as_deref(), Some("https://files.acme.com"));
         assert_eq!(parse_installer_hint("EasyFTP-Setup--https--files.acme.com (1).exe").as_deref(), Some("https://files.acme.com"));
-        assert_eq!(parse_installer_hint("EasyFTP-Setup--http--172.16.0.45--8080(2).exe").as_deref(), Some("http://172.16.0.45:8080"));
+        assert_eq!(parse_installer_hint("EasyFTP-Setup--http--192.168.1.50--8080(2).exe").as_deref(), Some("http://192.168.1.50:8080"));
         assert_eq!(parse_installer_hint(r"C:\Users\me\Downloads\EasyFTP-Setup--http--10.0.0.5.exe").as_deref(), Some("http://10.0.0.5"));
         assert_eq!(parse_installer_hint("EasyFTP-Setup--HTTPS--Files.Acme.com\n").as_deref(), Some("https://files.acme.com"));
     }

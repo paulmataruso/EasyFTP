@@ -226,7 +226,7 @@ services:
     # Config (sftpgo.json, host keys, TLS cert) is rendered by `easyftp init`; nothing is edited by hand.
     # bootstrap.json (also rendered by init) provisions the easyftp-svc admin and its API key (bcrypt hash
     # only) on first start. Mode 1 never modifies an existing admin or key; the file holds no secret and
-    # no default admin or password exists. See docs/architecture/file-transfer.md section 3.
+    # no default admin or password exists. See dev/architecture/file-transfer.md section 3.
     command: ["sftpgo", "serve", "--config-dir", "/config/sftpgo",
               "--loaddata-from", "/config/sftpgo/bootstrap.json", "--loaddata-mode", "1"]
     user: "${EASYFTP_UID:-1000}:${EASYFTP_GID:-1000}"

@@ -26,19 +26,6 @@ func (c *core) emailConfigured(ctx context.Context) (bool, error) {
 	return mail.SettingsConfigured(raw), nil
 }
 
-// requireEmail returns the 409 email_not_configured problem when SMTP is not
-// set up. detail is the plain-language next step for the endpoint.
-func (c *core) requireEmail(ctx context.Context, detail string) error {
-	ok, err := c.emailConfigured(ctx)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return emailNotConfigured(detail)
-	}
-	return nil
-}
-
 func emailNotConfigured(detail string) *ProblemError {
 	return &ProblemError{Status: 409, Code: "email_not_configured", Detail: detail}
 }

@@ -159,21 +159,25 @@ func ExtractTar(src, dest string) error {
 			if cerr != nil {
 				return cerr
 			}
-			os.Chmod(target, mode)
-			os.Lchown(target, hdr.Uid, hdr.Gid)
+			if err := os.Chmod(target, mode); err != nil {
+				return err
+			}
+			_ = os.Lchown(target, hdr.Uid, hdr.Gid) // best effort: only root can
 		case tar.TypeSymlink:
-			os.Remove(target)
+			_ = os.Remove(target)
 			if err := os.Symlink(hdr.Linkname, target); err != nil {
 				return err
 			}
-			os.Lchown(target, hdr.Uid, hdr.Gid)
+			_ = os.Lchown(target, hdr.Uid, hdr.Gid) // best effort: only root can
 		}
 	}
 }
 
 func chmodLater(path string, mode fs.FileMode, uid, gid int) {
-	os.Chmod(path, mode)
-	os.Lchown(path, uid, gid)
+	// Deferred and best effort: there is no caller to report to, and the
+	// content is already extracted.
+	_ = os.Chmod(path, mode)
+	_ = os.Lchown(path, uid, gid)
 }
 
 // TreeDigest hashes the sorted listing (path, type, size, mtime) of a tree.
@@ -204,7 +208,7 @@ func TreeDigest(root string) (string, error) {
 	sort.Strings(lines)
 	h := sha256.New()
 	for _, l := range lines {
-		io.WriteString(h, l+"\n")
+		_, _ = io.WriteString(h, l+"\n")
 	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }

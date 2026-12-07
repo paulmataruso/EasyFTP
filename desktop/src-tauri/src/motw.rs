@@ -29,9 +29,9 @@ mod tests {
 
     #[test]
     fn content_is_internet_zone_with_portal() {
-        let z = zone_identifier("http://172.16.0.45");
+        let z = zone_identifier("http://192.168.1.50");
         assert!(z.starts_with("[ZoneTransfer]\r\nZoneId=3\r\n"));
-        assert!(z.contains("ReferrerUrl=http://172.16.0.45/") && z.contains("HostUrl=http://172.16.0.45/"));
+        assert!(z.contains("ReferrerUrl=http://192.168.1.50/") && z.contains("HostUrl=http://192.168.1.50/"));
     }
 
     #[test]

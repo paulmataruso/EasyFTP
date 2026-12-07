@@ -4,7 +4,7 @@
 -- Access revision: one counter that moves whenever anything the protocol view or an authz snapshot
 -- is computed from changes (users, clients, staff roles, projects, grants, member access, folder
 -- rules, ip rules, settings). The SFTPGo hooks cache compiled views and snapshots keyed by it
--- (docs/architecture/file-transfer.md, Latency budget).
+-- (dev/architecture/file-transfer.md, Latency budget).
 --
 -- The bump is a DEFERRED constraint trigger: it runs at COMMIT, so the counter and the change become
 -- visible atomically, and the single counter row is only locked at the very end of a transaction

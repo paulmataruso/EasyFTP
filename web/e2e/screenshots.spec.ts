@@ -161,7 +161,7 @@ class Api {
     expect(r.ok(), `GET ${p}`).toBeTruthy()
     return (await r.json()) as T
   }
-  async send(method: 'POST' | 'PUT', p: string, data: unknown) {
+  async send(method: 'POST' | 'PUT' | 'PATCH', p: string, data: unknown) {
     let r = await this.ctx.request.fetch('/api/v1' + p, { method, headers: this.headers(), data })
     if (r.status() === 403) {
       await this.reauth()
@@ -212,6 +212,10 @@ test('regenerate the README screenshots', async ({ browser, baseURL }) => {
   await api.reauth()
   await api.send('PUT', '/admin/branding/draft', { company_name: 'Northgate Construction' })
   await api.send('POST', '/admin/branding/publish', {})
+  // Email is configured up front so no shot carries an "Email isn't set up" notice (nothing is ever sent).
+  const em = await api.get<Record<string, unknown>>('/admin/settings/email')
+  const emr = await api.send('PUT', '/admin/settings/email', { ...em, enabled: true, smtp_host: 'mail.example.test', smtp_port: 587, smtp_security: 'starttls', from_address: 'files@example.com', from_name: 'Northgate Construction' })
+  expect(emr.ok(), await emr.text()).toBeTruthy()
 
   const ids: Record<string, { client: string; project: string }> = {}
   for (const d of DEMOS) {
@@ -248,6 +252,27 @@ test('regenerate the README screenshots', async ({ browser, baseURL }) => {
     if (!hasData) {
       // Folders go through the folder picker (keeps the structure); loose files
       // at the project root through the file picker.
+      // Create the folder tree first: parallel uploads into a not-yet-existing folder race on creating it, and the
+      // loser is recorded as a failed upload (it then retries), which would show up as a failure in the audit log.
+      const mapi = new Api(c, base)
+      await mapi.session()
+      const nodeIds = new Map<string, string | null>([['', null]])
+      const rels: string[] = []
+      const walk = (abs: string, rel: string) => {
+        for (const e of fs.readdirSync(abs, { withFileTypes: true })) {
+          if (!e.isDirectory()) continue
+          const r = rel ? `${rel}/${e.name}` : e.name
+          rels.push(r)
+          walk(path.join(abs, e.name), r)
+        }
+      }
+      walk(path.join(WORK, d.code), '')
+      for (const rel of rels) {
+        const i = rel.lastIndexOf('/')
+        const res = await mapi.send('POST', `/projects/${ids[d.client]!.project}/folders`, { parent_node_id: nodeIds.get(i < 0 ? '' : rel.slice(0, i)), name: rel.slice(i + 1) })
+        expect(res.status(), await res.text()).toBe(201)
+        nodeIds.set(rel, ((await res.json()) as { id: string }).id)
+      }
       const dirs = top.filter((t) => fs.statSync(t).isDirectory())
       const loose = top.filter((t) => !fs.statSync(t).isDirectory())
       for (const dir of dirs) await p.locator('input[type=file][aria-label="Upload folder"]').setInputFiles(dir)
@@ -357,9 +382,24 @@ test('regenerate the README screenshots', async ({ browser, baseURL }) => {
   await hctx.close()
 
   // 10. Admin shots.
+  // Verify the whole audit chain first so the dashboard card reads "verified".
+  const vr = await api.send('POST', '/admin/audit/verification-runs', { full: true })
+  expect(vr.ok(), await vr.text()).toBeTruthy()
+  const runId = ((await vr.json()) as { id: string }).id
+  await expect
+    .poll(async () => (await api.get<{ result: string }>(`/admin/audit/verification-runs/${runId}`)).result, { timeout: 60_000 })
+    .toBe('ok')
   await admin.goto('/admin')
   await expect(admin.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   await shot(admin, 'admin-dashboard')
+  // Dark twin, taken now so it shows the same quiet install (later seeding adds sessions and an open invitation).
+  const dark = await newCtx(browser, 'dark')
+  const da = await dark.newPage()
+  await signIn(da, 'admin', ADMIN_PASSWORD)
+  await da.goto('/admin')
+  await expect(da.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
+  await shot(da, 'admin-dashboard-dark')
+  await dark.close()
   await admin.goto('/admin/clients')
   await expect(admin.getByText(DEMOS[0]!.client).first()).toBeVisible()
   await shot(admin, 'clients')
@@ -390,13 +430,132 @@ test('regenerate the README screenshots', async ({ browser, baseURL }) => {
   await shot(admin, 'settings-protocols')
   await admin.goto('/about')
   await shot(admin, 'about')
-  await adminCtx.close()
 
-  const dark = await newCtx(browser, 'dark')
-  const da = await dark.newPage()
-  await signIn(da, 'admin', ADMIN_PASSWORD)
-  await da.goto('/admin')
-  await expect(da.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
-  await shot(da, 'admin-dashboard-dark')
-  await dark.close()
+  // 11. Settings, staff, client-created projects, team members (all seeded after the shots above so those stay as they were).
+  const pg = (await api.get<{ items: { id: string; name: string }[] }>('/admin/projects?limit=100')).items
+  const settings = async (section: string, patch: Record<string, unknown>) => {
+    const cur = await api.get<Record<string, unknown>>(`/admin/settings/${section}`)
+    const r = await api.send('PUT', `/admin/settings/${section}`, { ...cur, ...patch })
+    expect(r.ok(), `PUT settings ${section}: ${await r.text()}`).toBeTruthy()
+  }
+  const curProto = await api.get<{ sftp: Record<string, unknown>; webdav: Record<string, unknown> }>('/admin/settings/protocols')
+  await settings('protocols', { sftp: { ...curProto.sftp, enabled: true }, webdav: { ...curProto.webdav, enabled: true } })
+  await settings('storage', { clients_can_create_projects: true, client_project_quota_bytes: 50_000_000_000, protocol_copy_max_bytes: 5_000_000_000 })
+
+  const hid = ids[DEMOS[0]!.client]!
+  const lid = ids[DEMOS[1]!.client]!
+  for (const c of [hid, lid]) {
+    const r = await api.send('PATCH', `/admin/clients/${c.client}`, { allowed_protocols: ['sftp', 'webdav'] })
+    expect(r.ok(), await r.text()).toBeTruthy()
+  }
+  const roles = (await api.get<{ items: { id: string; name: string }[] }>('/admin/staff-roles')).items
+  const roleId = async (name: string, capabilities: string[]) => {
+    const f = roles.find((x) => x.name === name)
+    if (f) return f.id
+    const r = await api.send('POST', '/admin/staff-roles', { name, capabilities })
+    expect(r.status(), await r.text()).toBe(201)
+    return ((await r.json()) as { id: string }).id
+  }
+  const pm = await roleId('Project Manager', ['clients.view', 'projects.view_all', 'projects.manage', 'projects.grants.manage', 'files.access_all'])
+  const dc = await roleId('Document Controller', ['projects.view_all', 'files.access_all', 'shares.manage_all'])
+  const oa = await roleId('Office Administrator', ['clients.view', 'clients.manage', 'users.manage', 'audit.view'])
+  const ipw = { password: PASSWORD, must_change_password: false }
+  const staff = [
+    { display_name: 'Rachel Dunn', email: 'rachel.dunn@example.com', staff_role_id: pm },
+    { display_name: 'Carlos Vega', email: 'carlos.vega@example.com', staff_role_id: pm },
+    { display_name: 'Hannah Whitfield', email: 'hannah.whitfield@example.com', staff_role_id: dc },
+    { display_name: 'Owen Patel', email: 'owen.patel@example.com', staff_role_id: oa },
+  ]
+  for (const st of staff) {
+    const r = await api.send('POST', '/admin/users/staff', { ...st, allowed_protocols: ['sftp', 'webdav'], initial_password: ipw })
+    expect([201, 409], await r.text()).toContain(r.status())
+  }
+
+  // Client masters create projects (through the browser for the first, the API for the rest).
+  const mctx = await newCtx(browser)
+  const mp = await mctx.newPage()
+  await signIn(mp, DEMOS[0]!.master.email, PASSWORD)
+  await mp.goto('/')
+  await settle(mp)
+  const westbrook = 'Westbrook Urgent Care Build-Out'
+  const have = (await api.get<{ items: { id: string; name: string }[] }>('/admin/projects?limit=100')).items.some((x) => x.name === westbrook)
+  if (!have) {
+    await mp.getByRole('button', { name: 'New project' }).first().click()
+    const nd = mp.getByRole('dialog', { name: 'New project' })
+    await nd.getByLabel('Project name').fill(westbrook)
+    await nd.getByLabel('Description').fill('Ground-up 12,000 sq ft urgent care clinic with site utilities')
+    await nd.getByLabel('Site address').fill('418 Westbrook Avenue, Springfield')
+    await mp.getByRole('dialog').getByLabel('Project name').click()
+    await shot(mp, 'client-new-project')
+    await nd.getByRole('button', { name: 'Create project' }).click()
+    await expect(mp.getByText(`${westbrook} was created.`)).toBeVisible()
+  }
+  const mapi = new Api(mctx, base)
+  await mapi.session()
+  const mk = async (a: Api, d: { name: string; description: string; site_address: string }) => {
+    const r = await a.send('POST', '/team/projects', d)
+    expect([201, 409], await r.text()).toContain(r.status())
+  }
+  await mk(mapi, { name: 'Harbor Health Pharmacy Renovation', description: 'Interior renovation of the ground-floor outpatient pharmacy', site_address: '1200 Riverside Drive' })
+  await mctx.close()
+  const lctx = await newCtx(browser)
+  const lp = await lctx.newPage()
+  await signIn(lp, DEMOS[1]!.master.email, PASSWORD)
+  const lapi = new Api(lctx, base)
+  await lapi.session()
+  await mk(lapi, { name: 'Lakeview High School Gym Roof Replacement', description: 'Tear-off and re-roof of the main gymnasium', site_address: '75 Maple Street' })
+  await lctx.close()
+  // One project a staff member opened for the client, so the list mixes both origins.
+  if (!pg.some((x) => x.name === 'Harbor Health Imaging Suite Renovation')) {
+    const r = await api.send('POST', '/admin/projects', { code: 'NG-2026-033', name: 'Harbor Health Imaging Suite Renovation', primary_client_id: hid.client, sharing_enabled: true, site_address: '1200 Riverside Drive' })
+    expect(r.status(), await r.text()).toBe(201)
+    const pj = ((await r.json()) as { id: string }).id
+    await api.send('POST', `/admin/projects/${pj}/grants`, { principal_type: 'client', principal_id: hid.client, profile: 'full', can_share: true })
+  }
+
+  // Harbor's team: different access levels and protocols.
+  const all = (await api.get<{ items: { id: string; name: string }[] }>('/admin/projects?limit=100')).items
+  const pid = (n: string) => all.find((x) => x.name === n)!.id
+  const riverside = pid(DEMOS[0]!.project.name)
+  const wb = pid(westbrook)
+  const team = [
+    { display_name: 'Priya Nair', email: 'priya.nair@example.com', access: { mode: 'all_client_projects' }, allowed_protocols: ['webdav', 'sftp'] },
+    { display_name: 'Marcus Bell', email: 'marcus.bell@example.com', access: { mode: 'selected', projects: [{ project_id: riverside, profile: 'contributor' }, { project_id: wb, profile: 'contributor' }] }, allowed_protocols: ['webdav'] },
+    { display_name: 'Tom Reyes', email: 'tom.reyes@example.com', access: { mode: 'selected', projects: [{ project_id: riverside, profile: 'read_only' }] }, allowed_protocols: [] },
+    { display_name: 'Aisha Khan', email: 'aisha.khan@example.com', access: { mode: 'selected', projects: [{ project_id: riverside, profile: 'upload_only' }, { project_id: wb, profile: 'upload_only' }] }, allowed_protocols: ['sftp'] },
+  ]
+  for (const m of team) {
+    const r = await api.send('POST', `/admin/clients/${hid.client}/users`, { ...m, initial_password: ipw })
+    expect([201, 409], await r.text()).toContain(r.status())
+  }
+  const inv = await api.send('POST', `/admin/clients/${hid.client}/users`, { display_name: 'Jamal Carter', email: 'jamal.carter@example.com', access: { mode: 'selected', projects: [{ project_id: wb, profile: 'full' }] } })
+  expect([201, 409, 503], await inv.text()).toContain(inv.status())
+
+  await admin.goto('/admin/projects')
+  await expect(admin.getByText(/Created by Elena Marsh/).first()).toBeVisible()
+  await shot(admin, 'projects')
+  await admin.goto('/admin/people')
+  await expect(admin.getByText('Hannah Whitfield').first()).toBeVisible()
+  await shot(admin, 'people')
+  await admin.goto('/admin/settings/storage')
+  await expect(admin.getByText('Let client masters create projects')).toBeVisible()
+  await shot(admin, 'settings-storage')
+
+  const tctx = await newCtx(browser)
+  const tp = await tctx.newPage()
+  await signIn(tp, DEMOS[0]!.master.email, PASSWORD)
+  await tp.goto('/team')
+  await expect(tp.getByText('Priya Nair').first()).toBeVisible()
+  await expect(tp.getByText('Aisha Khan').first()).toBeVisible()
+  await shot(tp, 'team')
+  await tctx.close()
+
+  const cctx = await newCtx(browser)
+  const cp = await cctx.newPage()
+  await signIn(cp, 'priya.nair@example.com', PASSWORD)
+  await cp.goto('/account/connect')
+  await expect(cp.getByText('EasyFTP for Windows').first()).toBeVisible()
+  await shot(cp, 'connect-windows-app')
+  await cctx.close()
+  await adminCtx.close()
 })

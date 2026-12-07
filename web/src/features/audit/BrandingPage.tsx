@@ -26,6 +26,7 @@ import {
   normalizeHex,
   type Check,
 } from "./contrast";
+import { NotFoundPage } from "../../routes/NotFound";
 import { ReauthDialog } from "./ReauthDialog";
 
 type BrandingAdmin = components["schemas"]["BrandingAdmin"];
@@ -89,7 +90,7 @@ const nullable = (s: string) => s.trim();
 
 export function BrandingPage() {
   const s = useSession();
-  if (!can(s, "branding.manage")) return null;
+  if (!can(s, "branding.manage")) return <NotFoundPage />;
   return <BrandingContent />;
 }
 

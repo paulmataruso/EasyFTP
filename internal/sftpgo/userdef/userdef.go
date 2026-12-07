@@ -4,8 +4,8 @@
 // into the exact SFTPGo user definition that EasyFTP returns from the
 // external-auth hook. It is a pure function: no I/O, no clock, no randomness.
 //
-// Behaviour follows docs/architecture/file-transfer.md section 4 and the
-// verified spike (research/sftpgo-spike/FINDINGS.md). Notably:
+// Behaviour follows dev/architecture/file-transfer.md section 4 and the
+// verified spike (dev/research/sftpgo-spike/FINDINGS.md). Notably:
 //   - external_auth_cache_time lives under filters (as SFTPGo stores it); the
 //     doc example shows it at the top level, the spike receiver and the
 //     OpenAPI schema put it in filters.

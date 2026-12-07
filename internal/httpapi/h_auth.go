@@ -178,6 +178,7 @@ func (s *Server) Login(ctx context.Context, req gen.LoginRequestObject) (gen.Log
 	clientID := s.clientIDOf(ctx, u.ID)
 	var token string
 	var sess *authn.Session
+	newIPEmails := s.newIPLoginEmailsOn(ctx)
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		newIP, err := s.loginIsNewIP(ctx, tx, u.ID, meta.IP)
@@ -187,7 +188,7 @@ func (s *Server) Login(ctx context.Context, req gen.LoginRequestObject) (gen.Log
 		if token, sess, err = s.txSessions(tx).Create(ctx, u, meta); err != nil {
 			return err
 		}
-		if newIP {
+		if newIP && newIPEmails {
 			uid, perr := ids.Parse(u.ID)
 			if perr != nil {
 				return perr

@@ -52,13 +52,6 @@ func (r *TransferReconciler) now() time.Time {
 	return time.Now()
 }
 
-func (r *TransferReconciler) log() *slog.Logger {
-	if r.Log != nil {
-		return r.Log
-	}
-	return slog.Default()
-}
-
 func dur(d, def time.Duration) time.Duration {
 	if d > 0 {
 		return d
@@ -111,7 +104,7 @@ func (r *TransferReconciler) Run(ctx context.Context) error {
 
 type openRow struct {
 	id, direction, source, userID, projectID, clientID, path, session, ip string
-	username, kind, role                                                  string
+	username, kind                                                        string
 	started                                                               time.Time
 }
 

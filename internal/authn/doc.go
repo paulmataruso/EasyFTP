@@ -5,8 +5,8 @@
 // tokens, single-use invitation/reset tokens and net/http middleware helpers.
 //
 // All persistence sits behind small interfaces (UserStore, SessionStore,
-// ThrottleStore, TokenStore) that mirror docs/architecture/database.md §4.1;
-// the SQL implementations live elsewhere. See docs/architecture/security.md
+// ThrottleStore, TokenStore) that mirror dev/architecture/database.md §4.1;
+// the SQL implementations live elsewhere. See dev/architecture/security.md
 // §4.1-4.4, §4.9 and threats T5-T8, T26.
 //
 // There is no MFA in v1 (owner decision D3): the same username and password

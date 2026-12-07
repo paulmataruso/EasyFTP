@@ -19,7 +19,7 @@ export const PROFILE_LABEL: Record<Profile, string> = {
 
 const FILE_PERMS: Permission[] = ['list', 'download', 'upload', 'overwrite', 'create_dirs', 'rename', 'delete', 'copy']
 
-/** What each fixed profile allows (docs/architecture/permissions.md; share is derived, never part of a profile). */
+/** What each fixed profile allows (dev/architecture/permissions.md; share is derived, never part of a profile). */
 const PROFILE_PERMS: Record<Exclude<Profile, 'custom'>, Permission[]> = {
   full: FILE_PERMS,
   contributor: FILE_PERMS.filter((p) => p !== 'delete'),

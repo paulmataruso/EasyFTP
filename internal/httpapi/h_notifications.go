@@ -20,11 +20,11 @@ import (
 // notifPrefs applies the role relevance of each preference: quota warnings go
 // to administrators and staff with settings.manage, malware and audit-mismatch
 // to administrators; irrelevant ones are omitted from the response.
-func (s *Server) notifPrefsView(subj authz.Subject, p sqlc.AppNotificationPreference) gen.NotificationPreferences {
+func (s *Server) notifPrefsView(ctx context.Context, subj authz.Subject, p sqlc.AppNotificationPreference) gen.NotificationPreferences {
 	out := gen.NotificationPreferences{
 		EmailOnShareDownload:         ptr(p.EmailOnShareDownload),
 		EmailOnUploadRequestReceived: ptr(p.EmailOnUploadRequestReceived),
-		EmailOnNewIpLogin:            ptr(true), // locked on
+		EmailOnNewIpLogin:            ptr(s.newIPLoginEmailsOn(ctx)), // set by the administrator (security settings), not per person
 	}
 	if subj.User.Kind == authz.KindAdmin || authz.Can(subj, authz.CapSettingsManage) {
 		out.EmailOnQuotaWarning = ptr(p.EmailOnQuotaWarning)
@@ -66,7 +66,7 @@ func (s *Server) GetNotificationPreferences(ctx context.Context, _ gen.GetNotifi
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return gen.GetNotificationPreferences200JSONResponse(s.notifPrefsView(subj, row)), nil
+	return gen.GetNotificationPreferences200JSONResponse(s.notifPrefsView(ctx, subj, row)), nil
 }
 
 // UpdateNotificationPreferences implements PUT /account/notification-preferences.
@@ -85,7 +85,7 @@ func (s *Server) UpdateNotificationPreferences(ctx context.Context, req gen.Upda
 	}
 	b := req.Body
 	if b.EmailOnNewIpLogin != nil && !*b.EmailOnNewIpLogin {
-		return nil, validation("email_on_new_ip_login", "locked", "This notification cannot be turned off")
+		return nil, validation("email_on_new_ip_login", "locked", "Your administrator decides whether these are sent")
 	}
 	if b.EmailOnAuditMismatch != nil && !*b.EmailOnAuditMismatch {
 		return nil, validation("email_on_audit_mismatch", "locked", "This notification cannot be turned off")
@@ -121,7 +121,7 @@ func (s *Server) UpdateNotificationPreferences(ctx context.Context, req gen.Upda
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return gen.UpdateNotificationPreferences200JSONResponse(s.notifPrefsView(subj, row)), nil
+	return gen.UpdateNotificationPreferences200JSONResponse(s.notifPrefsView(ctx, subj, row)), nil
 }
 
 // notifTitles are the default titles of the known notification types.

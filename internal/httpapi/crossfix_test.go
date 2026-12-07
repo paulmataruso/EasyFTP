@@ -42,6 +42,15 @@ func TestXfixSuspendMailNewIPAndProtocols(t *testing.T) {
 	if n := xfixOutbox(u, "new_ip_login", "andy@client.test"); n != 2 {
 		t.Fatalf("no alert for an IP unseen for 90 days: %d", n)
 	}
+	// The security setting turns the alert off for everyone.
+	if _, err := u.pool.Exec(context.Background(), `INSERT INTO app.settings (section, value, version, updated_at) VALUES ('security', '{"notify_on_new_ip_login": false}', 1, now())
+		ON CONFLICT (section) DO UPDATE SET value = app.settings.value || '{"notify_on_new_ip_login": false}'`); err != nil {
+		t.Fatal(err)
+	}
+	login("198.51.100.3")
+	if n := xfixOutbox(u, "new_ip_login", "andy@client.test"); n != 2 {
+		t.Fatalf("alert sent although the setting is off: %d", n)
+	}
 
 	// Protocols that are globally disabled are refused (ftp is off by default).
 	expect(t, u.admin.do("PUT", "/admin/users/"+andy+"/protocols", map[string]any{"allowed_protocols": []string{"ftp"}}), 400, "validation_failed")

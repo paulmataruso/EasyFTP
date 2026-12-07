@@ -100,7 +100,7 @@ function rowMenu(u: User, allowed: boolean, ask: (a: Action) => void, staff: boo
   if (staff) items.push({ id: 'role', label: 'Change role', icon: 'shield', onSelect: () => ask('role') })
   if (u.status === 'invited') items.push({ id: 'invite', label: 'Resend invitation', icon: 'mail', ...noMail, onSelect: () => ask('invite') })
   // The server refuses a reset unless the person is active and has an email address.
-  if (u.status === 'active' && u.email) items.push({ id: 'reset', label: 'Send password reset', icon: 'key-round', ...noMail, onSelect: () => ask('reset') })
+  if (u.status === 'active' && u.email) items.push({ id: 'reset', label: 'Send password reset email', icon: 'key-round', ...noMail, onSelect: () => ask('reset') })
   if (canSetPassword(u, selfId)) items.push({ id: 'setpw', label: 'Set password', icon: 'key-round', onSelect: () => ask('setpw') })
   if (isLocked(u)) items.push({ id: 'unlock', label: 'Unlock sign-in', icon: 'lock-open', onSelect: () => ask('unlock') })
   if (u.status === 'suspended') items.push({ id: 'reactivate', label: 'Reactivate', icon: 'circle-check', onSelect: () => ask('reactivate') })

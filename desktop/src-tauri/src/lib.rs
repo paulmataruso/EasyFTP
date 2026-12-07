@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! EasyFTP for Windows: a thin Tauri shell around the portal's own web app (docs/architecture/desktop-app.md).
+//! EasyFTP for Windows: a thin Tauri shell around the portal's own web app (dev/architecture/desktop-app.md).
 
 pub mod commands;
 pub mod conflict;

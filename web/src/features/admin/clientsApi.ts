@@ -48,6 +48,6 @@ export const USER_ACTION_DONE: Record<UserAction, string> = {
   suspend: 'Person suspended',
   reactivate: 'Person reactivated',
   'password-reset': 'Password reset email sent',
-  unlock: 'Account unlocked',
+  unlock: 'Sign-in unlocked',
   invitation: 'Invitation sent',
 }

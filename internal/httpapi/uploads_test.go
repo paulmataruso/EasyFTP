@@ -524,7 +524,7 @@ func TestUploadsConflictModes(t *testing.T) {
 		t.Fatalf("expected 1 version, got %d", len(vs))
 	}
 	// A folder in the way is a conflict in every mode.
-	u.svc.CreateFolder(context.Background(), u.adminActor(), u.pContrib.ID, pgtype.UUID{}, "dir")
+	_, _ = u.svc.CreateFolder(context.Background(), u.adminActor(), u.pContrib.ID, pgtype.UUID{}, "dir")
 	expect(t, u.tusCreate(u.masterA, 3, "project_id", u.pContrib.IDString(), "filename", "dir", "conflict", "keep_both"), 409, "name_conflict")
 	// A race: the file appears between create and finish, mode fail -> name_conflict, upload dropped, failure audited.
 	rec := u.tusCreate(u.masterA, 3, "project_id", u.pContrib.IDString(), "filename", "race.txt", "conflict", "fail")
@@ -614,8 +614,12 @@ func TestUploadsAbandonedPurge(t *testing.T) {
 	}
 	// An orphan data file with no sidecar and no transfer row.
 	orphan := ids.New()
-	os.WriteFile(filepath.Join(u.staging, orphan), []byte("x"), 0o640)
-	os.Chtimes(filepath.Join(u.staging, orphan), past, past)
+	if err := os.WriteFile(filepath.Join(u.staging, orphan), []byte("x"), 0o640); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(filepath.Join(u.staging, orphan), past, past); err != nil {
+		t.Fatal(err)
+	}
 	n, err := PurgeAbandonedUploads(context.Background(), u.app)
 	if err != nil || n != 2 {
 		t.Fatalf("purge: %d %v", n, err)

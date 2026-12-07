@@ -19,8 +19,8 @@ import (
 )
 
 type world struct {
-	admin, staffDirect, staffExpired, staffNone, master, memberSel, memberAll, memberNone, other pgtype.UUID
-	client, project                                                                              pgtype.UUID
+	admin, staffDirect, staffExpired, staffNone, master, memberSel, memberAll, memberNone pgtype.UUID
+	client, project                                                                       pgtype.UUID
 }
 
 func seed(t *testing.T, q *sqlc.Queries) world {

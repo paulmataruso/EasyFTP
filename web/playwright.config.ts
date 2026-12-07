@@ -18,6 +18,8 @@ export default defineConfig({
     // The new headless mode (full Chromium) is needed for the built-in PDF viewer to render.
     channel: 'chromium',
     acceptDownloads: true,
+    // Only for the screenshot stack, whose HTTPS certificate comes from Caddy's internal CA.
+    ignoreHTTPSErrors: process.env.PW_IGNORE_HTTPS_ERRORS === '1',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

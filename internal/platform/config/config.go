@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // TLS modes (docker.md section 6).
@@ -211,11 +212,8 @@ func Load(get func(string) string) (*Config, error) {
 		SFTPGoURL:       strings.TrimRight(l.str("EASYFTP_SFTPGO_URL", "http://sftpgo:8080"), "/"),
 		LogLevel:        strings.ToLower(l.str("EASYFTP_LOG_LEVEL", "info")),
 	}
-	for _, p := range strings.Split(l.str("EASYFTP_TRUSTED_PROXIES", ""), ",") {
-		if p = strings.TrimSpace(p); p != "" {
-			c.TrustedProxies = append(c.TrustedProxies, p)
-		}
-	}
+	// Space-separated (what Caddy's trusted_proxies needs from the same variable); commas also accepted.
+	c.TrustedProxies = strings.FieldsFunc(l.str("EASYFTP_TRUSTED_PROXIES", ""), func(r rune) bool { return r == ',' || unicode.IsSpace(r) })
 	if len(l.errs) > 0 {
 		return nil, &Error{Msg: "invalid configuration: " + strings.Join(l.errs, "; ")}
 	}

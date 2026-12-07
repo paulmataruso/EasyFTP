@@ -273,7 +273,7 @@ function PeoplePanel({ c, q, onInvite }: { c: ClientDetail; q: ReturnType<typeof
     // The server refuses a reset unless the person is active and has an email address.
     if (u.status === 'active' && u.email) e.push({ id: 'password-reset', label: 'Send password reset email', icon: 'key-round', ...noMail, onSelect: () => act.mutate({ action: 'password-reset', id: u.id }) })
     if (canSetPassword(u, s.user.id)) e.push({ id: 'set-password', label: 'Set password', icon: 'key-round', onSelect: () => setSetPw(u) })
-    e.push({ id: 'unlock', label: 'Unlock account', icon: 'lock-open', onSelect: () => act.mutate({ action: 'unlock', id: u.id }) })
+    e.push({ id: 'unlock', label: 'Unlock sign-in', icon: 'lock-open', onSelect: () => act.mutate({ action: 'unlock', id: u.id }) })
     return e
   }
   return (

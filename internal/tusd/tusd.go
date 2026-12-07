@@ -298,11 +298,12 @@ func (h *Handler) patch(w http.ResponseWriter, r *http.Request, id string) {
 		h.WriteError(w, r, &Error{Status: http.StatusUnsupportedMediaType, Code: "unsupported_media_type", Msg: "Content-Type must be application/offset+octet-stream"})
 		return
 	}
-	up, off, err := h.load(r, id)
+	up, _, err := h.load(r, id)
 	if err != nil {
 		h.WriteError(w, r, err)
 		return
 	}
+	var off int64
 	want, perr := strconv.ParseInt(r.Header.Get("Upload-Offset"), 10, 64)
 	if perr != nil || want < 0 {
 		h.WriteError(w, r, &Error{Status: 400, Code: "validation_failed", Msg: "Upload-Offset is required"})

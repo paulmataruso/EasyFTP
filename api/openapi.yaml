@@ -6,10 +6,10 @@ info:
   description: |
     The contract between the Go backend (oapi-codegen) and the React frontend (openapi-typescript).
     Conventions (errors, authentication, CSRF, pagination, audit and authorisation extensions, tus uploads)
-    are documented in `docs/architecture/api.md`; read that first.
+    are documented in `dev/architecture/api.md`; read that first.
 
     Extensions on every operation:
-    - `x-phase`: implementation phase (4 to 8, see docs/architecture/implementation-plan.md).
+    - `x-phase`: implementation phase (4 to 8, see dev/architecture/implementation-plan.md).
     - `x-authz`: the capability or permission the caller needs. Not permitted and not found both return 404 (invariant I3).
     - `x-audit-event`: audit catalogue event type(s) a mutating operation writes, or `none` with `x-audit-none-reason`.
   license:
@@ -5590,7 +5590,7 @@ components:
           properties:
             section: {const: security}
             password_min_length: {type: integer, minimum: 12, maximum: 128}
-            breached_password_check: {type: boolean}
+            breached_password_check: {type: boolean, description: "Reserved for an online breach check; has no effect in this version. The built-in list of the 10,000 most common passwords is always applied."}
             lockout: {type: object, properties: {threshold: {type: integer}, duration_minutes: {type: integer}, window_minutes: {type: integer}}}
             admin_area_ip_allowlist_enabled: {type: boolean}
             protocol_ip_allowlist_enabled: {type: boolean}

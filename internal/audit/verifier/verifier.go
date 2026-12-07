@@ -147,7 +147,11 @@ func (v *Verifier) run(ctx context.Context, o Options) (*audit.Report, int64, er
 	genesis := head.Genesis()
 	var extra []audit.Failure
 
-	startSeq, startHash := int64(0), genesis
+	// Both branches below assign both values (or return), so no initial value is needed.
+	var (
+		startSeq  int64
+		startHash audit.Hash
+	)
 	if o.From > 0 {
 		startSeq = o.From - 1
 		if startHash, err = auditdb.ChainHashAt(ctx, v.DB, startSeq); err != nil {
@@ -343,9 +347,9 @@ func failureText(res *Result) string {
 	return "verification failed"
 }
 
-// notifyAdmins adds an in-app notification for every active portal admin.
-// TODO(phase 6): also enqueue app.email_outbox mail ("email_on_audit_mismatch"
-// is locked on in the security settings) once the outbox templates exist.
+// notifyAdmins adds an in-app notification for every active portal admin. The
+// email to admins is sent by the worker's notifyMismatch job (cmd/easyftp/wire_worker.go),
+// which also covers runs started from the API or the CLI.
 func (v *Verifier) notifyAdmins(ctx context.Context, res *Result, firstBad int64) {
 	payload, _ := json.Marshal(map[string]any{"run_id": res.RunID, "first_bad_seq": firstBad, "summary": failureText(res)})
 	if _, err := v.DB.Exec(ctx, `INSERT INTO app.notifications (id, user_id, type, payload)

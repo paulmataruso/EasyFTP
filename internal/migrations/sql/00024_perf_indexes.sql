@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: AGPL-3.0-only
 
 -- +goose Up
--- Performance indexes found by the load test (tests/perf/RESULTS.md finding 5).
+-- Performance indexes found by the load test (dev/perf/RESULTS.md finding 5).
 --
 -- Folder listing: one index per common sort, matching ORDER BY exactly (folders
 -- first, then the key, then name_fold, id) so a page is an index range scan with

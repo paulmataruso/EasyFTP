@@ -15,7 +15,7 @@ const key = ['account', 'notification-preferences'] as const
 const ROWS: { key: Key; label: string; help: string; locked?: string }[] = [
   { key: 'email_on_share_download', label: 'Shared file downloaded', help: 'Email me when someone downloads a file I shared.' },
   { key: 'email_on_upload_request_received', label: 'Upload request received', help: 'Email me when someone sends files through an upload request.' },
-  { key: 'email_on_new_ip_login', label: 'Sign-in from a new location', help: 'Email me when my account is used from an address I have not used before.', locked: 'Always on to protect your account.' },
+  { key: 'email_on_new_ip_login', label: 'Sign-in from a new location', help: 'Email me when my account is used from an address I have not used before.', locked: 'Your administrator decides whether these are sent.' },
   { key: 'email_on_quota_warning', label: 'Storage nearly full', help: 'Email me when a project is close to its storage limit.' },
   { key: 'email_on_malware_detected', label: 'File quarantined', help: 'Email me when the virus scan quarantines an upload.' },
   { key: 'email_on_audit_mismatch', label: 'Audit log check failed', help: 'Email me when the audit log integrity check finds a mismatch.', locked: 'Always on for administrators.' },

@@ -281,11 +281,14 @@ function Attention({ d }: { d: Dashboard }) {
 function StorageByProject({ d }: { d: Dashboard }) {
   const rows = d.storage_by_project
   const max = Math.max(1, ...rows.map((r) => r.percent_of_total))
+  // Only the largest projects are listed, each with its share of all project storage; any row gives the total.
+  const ref = rows.find((r) => r.percent_of_total > 0)
+  const total = ref ? Math.round((ref.bytes * 100) / ref.percent_of_total) : 0
   return (
     <section className="panel" aria-label="Storage by project">
       <div className="panel__head">
         <h2>Storage by project</h2>
-        <span className="meta">{formatBytes(d.storage.used_bytes)} total</span>
+        {total > 0 && <span className="meta">{formatBytes(total)} total</span>}
       </div>
       {rows.length === 0 ? (
         <div className="panel__body">
@@ -323,7 +326,7 @@ function RecentActivity({ d, canAudit }: { d: Dashboard; canAudit: boolean }) {
   return (
     <section className="panel" aria-label="Recent security events">
       <div className="panel__head">
-        <h2>Recent activity</h2>
+        <h2>Security events</h2>
         {canAudit && (
           <Link className="btn btn--sm btn--ghost" to="/admin/audit">
             Open audit log
@@ -332,7 +335,7 @@ function RecentActivity({ d, canAudit }: { d: Dashboard; canAudit: boolean }) {
       </div>
       <div className="panel__body">
         {events.length === 0 ? (
-          <EmptyState icon="scroll-text" title="No recent activity">Events are listed here as people use the portal.</EmptyState>
+          <EmptyState icon="shield-check" title="No security events">Security changes, failed sign-ins and blocked actions are listed here.</EmptyState>
         ) : (
           <ul className="events">
             {events.map((e) => {
@@ -395,7 +398,7 @@ function DashboardBody() {
       </div>
       <div className="split split--even">
         {q.data ? <StorageByProject d={q.data} /> : <section className="panel" aria-label="Storage by project"><div className="panel__head"><h2>Storage by project</h2></div><div className="panel__body">{q.isPending ? <Skeleton height={16} width="70%" /> : <p className="help">Not available yet.</p>}</div></section>}
-        {q.data ? <RecentActivity d={q.data} canAudit={can(s, 'audit.view')} /> : <section className="panel" aria-label="Recent security events"><div className="panel__head"><h2>Recent activity</h2></div><div className="panel__body">{q.isPending ? <Skeleton height={16} width="70%" /> : <p className="help">Not available yet.</p>}</div></section>}
+        {q.data ? <RecentActivity d={q.data} canAudit={can(s, 'audit.view')} /> : <section className="panel" aria-label="Recent security events"><div className="panel__head"><h2>Security events</h2></div><div className="panel__body">{q.isPending ? <Skeleton height={16} width="70%" /> : <p className="help">Not available yet.</p>}</div></section>}
       </div>
     </main>
   )

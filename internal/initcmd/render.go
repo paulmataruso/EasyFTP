@@ -148,7 +148,7 @@ func envVars(cfg *config.Config) []string {
 		"EASYFTP_ALLOW_INSECURE_HTTP":    fmt.Sprint(cfg.AllowInsecure),
 		"EASYFTP_ACME_EMAIL":             cfg.ACMEEmail,
 		"EASYFTP_ACME_CA":                cfg.ACMECA,
-		"EASYFTP_TRUSTED_PROXIES":        strings.Join(cfg.TrustedProxies, ","),
+		"EASYFTP_TRUSTED_PROXIES":        strings.Join(cfg.TrustedProxies, " "),
 		"EASYFTP_SMTP_HOST":              cfg.SMTPHost,
 		"EASYFTP_SMTP_PORT":              cfg.SMTPPort,
 		"EASYFTP_SMTP_USER":              cfg.SMTPUser,

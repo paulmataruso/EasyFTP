@@ -410,7 +410,7 @@ func TestQuarantineListReleasePurge(t *testing.T) {
 	expect(t, u.admin.do("DELETE", "/admin/quarantine/"+id2, nil), 404, "not_found")
 	// Audit failure rolls the release back.
 	n3 := u.uploadsSeed(u.pFull, "/bad3.bin", "virus-three", files.ConflictFail)
-	u.svc.Quarantine(context.Background(), u.adminActor(), n3.ID, "Sig", "clamav")
+	_, _ = u.svc.Quarantine(context.Background(), u.adminActor(), n3.ID, "Sig", "clamav")
 	u.failSvc.Store(true)
 	expect(t, u.admin.do("POST", "/admin/quarantine/"+ids.String(n3.ID)+"/release", body), 503, "audit_unavailable")
 	u.failSvc.Store(false)
@@ -428,7 +428,7 @@ func TestPurgeProject(t *testing.T) {
 	gone := u.uploadsSeed(u.pRO, "/gone.txt", "g", files.ConflictFail)
 	u.trashDelete(gone)
 	bad := u.uploadsSeed(u.pRO, "/bad.bin", "v", files.ConflictFail)
-	u.svc.Quarantine(context.Background(), u.adminActor(), bad.ID, "Sig", "clamav")
+	_, _ = u.svc.Quarantine(context.Background(), u.adminActor(), bad.ID, "Sig", "clamav")
 	_ = n
 	pid := u.pRO.IDString()
 	req := gen.PurgeProjectRequest{ConfirmCode: "x", Password: strongPW}

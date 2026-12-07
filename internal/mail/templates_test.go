@@ -101,7 +101,7 @@ func TestRenderEscapesUserData(t *testing.T) {
 		}
 	}
 	out, _ := Render(TplPasswordReset, b, data)
-	if !strings.Contains(out.Text, "/reset/a%22b%3Cc%3E%2F%3Fx=1&y=2") && !strings.Contains(out.Text, "/reset/a%22b%3Cc%3E%2F%3Fx=1&y=2") {
+	if !strings.Contains(out.Text, "/reset/a%22b%3Cc%3E%2F%3Fx=1&y=2") {
 		t.Errorf("token not path-escaped in link: %s", out.Text)
 	}
 }

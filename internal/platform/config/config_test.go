@@ -91,8 +91,12 @@ func TestAcmeNeedsHostname(t *testing.T) {
 
 func TestReadSecret(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "a"), []byte("  value\n"), 0o600)
-	os.WriteFile(filepath.Join(dir, "empty"), []byte("\n"), 0o600)
+	if err := os.WriteFile(filepath.Join(dir, "a"), []byte("  value\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "empty"), []byte("\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if v, err := ReadSecret(dir, "a"); err != nil || v != "value" {
 		t.Fatalf("got %q %v", v, err)
 	}
@@ -104,5 +108,17 @@ func TestReadSecret(t *testing.T) {
 	}
 	if _, err := ReadSecret(dir, "missing"); err == nil {
 		t.Fatal("want error for missing secret")
+	}
+}
+
+func TestTrustedProxiesSeparators(t *testing.T) {
+	for _, v := range []string{"10.0.0.0/8 192.168.1.5", "10.0.0.0/8,192.168.1.5", " 10.0.0.0/8 ,  192.168.1.5 "} {
+		c, err := Load(env(map[string]string{"EASYFTP_TRUSTED_PROXIES": v}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(c.TrustedProxies) != 2 || c.TrustedProxies[0] != "10.0.0.0/8" || c.TrustedProxies[1] != "192.168.1.5" {
+			t.Fatalf("%q -> %q", v, c.TrustedProxies)
+		}
 	}
 }

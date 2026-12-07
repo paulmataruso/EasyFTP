@@ -168,9 +168,15 @@ func (s *Server) ListProjects(ctx context.Context, req gen.ListProjectsRequestOb
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	seen, err := s.lastActivity(ctx, lastActivityByProjectSQL, pids)
+	if err != nil {
+		return nil, mapErr(err)
+	}
 	out := gen.ProjectSummaryPage{Items: make([]gen.ProjectSummary, 0, len(page.Items))}
 	for _, r := range page.Items {
-		out.Items = append(out.Items, cpProjectSummary(r, acc[r.ID]))
+		ps := cpProjectSummary(r, acc[r.ID])
+		ps.LastActivityAt = lastActivityPtr(seen, r.ID)
+		out.Items = append(out.Items, ps)
 	}
 	if page.NextCursor != "" {
 		out.NextCursor = &page.NextCursor

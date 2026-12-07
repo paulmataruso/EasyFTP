@@ -8,8 +8,7 @@ secrets/
 bin/
 data/
 docs/
-research/
-design/
+dev/
 web/node_modules
 web/dist
 **/node_modules

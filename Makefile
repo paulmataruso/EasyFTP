@@ -1,6 +1,6 @@
 # EasyFTP developer and operator shortcuts.
 DIR      ?= /srv/easyftp
-VERSION  ?= dev
+VERSION  ?= $(shell cat VERSION 2>/dev/null || echo dev)
 COMMIT   ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 ENVFILE  := $(DIR)/.env
 # Read a KEY from $(DIR)/.env (empty if the file or key is missing).
@@ -20,7 +20,7 @@ COMPOSE := docker compose --env-file $(ENVFILE) $(COMPOSE_FILES)
 PG_IMAGE := postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
 MIGRATE_PORT ?= 55433
 
-.PHONY: build test web images init up down logs ps migrate-check gen gen-check
+.PHONY: build cli test web images init up admin down logs ps migrate-check gen gen-check
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/paulmataruso/easyftp/internal/version.Version=$(VERSION) -X github.com/paulmataruso/easyftp/internal/version.Commit=$(COMMIT)" -o bin/easyftp ./cmd/easyftp
@@ -35,11 +35,24 @@ images:
 	docker build -t easyftp:dev --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) .
 	docker build -t easyftp-web:dev -f deploy/web/Dockerfile .
 
-init: build
+# The easyftp command for the host (init, apply, backup, restore, admin). Copied out of the
+# easyftp:dev image that `make images` built, so a server needs only Docker; without that
+# image it is built with Go.
+cli:
+	@if docker image inspect easyftp:dev >/dev/null 2>&1; then \
+		mkdir -p bin && id=$$(docker create easyftp:dev) && docker cp -q $$id:/usr/local/bin/easyftp bin/easyftp && docker rm $$id >/dev/null && echo "bin/easyftp copied from the easyftp:dev image"; \
+	else $(MAKE) --no-print-directory build; fi
+
+init: cli
 	./bin/easyftp init --dir $(DIR) $(INIT_ARGS)
 
 up:
 	$(COMPOSE) up -d
+
+# Create the first administrator (ADMIN=name, default admin). Prints a one-time password;
+# the portal asks for a new one at first sign-in.
+admin:
+	$(COMPOSE) exec app easyftp admin bootstrap --username $(or $(ADMIN),admin) --generate
 
 down:
 	$(COMPOSE) down

@@ -24,13 +24,6 @@ import (
 var ctx = context.Background()
 var noID pgtype.UUID
 
-func wantCode(t *testing.T, err error, code string) {
-	t.Helper()
-	if files.Code(err) != code {
-		t.Fatalf("error = %v (code %q), want code %q", err, files.Code(err), code)
-	}
-}
-
 // delta runs fn and returns how many audit events it produced for the project.
 func delta(e *filestest.Env, p files.Project, fn func()) int {
 	before := e.Events(p, "")

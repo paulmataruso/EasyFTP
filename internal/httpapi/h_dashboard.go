@@ -135,7 +135,7 @@ func (s *Server) GetDashboard(ctx context.Context, _ gen.GetDashboardRequestObje
 		d.Attention = append(d.Attention, it)
 	}
 	if counts.UsersInvited > 0 {
-		attn(gen.InvitationPending, gen.SeverityInfo, fmt.Sprintf("%d invitations are waiting to be accepted", counts.UsersInvited), "")
+		attn(gen.InvitationPending, gen.SeverityInfo, invitationsWaiting(counts.UsersInvited), "")
 	}
 	if d.InsecureTransport {
 		attn(gen.InsecureTransport, gen.SeverityWarning, "The portal is served over plain HTTP", "")
@@ -522,4 +522,11 @@ func (s *Server) EndLiveSession(ctx context.Context, req gen.EndLiveSessionReque
 		return nil, &ProblemError{Status: http.StatusServiceUnavailable, Code: "unavailable", RetryAfterSeconds: 5}
 	}
 	return gen.EndLiveSession204Response{}, nil
+}
+
+func invitationsWaiting(n int64) string {
+	if n == 1 {
+		return "1 invitation is waiting to be accepted"
+	}
+	return fmt.Sprintf("%d invitations are waiting to be accepted", n)
 }

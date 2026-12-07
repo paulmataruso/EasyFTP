@@ -30,7 +30,7 @@ type Settings struct {
 // DefaultSettings returns the documented defaults for the given AV switch.
 func DefaultSettings(clam bool) Settings {
 	return Settings{TrashDays: 30, VersionKeepCount: 10, VersionKeepDays: 90, VersionMode: "keep_more", QuarantineDays: 30,
-		ClamEnabled: clam, HoldUntilScanned: clam, MaxScanBytes: 25 << 20, ScanMaxAttempts: 5}
+		ClamEnabled: clam, HoldUntilScanned: clam, MaxScanBytes: 25_000_000, ScanMaxAttempts: 5}
 }
 
 func (s Settings) trashPurgeAfter(now time.Time) time.Time {

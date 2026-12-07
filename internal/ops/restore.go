@@ -107,7 +107,9 @@ func Restore(ctx context.Context, o RestoreOptions) (rep *RestoreReport, err err
 		if err := copyFile0600(filepath.Join(o.From, partEnv), envPath); err != nil {
 			return rep, err
 		}
-		os.Chmod(envPath, 0o644)
+		if err := os.Chmod(envPath, 0o644); err != nil {
+			return rep, err
+		}
 	}
 
 	o.logf("stopping the stack")
@@ -141,7 +143,9 @@ func Restore(ctx context.Context, o RestoreOptions) (rep *RestoreReport, err err
 	if err := copyFile0600(filepath.Join(o.From, partEnv), envPath); err != nil {
 		return rep, err
 	}
-	os.Chmod(envPath, 0o644)
+	if err := os.Chmod(envPath, 0o644); err != nil {
+		return rep, err
+	}
 
 	if p := m.Part("audit-archive"); p != nil {
 		o.logf("restoring audit-archive (archives and anchors)")
@@ -174,7 +178,9 @@ func Restore(ctx context.Context, o RestoreOptions) (rep *RestoreReport, err err
 		}
 		// Derived directories are not in the backup; recreate the skeleton.
 		for _, s := range dataSkips {
-			os.MkdirAll(filepath.Join(dst, filepath.FromSlash(s)), 0o750)
+			if err := os.MkdirAll(filepath.Join(dst, filepath.FromSlash(s)), 0o750); err != nil {
+				return rep, fmt.Errorf("restore data: %w", err)
+			}
 		}
 	}
 
@@ -183,7 +189,7 @@ func Restore(ctx context.Context, o RestoreOptions) (rep *RestoreReport, err err
 		if err := os.MkdirAll(pgDir, 0o700); err != nil {
 			return rep, err
 		}
-		os.Chown(pgDir, 70, 70)
+		_ = os.Chown(pgDir, 70, 70) // best effort: only root can; postgres runs as uid 70
 	}
 
 	o.logf("starting postgres")

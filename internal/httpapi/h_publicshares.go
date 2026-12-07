@@ -195,8 +195,6 @@ type sharesAccessCtx struct {
 	unlocked bool
 }
 
-func (a *sharesAccessCtx) requiresPassword() bool { return a.v.PasswordHash.Valid }
-
 func (a *sharesAccessCtx) computeUnlocked() {
 	a.unlocked = (!a.v.PasswordHash.Valid || (a.hasCk && a.cookie.P)) && (!a.v.RequireEmailOtp || (a.hasCk && a.cookie.O))
 }

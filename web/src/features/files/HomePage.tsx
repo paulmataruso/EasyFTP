@@ -15,7 +15,7 @@ import { LinkedNameCell, LocationCell, QueryError } from './parts'
 export const PROFILE_LABEL: Record<string, string> = {
   full: 'Full access',
   contributor: 'Contributor',
-  read_only: 'View and download',
+  read_only: 'Read only',
   upload_only: 'Upload only',
   custom: 'Custom access',
 }

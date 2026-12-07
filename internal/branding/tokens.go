@@ -49,7 +49,7 @@ type rgb struct{ r, g, b float64 } // 0..1 sRGB
 
 func parseHex(s string) rgb {
 	var r, g, b int
-	fmt.Sscanf(strings.ToLower(s), "#%02x%02x%02x", &r, &g, &b)
+	_, _ = fmt.Sscanf(strings.ToLower(s), "#%02x%02x%02x", &r, &g, &b)
 	return rgb{float64(r) / 255, float64(g) / 255, float64(b) / 255}
 }
 

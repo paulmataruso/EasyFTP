@@ -3,7 +3,7 @@
 // Package audit is the pure (no database, no I/O) integrity core of the
 // EasyFTP tamper-evident audit log: event catalogue, redaction, RFC 8785
 // canonicalisation, hash chain, Ed25519 checkpoints, verification and the
-// offline export format. See docs/architecture/audit-system.md.
+// offline export format. See dev/architecture/audit-system.md.
 package audit
 
 import (

@@ -283,6 +283,6 @@ func writeAtomic(path string, data []byte, mode os.FileMode, uid, gid int) error
 	if err := os.Chmod(tmp.Name(), mode); err != nil {
 		return err
 	}
-	os.Chown(tmp.Name(), uid, gid) // best effort: only root can
+	_ = os.Chown(tmp.Name(), uid, gid) // best effort: only root can
 	return os.Rename(tmp.Name(), path)
 }

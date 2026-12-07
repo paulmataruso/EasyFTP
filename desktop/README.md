@@ -1,6 +1,6 @@
 # EasyFTP for Windows (desktop shell)
 
-A Tauri 2 shell around the portal's own web app. Design and security model: `docs/architecture/desktop-app.md`.
+A Tauri 2 shell around the portal's own web app. Design and security model: `dev/architecture/desktop-app.md`.
 The window loads the portal origin; this project adds only the native bits a browser tab can't do:
 downloads to a folder, **Open in desktop app** with save-back, notifications, single instance.
 
@@ -31,7 +31,7 @@ The version is `src-tauri/tauri.conf.json` (must equal `Cargo.toml`); `desktop.j
 The web image copies `desktop/dist/` to `/srv/www/downloads/`.
 
 The installer is **unsigned** in v1 (SmartScreen will warn). It is per-user (no admin), embeds the WebView2 bootstrapper, and a post-install
-hook (`src-tauri/windows/hooks.nsh`) stores the installer's own file name (`EasyFTP-Setup--http--172.16.0.45.exe`) as a hint
+hook (`src-tauri/windows/hooks.nsh`) stores the installer's own file name (`EasyFTP-Setup--http--192.168.1.50.exe`) as a hint
 in `%LOCALAPPDATA%\EasyFTP\installer-hint.txt` for the first-run page.
 
 ## Linux smoke test

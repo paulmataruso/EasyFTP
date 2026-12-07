@@ -162,9 +162,7 @@ func Clean(p string) (string, error) {
 	if p == "" {
 		return "/", nil
 	}
-	if strings.HasSuffix(p, "/") {
-		p = strings.TrimSuffix(p, "/")
-	}
+	p = strings.TrimSuffix(p, "/")
 	segs := strings.Split(p, "/")
 	if len(segs) > MaxDepth {
 		return "", bad(RuleTooDeep, "")

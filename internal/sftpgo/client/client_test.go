@@ -74,7 +74,7 @@ func TestHealthz(t *testing.T) {
 	var path string
 	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
 		path = r.URL.Path
-		io.WriteString(w, "ok")
+		_, _ = io.WriteString(w, "ok")
 	})
 	if err := c.Healthz(context.Background()); err != nil || path != "/healthz" {
 		t.Fatalf("err=%v path=%s", err, path)
@@ -375,7 +375,7 @@ func TestErrorMapping(t *testing.T) {
 func TestErrorBodyNotJSON(t *testing.T) {
 	c := newTest(t, func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(502)
-		io.WriteString(w, "<html>bad gateway</html>")
+		_, _ = io.WriteString(w, "<html>bad gateway</html>")
 	}, func(c *Config) { c.MaxRetries = -1 })
 	err := c.DeleteUser(context.Background(), "x")
 	if !errors.Is(err, ErrUnavailable) {
@@ -471,7 +471,7 @@ func TestNoRetryOn4xx(t *testing.T) {
 }
 
 func TestInvalidJSONSuccess(t *testing.T) {
-	c := newTest(t, func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "not json") },
+	c := newTest(t, func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "not json") },
 		func(c *Config) { c.MaxRetries = -1 })
 	if _, err := c.GetUser(context.Background(), "x"); err == nil {
 		t.Fatal("expected error")

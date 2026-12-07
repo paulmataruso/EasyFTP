@@ -425,8 +425,7 @@ function SecurityScreen() {
         intro="Rules for passwords and for pausing sign-in after failed attempts."
         h={sec}
         fields={[
-          num(['password_min_length'], 'Minimum password length', 'Characters.', 12, 128),
-          sw(['breached_password_check'], 'Block passwords found in known breaches'),
+          num(['password_min_length'], 'Minimum password length', 'Characters. The 10,000 most common passwords are always refused.', 12, 128),
           num(['lockout', 'threshold'], 'Failed attempts before sign-in pauses', undefined, 1, 100),
           num(['lockout', 'window_minutes'], 'Count failed attempts over', 'Minutes.', 1, 1440),
           num(['lockout', 'duration_minutes'], 'Pause sign-in for', 'Minutes.', 1, 1440),
@@ -595,7 +594,15 @@ function ProtocolsScreen() {
             <b>Certificate</b>
             <br />
             <span className="muted">
-              {cert?.not_after ? `Valid until ${formatDate(cert.not_after)}${cert.auto_renew ? ' · renews automatically' : ''}` : 'No certificate in use'}
+              {cert?.not_after
+                ? `Valid until ${formatDate(cert.not_after)}${cert.auto_renew ? ' · renews automatically' : ''}`
+                : mode === 'acme'
+                  ? 'Issued and renewed automatically by Let’s Encrypt'
+                  : mode === 'selfsigned'
+                    ? 'Self-signed, created and renewed automatically on the server'
+                    : mode === 'external'
+                      ? 'Handled by your reverse proxy'
+                      : 'No certificate in use'}
             </span>
           </div>
           {cert?.valid === true ? <Badge variant="success" icon="circle-check">Valid</Badge> : cert?.valid === false ? <Badge variant="danger" icon="triangle-alert">Not valid</Badge> : null}
@@ -662,7 +669,7 @@ function SectionScreen({ id }: { id: Section }) {
           fields={[
             sw(['enabled'], 'Scan uploads'),
             { path: ['scan_mode'], label: 'When to scan', kind: 'select', options: [['hold_until_scanned', 'Hold files until scanned'], ['async', 'Scan in the background']] },
-            num(['max_scan_bytes'], 'Largest file to scan', 'Bytes.', 1, 2147483648),
+            size(['max_scan_bytes'], 'Largest file to scan', 'Files larger than this are not scanned. Up to 2 GB.'),
             { path: ['oversize_policy'], label: 'Files over that size', kind: 'select', options: [['skip', 'Skip the scan'], ['hold', 'Hold for review']] },
           ]}
           extra={(h) => <AntivirusExtra h={h} />}
@@ -714,7 +721,7 @@ function SectionScreen({ id }: { id: Section }) {
             sw(['allow_unversioned'], 'Allow overwriting without keeping a version'),
             { path: ['trash_fail_mode'], label: 'If the trash cannot be written', kind: 'select', options: [['deny', 'Refuse the delete'], ['allow_unrecoverable_audited', 'Delete anyway and record it']] },
             num(['downloads_max_mbps'], 'Download speed limit', 'Megabits per second. Leave empty for no limit.', 1, undefined, true),
-            sw(['clients_can_create_projects'], 'Let client contacts create projects', 'The main contact of each client can start a project for their own company. Team members cannot.'),
+            sw(['clients_can_create_projects'], 'Let client masters create projects', 'The client master of each client can start a project for their own company. Team members cannot.'),
             size(['client_project_quota_bytes'], 'Storage limit for projects clients create', 'Applied to each new project a client creates. Leave empty for no limit.', true),
           ]}
         />

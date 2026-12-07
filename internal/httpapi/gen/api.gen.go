@@ -4228,8 +4228,10 @@ type SearchResultPage struct {
 // SecuritySettings defines model for SecuritySettings.
 type SecuritySettings struct {
 	AdminAreaIpAllowlistEnabled *bool `json:"admin_area_ip_allowlist_enabled,omitempty"`
-	BreachedPasswordCheck       *bool `json:"breached_password_check,omitempty"`
-	Lockout                     *struct {
+
+	// BreachedPasswordCheck Reserved for an online breach check; has no effect in this version. The built-in list of the 10,000 most common passwords is always applied.
+	BreachedPasswordCheck *bool `json:"breached_password_check,omitempty"`
+	Lockout               *struct {
 		DurationMinutes *int `json:"duration_minutes,omitempty"`
 		Threshold       *int `json:"threshold,omitempty"`
 		WindowMinutes   *int `json:"window_minutes,omitempty"`

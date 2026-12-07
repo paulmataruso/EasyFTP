@@ -175,11 +175,9 @@ func Known(name string) bool { _, ok := specs[name]; return ok }
 // Names lists the template names.
 func Names() []string {
 	out := make([]string, 0, len(specs))
-	for _, n := range []string{TplInvitationStaff, TplInvitationClient, TplPasswordReset, TplPasswordChanged, TplNewIPLogin,
+	out = append(out, TplInvitationStaff, TplInvitationClient, TplPasswordReset, TplPasswordChanged, TplNewIPLogin,
 		TplAccountSuspended, TplShareLinkCreated, TplShareDownloaded, TplShareEmailOTP, TplUploadRequestRecvd,
-		TplAuditMismatch, TplKillSwitch, TplTest} {
-		out = append(out, n)
-	}
+		TplAuditMismatch, TplKillSwitch, TplTest)
 	return out
 }
 

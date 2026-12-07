@@ -80,7 +80,7 @@ func (f *FileJobs) Jobs() []Job {
 	if f.Previews != nil {
 		capBytes := f.PreviewCacheBytes
 		if capBytes <= 0 {
-			capBytes = 5 << 30
+			capBytes = 5_000_000_000
 		}
 		jobs = append(jobs, Job{Name: "preview_prune", Interval: time.Hour, Run: func(ctx context.Context) error {
 			_, err := f.Previews.Prune(capBytes)

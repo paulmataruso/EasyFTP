@@ -56,8 +56,10 @@ func TestCachedServesHitsAndNeverServesARevokedGrant(t *testing.T) {
 		return authz.Evaluate(snap, "/", time.Now()).Has(authz.PermUpload)
 	}
 
-	if !allowed() || !allowed() || !allowed() {
-		t.Fatal("master must be able to upload through the client grant")
+	for range 3 { // every call must run: no short-circuiting
+		if !allowed() {
+			t.Fatal("master must be able to upload through the client grant")
+		}
 	}
 	if n := db.loads.Load(); n != 1 {
 		t.Fatalf("3 calls with no change must be 1 database load, got %d", n)

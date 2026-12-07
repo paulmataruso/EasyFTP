@@ -3,7 +3,7 @@
 // Package bootstrap provisions SFTPGo's service identity: the minimal
 // `easyftp-svc` admin and its API key.
 //
-// Mechanism (verified against SFTPGo v2.7.6, see docs/architecture/file-transfer.md
+// Mechanism (verified against SFTPGo v2.7.6, see dev/architecture/file-transfer.md
 // section 3): SFTPGo can only take a default admin password from the environment
 // (SFTPGO_DEFAULT_ADMIN_PASSWORD), and an admin cannot disable itself, so a
 // bootstrap admin that is later disabled needs a second super-admin. Instead

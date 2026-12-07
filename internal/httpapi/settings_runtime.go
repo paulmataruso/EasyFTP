@@ -120,3 +120,14 @@ func (c *core) protocolsGloballyEnabled(ctx context.Context, protocols []string,
 	}
 	return nil
 }
+
+// newIPLoginEmailsOn reports the security setting "Email people when they sign in from a new
+// address" (on by default). It also answers on when the setting can't be read, so a fault never
+// silences the warning.
+func (c *core) newIPLoginEmailsOn(ctx context.Context) bool {
+	sec := newSecurity()
+	if _, err := c.loadSettingSection(ctx, "security", sec); err != nil {
+		return true
+	}
+	return sec.NotifyOnNewIPLogin
+}

@@ -110,19 +110,7 @@ func sev(s Severity) opt { return func(d *Def) { d.Severity = s } }
 func actors(a ...ActorType) opt {
 	return func(d *Def) { d.ActorTypes = a }
 }
-func req(f ...string) opt { return func(d *Def) { d.RequiredFields = append(d.RequiredFields, f...) } }
-func reqMeta(k ...string) opt {
-	return func(d *Def) { d.RequiredMetadata = append(d.RequiredMetadata, k...) }
-}
-func meta(k ...string) opt { return func(d *Def) { d.MetadataKeys = append(d.MetadataKeys, k...) } }
-func enum(k string, v ...string) opt {
-	return func(d *Def) {
-		if d.MetadataEnums == nil {
-			d.MetadataEnums = map[string][]string{}
-		}
-		d.MetadataEnums[k] = v
-	}
-}
+func req(f ...string) opt       { return func(d *Def) { d.RequiredFields = append(d.RequiredFields, f...) } }
 func outcomes(o ...Outcome) opt { return func(d *Def) { d.Outcomes = o } }
 
 // def registers every prefix+"."+suffix (or the bare name when prefix is "").
