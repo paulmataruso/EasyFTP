@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Command opsmeta reads api/openapi.yaml and writes two files into
 // internal/httpapi/gen: opsmeta.go (operationId -> method, path, x-phase,
 // x-authz, x-audit-event) and unimplemented.go (a gen.Unimplemented type that
