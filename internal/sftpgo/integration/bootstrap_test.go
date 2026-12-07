@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 package integration
 
 // Service-identity bootstrap against real SFTPGo v2.7.6 and Postgres. Gated by

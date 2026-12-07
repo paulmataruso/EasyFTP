@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package ops implements the host-side operations commands: backup, restore
 // and apply. Everything that touches containers goes through the docker CLI
 // (`docker compose ...`), so no Docker socket is ever mounted into a container.

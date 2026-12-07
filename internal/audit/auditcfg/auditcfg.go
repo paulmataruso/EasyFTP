@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package auditcfg resolves the `audit` settings section. Precedence, highest
 // first: the app.settings row (section "audit", set by the admin UI), the
 // EASYFTP_AUDIT_* environment variable, the documented default.

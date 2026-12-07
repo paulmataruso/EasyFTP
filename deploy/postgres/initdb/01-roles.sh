@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
 # First-boot initialisation, run once by the postgres image entrypoint as the database
 # superuser (only when the data directory is empty). Passwords are read from files copied to
 # /run/pgsecrets by the compose entrypoint wrapper (source: config/secrets, db_* files only).

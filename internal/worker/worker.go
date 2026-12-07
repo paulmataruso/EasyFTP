@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package worker is the background process. Phase 3 only keeps a heartbeat.
 package worker
 

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package paths holds EasyFTP's name and path rules (storage.md section 3):
 // NFC normalisation, forbidden characters, Windows-hostile names, length
 // limits, canonical project-relative paths and the case-collision key.

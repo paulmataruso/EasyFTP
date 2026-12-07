@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package e2e tests the audit pipeline against a real PostgreSQL. Set
 // EASYFTP_TEST_DATABASE_URL to a superuser URL of a server prepared like
 // deploy/postgres/initdb/01-roles.sh (roles easyftp_owner/app/worker/readonly

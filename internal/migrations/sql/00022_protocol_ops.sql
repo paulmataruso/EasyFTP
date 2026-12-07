@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 -- Dedupe ledger for protocol operations (audit-system.md section 4.4, the log
 -- witness). One row is one occurrence of an SFTPGo operation. The action hook

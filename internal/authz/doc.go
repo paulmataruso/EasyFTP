@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package authz is the single source of authorization decisions for EasyFTP.
 //
 // It implements docs/architecture/permissions.md: company capabilities,

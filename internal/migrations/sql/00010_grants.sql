@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- Privileges per database.md section 2. The roles are created by the Postgres
 -- init script before migrations run.
 

@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- Phase 5: archival. The worker cannot write audit.archives directly; these
 -- SECURITY DEFINER functions compute every fact from the partition itself and
 -- refuse to drop anything that is not a verified, contiguous, oldest-first

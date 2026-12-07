@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package client is a small REST client for the SFTPGo admin API (v2.7.6).
 //
 // Authentication uses an API key in the X-SFTPGO-API-KEY header (verified in

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package witness is audit capture's safety net: it tails SFTPGo's JSON log and
 // guarantees every file operation and login SFTPGo performed has an audit event,
 // whether or not the action hook landed (audit-system.md section 4.4). A

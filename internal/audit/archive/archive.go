@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package archive maintains the monthly partitions of audit.events: it keeps
 // future partitions created, exports partitions that have left the online
 // window as verified bundles (audit.ExportWriter), drops them through the

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package scan is EasyFTP's antivirus integration: a clamd INSTREAM client, the
 // scan-queue orchestration run by the worker, and the download gate that holds
 // unscanned files (storage.md section 8, decision D9).

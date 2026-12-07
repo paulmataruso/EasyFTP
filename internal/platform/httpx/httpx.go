@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package httpx holds small shared HTTP server helpers.
 package httpx
 

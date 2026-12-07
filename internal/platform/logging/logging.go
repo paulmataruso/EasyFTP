@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package logging builds the process logger: slog JSON with redaction of
 // secret-bearing attributes and known secret values.
 package logging

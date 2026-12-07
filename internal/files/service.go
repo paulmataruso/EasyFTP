@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package files is EasyFTP's storage core: the file index (app.file_nodes), the
 // safe filesystem operations, trash, versions, quarantine and ingest. It has no
 // HTTP surface; API handlers, the tus finisher, the SFTPGo hooks and the worker

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package notify is the notification fan-out: given a domain event it decides who is told, honours
 // each recipient's notification preferences and enqueues emails in the caller's transaction.
 // Preferences new-IP login and audit-mismatch are locked on and cannot be opted out of.

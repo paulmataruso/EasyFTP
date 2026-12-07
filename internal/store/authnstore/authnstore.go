@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package authnstore holds the PostgreSQL implementations of authn's
 // UserStore, SessionStore, ThrottleStore and TokenStore. Every constructor
 // accepts a pool, a connection or a pgx.Tx (anything satisfying sqlc.DBTX), so

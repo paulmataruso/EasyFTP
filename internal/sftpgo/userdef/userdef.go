@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package userdef compiles an EasyFTP user (plus the projects granted to it)
 // into the exact SFTPGo user definition that EasyFTP returns from the
 // external-auth hook. It is a pure function: no I/O, no clock, no randomness.

@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- Phase 6: infected files held for admin review (storage.md section 8).
 -- +goose Up
 CREATE TABLE app.quarantine_items (

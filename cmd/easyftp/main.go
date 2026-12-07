@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Command easyftp is the single EasyFTP binary: API server, worker,
 // migrations and host tooling.
 package main

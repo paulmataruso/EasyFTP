@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package store is EasyFTP's typed data-access layer. SQL lives in
 // internal/store/queries and is compiled by sqlc into internal/store/sqlc;
 // this package adds error classification, keyset pagination, transactions

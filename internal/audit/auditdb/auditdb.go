@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package auditdb is the thin PostgreSQL access layer shared by the audit
 // sealer, verifier, archiver and CLI: reading sealed events back as
 // audit.Event values, the chain head, and checkpoints.

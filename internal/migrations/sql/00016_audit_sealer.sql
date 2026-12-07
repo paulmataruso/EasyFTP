@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- Phase 5: the real audit.seal_batch(), partition maintenance, checkpoint
 -- anchor receipts and the privileges the audit worker needs.
 --

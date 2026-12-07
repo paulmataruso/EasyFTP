@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package db opens PostgreSQL connections for each EasyFTP database role.
 package db
 

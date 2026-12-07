@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- Phase 6 storage core: scan queue state, versions numbering, trash snapshots.
 -- +goose Up
 ALTER TABLE app.file_nodes

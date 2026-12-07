@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package audit is the pure (no database, no I/O) integrity core of the
 // EasyFTP tamper-evident audit log: event catalogue, redaction, RFC 8785
 // canonicalisation, hash chain, Ed25519 checkpoints, verification and the

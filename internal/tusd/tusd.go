@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package tusd is a small, dependency-free implementation of the tus 1.0.0
 // resumable upload protocol (core plus the creation, creation-with-upload,
 // termination, expiration and checksum extensions) over a directory of

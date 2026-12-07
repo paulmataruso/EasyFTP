@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package ids generates and converts EasyFTP identifiers. Every primary key
 // is a UUIDv7 (RFC 9562) generated in Go, so ids sort by creation time and
 // cursor pagination can order by id alone.

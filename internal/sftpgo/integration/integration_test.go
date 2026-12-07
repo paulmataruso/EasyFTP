@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package integration runs EasyFTP's SFTPGo integration against a real SFTPGo
 // container and PostgreSQL. It is skipped unless EASYFTP_TEST_SFTPGO=1 and
 // EASYFTP_TEST_DATABASE_URL are set (see storetest). It needs docker, the

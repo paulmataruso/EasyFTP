@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package doctor implements the host and container preflight checks.
 package doctor
 

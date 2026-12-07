@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package writer is audit Pattern A: it inserts a prepared audit.Event inside
 // the caller's database transaction, so the event commits together with the
 // mutation it describes, or not at all (audit-system.md section 4.1).

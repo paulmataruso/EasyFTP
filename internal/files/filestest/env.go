@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package filestest is the shared harness of the storage-core integration tests:
 // a real PostgreSQL (EASYFTP_TEST_DATABASE_URL), a temp data root and helpers
 // to create projects, stage uploads and count audit events.

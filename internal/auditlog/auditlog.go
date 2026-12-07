@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package auditlog is the request-side glue for audit events: the per-request
 // context every event needs (actor, IP, user agent, request id, session id,
 // channel), constructors for events, and the Writer seam behind which the

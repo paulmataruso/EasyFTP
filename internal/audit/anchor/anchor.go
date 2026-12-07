@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package anchor publishes signed checkpoints outside the database, so that
 // rewriting the audit log needs more than control of the audit host.
 //

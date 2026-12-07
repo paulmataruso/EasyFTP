@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 -- Performance indexes found by the load test (tests/perf/RESULTS.md finding 5).
 --

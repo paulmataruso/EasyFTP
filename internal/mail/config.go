@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package mail is EasyFTP's email subsystem: a transactional outbox (Enqueue inside the caller's
 // transaction), an SMTP sender with retries, and branded templates. Message bodies are never
 // logged; logs carry only the template name and the recipient domain.

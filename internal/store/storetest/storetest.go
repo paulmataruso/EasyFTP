@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package storetest holds helpers for integration tests against a real
 // PostgreSQL. Tests are skipped unless EASYFTP_TEST_DATABASE_URL is set (a URL
 // for a role with DML on schema app, e.g. easyftp_app, on a migrated database).

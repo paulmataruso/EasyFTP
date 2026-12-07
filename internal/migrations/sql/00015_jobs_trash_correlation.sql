@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- API gap 7: jobs table (the API's Job, polled via GET /jobs/{id}) and trash_items.correlation_id.
 -- River holds the execution queue; this row is the user-visible progress and result record.
 -- +goose Up

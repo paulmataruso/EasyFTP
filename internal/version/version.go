@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package version holds build metadata injected through -ldflags.
 package version
 

@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- Phase 7: outbox delivery columns. dedupe_key makes enqueue idempotent; locked_until is the
 -- claim lease taken by a worker (FOR UPDATE SKIP LOCKED claim, send outside the transaction).
 -- status: pending (waiting or retrying), sent, failed (attempts exhausted; admin notified).

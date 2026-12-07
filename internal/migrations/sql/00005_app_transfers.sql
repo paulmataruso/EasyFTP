@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 -- One row per upload/download, regardless of channel. Drives "active transfers",
 -- "failed transfers" and the dangling-transfer reconciler.

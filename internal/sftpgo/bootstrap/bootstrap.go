@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package bootstrap provisions SFTPGo's service identity: the minimal
 // `easyftp-svc` admin and its API key.
 //

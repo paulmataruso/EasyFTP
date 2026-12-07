@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package branding is the logo pipeline (SVG sanitiser, raster re-encoder with
 // margin trimming) and the white-label colour token derivation.
 package branding

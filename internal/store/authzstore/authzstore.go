@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package authzstore is the PostgreSQL implementation of authz.Store.
 package authzstore
 

@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 CREATE TABLE app.file_nodes (
   id              uuid PRIMARY KEY,

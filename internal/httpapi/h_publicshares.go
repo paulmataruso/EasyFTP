@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 package httpapi
 
 // Public side of share links (Phase 7). No session: possession of the token

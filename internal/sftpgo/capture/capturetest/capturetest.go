@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package capturetest holds helpers for the database-backed capture tests.
 // Tests are skipped unless EASYFTP_TEST_DATABASE_URL is set (see storetest). If
 // the schema is missing it is migrated with EASYFTP_TEST_OWNER_URL.

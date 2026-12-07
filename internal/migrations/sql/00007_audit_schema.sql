@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 CREATE TABLE audit.events (
   id              uuid        NOT NULL,                     -- UUIDv7

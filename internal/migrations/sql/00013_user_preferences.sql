@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- API gap 7: user theme, pinned projects (max 8 via position 0..7), notification preferences.
 -- +goose Up
 ALTER TABLE app.users

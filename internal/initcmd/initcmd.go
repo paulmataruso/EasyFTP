@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package initcmd implements `easyftp init`: host layout, secrets, host keys,
 // FTPS certificate, rendered SFTPGo config and .env.
 package initcmd

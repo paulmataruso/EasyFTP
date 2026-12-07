@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package sealer extends the audit hash chain and produces signed checkpoints.
 //
 // Chaining happens in SQL (audit.seal_batch, migration 00016) because only a

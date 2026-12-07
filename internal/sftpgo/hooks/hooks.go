@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package hooks is the listener SFTPGo calls for external auth, actions and
 // connection events (port 8081, never routed by Caddy).
 package hooks

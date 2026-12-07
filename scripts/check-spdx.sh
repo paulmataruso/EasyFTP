@@ -3,6 +3,8 @@
 # List first-party source files missing "SPDX-License-Identifier: AGPL-3.0-only"
 # in their first 15 lines. Covers *.go *.ts *.tsx *.css *.sh and *.sql (migrations).
 # Excludes generated code (files carrying the standard generated-file marker, *.gen.go, schema.d.ts),
+# sqlc query files (internal/store/queries: sqlc copies leading comments into the generated
+# code's doc comments; they are covered by the repository LICENSE),
 # vendored and build output (node_modules, vendor, dist, bin, coverage, test-results, .git).
 # Set INCLUDE_RESEARCH=1 to also scan research/ (spikes, excluded by default).
 # Usage: scripts/check-spdx.sh [-q]   (-q prints only the count). Exit 1 if any file is missing.
@@ -14,7 +16,7 @@ prune=(-name node_modules -o -name vendor -o -name dist -o -name bin -o -name co
 [ "${INCLUDE_RESEARCH:-0}" = 1 ] || prune+=(-o -path ./research)
 missing=0; total=0
 while IFS= read -r f; do
-  case "$f" in *.gen.go|*/schema.d.ts|*.d.ts) continue ;; esac
+  case "$f" in *.gen.go|*/schema.d.ts|*.d.ts|internal/store/queries/*.sql) continue ;; esac
   hdr=$(head -n 15 "$f" || true)
   case "$hdr" in *'Code generated'*|*'DO NOT EDIT'*) continue ;; esac
   total=$((total+1))

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package migrations embeds the goose SQL migrations and wraps their execution.
 package migrations
 

@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- API gap 7: branding draft and published state. One row per state; publish copies draft to published.
 -- Logo refs point at app.branding_assets (kind logo|logo_dark|favicon; variants are derived rows).
 -- +goose Up

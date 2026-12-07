@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # Regenerate everything derived from api/openapi.yaml (the source of truth):
 #   internal/httpapi/gen/api.gen.go        oapi-codegen (pinned via the go.mod tool directive)
 #   internal/httpapi/gen/opsmeta.go        tools/opsmeta

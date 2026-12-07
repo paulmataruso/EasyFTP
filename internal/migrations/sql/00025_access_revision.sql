@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 -- Access revision: one counter that moves whenever anything the protocol view or an authz snapshot
 -- is computed from changes (users, clients, staff roles, projects, grants, member access, folder

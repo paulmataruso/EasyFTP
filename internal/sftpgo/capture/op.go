@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package capture turns SFTPGo operations (action hook payloads and witness
 // log lines) into audit events. It is shared by the hook handlers and the log
 // witness so both produce the same event, and the same dedupe key, for the same

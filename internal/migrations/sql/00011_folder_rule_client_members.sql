@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- API gap 4: folder-rule audience "client_members" (client members, not the master).
 -- +goose Up
 ALTER TABLE app.folder_rules DROP CONSTRAINT folder_rules_audience_check;

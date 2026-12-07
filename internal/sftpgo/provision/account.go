@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package provision keeps SFTPGo consistent with EasyFTP: it builds the
 // protocol view of an account from the store and authz (Builder), creates the
 // per-project virtual folder objects (EnsureProjectFolder) and pushes access

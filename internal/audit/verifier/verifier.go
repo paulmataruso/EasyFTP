@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package verifier runs the audit integrity check: the live hash chain
 // (audit.Verify), signed checkpoints, anchored checkpoints read back from the
 // file sink, and the archived prefix of the chain. Every run is recorded in

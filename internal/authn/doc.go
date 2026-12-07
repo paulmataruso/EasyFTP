@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package authn is EasyFTP's authentication core: argon2id password hashing
 // and policy, login with throttling and lockout, server-side sessions, CSRF
 // tokens, single-use invitation/reset tokens and net/http middleware helpers.

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package diskfloor is the global free-space floor of storage.md section 9:
 // uploads are refused (web at tus create, protocols in pre-upload) when free
 // space on the data filesystem would drop below the configured floor, which

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package reconcile compares each project folder on disk with the file index
 // and repairs the index (storage.md 4.1(d)): the filesystem is authoritative.
 //

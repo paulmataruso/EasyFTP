@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # Creates the perf fixture through the admin API: one client, projects LIST, SHARED, DL and S01..S20, a granted
 # client user "uone" (2 projects, SFTP) with a known password. Writes ids to $OUT/projects.txt.
 # usage: BASE=http://127.0.0.1:56400 ADMIN_PASS=admin COMPOSE="docker compose -p efacc-perf --env-file ... -f deploy/docker-compose.yml" OUT=./out setup.sh

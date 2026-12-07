@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 package httpapi
 
 // Share links, authenticated side (Phase 7): create, list, get, update, revoke,

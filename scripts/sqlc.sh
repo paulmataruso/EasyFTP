@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
 # Regenerate internal/store/sqlc from internal/migrations/sql and internal/store/queries.
 # Usage: scripts/sqlc.sh [vet]   (vet runs sqlc's query checks instead of generating)
 set -eu

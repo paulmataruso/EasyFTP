@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package preview derives thumbnails (JPEG and PNG) and text previews from
 // stored files (storage.md section 10). Derived data lives under
 // DATA_ROOT/previews/<node id>/ keyed by content hash, is never backed up and is

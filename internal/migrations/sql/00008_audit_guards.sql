@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- Append-only enforcement for audit.*. Rows may only change inside the
 -- SECURITY DEFINER functions below, which raise a transaction-local flag.
 -- The triggers fire for every role, the owner included.

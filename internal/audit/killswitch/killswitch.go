@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package killswitch tracks the health of the audit store and answers one
 // question for the rest of the system: may we still let people in and let
 // data move? (audit-system.md section 4.4, G3.)

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package adminboot creates (or resets the password of) THE portal admin. It
 // backs `easyftp admin bootstrap` and the startup bootstrap from
 // EASYFTP_BOOTSTRAP_ADMIN_USERNAME plus the bootstrap_admin_password secret.

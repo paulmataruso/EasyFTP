@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package config loads and validates EasyFTP's EASYFTP_* environment
 // configuration and reads secrets from files.
 package config

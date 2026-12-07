@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- API gaps 5 and 6: per-client protocol and sharing switches; share_links.notify_on_download.
 -- +goose Up
 ALTER TABLE app.clients

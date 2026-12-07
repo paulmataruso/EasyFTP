@@ -1,3 +1,5 @@
+-- SPDX-License-Identifier: AGPL-3.0-only
+
 -- +goose Up
 -- Read position of the SFTPGo log witness. inode and byte_offset identify the
 -- first unprocessed byte, so a restart or a log rotation resumes exactly.

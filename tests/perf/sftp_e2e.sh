@@ -1,4 +1,5 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-only
 # End-to-end SFTP: N parallel sessions, each doing login+ls (timed) and then login+ls+put of a 1 MB file.
 # usage: SSHPASS=... sftp_e2e.sh <host> <port> <user> <remote-dir> [N=20] [outfile]
 # (credential via the SSHPASS env var of a throwaway test user; sftp -b disables password auth, so commands go via stdin)

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
 // Package httpapi is the public HTTP server (port 8080).
 package httpapi
 
