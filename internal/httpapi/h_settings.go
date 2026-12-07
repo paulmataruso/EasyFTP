@@ -295,6 +295,13 @@ func (s *Server) UpdateSettings(ctx context.Context, req gen.UpdateSettingsReque
 	if len(errs) > 0 {
 		return nil, fieldsProblem(errs)
 	}
+	if ss, ok := sec.(*securitySection); ok && ss.AdminAreaIPAllowlistEnabled {
+		if out, err := s.wouldLockOutAdmin(ctx, s.q, nil, nil); err != nil {
+			return nil, mapErr(err)
+		} else if out {
+			return nil, lockedOut()
+		}
+	}
 	newMap, err := toMap(sec)
 	if err != nil {
 		return nil, mapErr(err)
@@ -394,6 +401,7 @@ func (s *Server) UpdateSettings(ctx context.Context, req gen.UpdateSettingsReque
 		if err := s.applySecurity(ctx); err != nil {
 			s.logger().Warn("security settings not applied", "err", err)
 		}
+		s.reconcileAsync() // the protocol allow-list switch changes every account's IP policy
 	case "session":
 		if err := s.applySession(ctx); err != nil {
 			s.logger().Warn("session settings not applied", "err", err)
@@ -631,7 +639,7 @@ func (s *Server) ListIpRules(ctx context.Context, _ gen.ListIpRulesRequestObject
 
 // validateIPRule parses and checks a rule; the caller's address must not be
 // locked out by a deny rule on the web scopes.
-func (s *Server) validateIPRule(ctx context.Context, b gen.IpRuleWrite) (netip.Prefix, string, error) {
+func (s *Server) validateIPRule(ctx context.Context, b gen.IpRuleWrite, replace pgIDer) (netip.Prefix, string, error) {
 	var errs vErrs
 	txt := strings.TrimSpace(b.Cidr)
 	p, err := netip.ParsePrefix(txt)
@@ -661,7 +669,22 @@ func (s *Server) validateIPRule(ctx context.Context, b gen.IpRuleWrite) (netip.P
 	}
 	if b.Action == "deny" && b.Scope != "protocols" {
 		if ip := clientIPFrom(ctx); ip.IsValid() && p.Contains(ip.Unmap()) {
-			return p, note, &ProblemError{Status: http.StatusConflict, Code: "would_lock_out_caller"}
+			return p, note, lockedOut()
+		}
+	}
+	// With the admin-area allow-list on, the rule as it would be stored must
+	// still let the caller in.
+	if on, err := s.adminAllowlistOn(ctx); err != nil {
+		return p, note, err
+	} else if on {
+		var extra *ipRule
+		if adminScope(string(b.Scope)) {
+			extra = &ipRule{prefix: p, allow: b.Action == "allow"}
+		}
+		if out, err := s.wouldLockOutAdmin(ctx, s.q, replace, extra); err != nil {
+			return p, note, err
+		} else if out {
+			return p, note, lockedOut()
 		}
 	}
 	return p, note, nil
@@ -693,7 +716,7 @@ func (s *Server) CreateIpRule(ctx context.Context, req gen.CreateIpRuleRequestOb
 	if req.Body == nil {
 		return nil, validation("body", "required", "request body is required")
 	}
-	p, note, err := s.validateIPRule(ctx, *req.Body)
+	p, note, err := s.validateIPRule(ctx, *req.Body, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -716,6 +739,7 @@ func (s *Server) CreateIpRule(ctx context.Context, req gen.CreateIpRuleRequestOb
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	s.reconcileAsync()
 	return gen.CreateIpRule201JSONResponse(view), nil
 }
 
@@ -740,7 +764,7 @@ func (s *Server) UpdateIpRule(ctx context.Context, req gen.UpdateIpRuleRequestOb
 	if req.Body == nil {
 		return nil, validation("body", "required", "request body is required")
 	}
-	p, note, err := s.validateIPRule(ctx, *req.Body)
+	p, note, err := s.validateIPRule(ctx, *req.Body, uuidBytes(req.IpRuleId))
 	if err != nil {
 		return nil, err
 	}
@@ -768,6 +792,7 @@ func (s *Server) UpdateIpRule(ctx context.Context, req gen.UpdateIpRuleRequestOb
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	s.reconcileAsync()
 	return gen.UpdateIpRule200JSONResponse(view), nil
 }
 
@@ -784,6 +809,15 @@ func (s *Server) DeleteIpRule(ctx context.Context, req gen.DeleteIpRuleRequestOb
 	}
 	id := pgtype.UUID{Bytes: req.IpRuleId, Valid: true}
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if on, err := s.adminAllowlistOn(ctx); err != nil {
+			return err
+		} else if on {
+			if out, err := s.wouldLockOutAdmin(ctx, store.Queries(tx), uuidBytes(req.IpRuleId), nil); err != nil {
+				return err
+			} else if out {
+				return lockedOut()
+			}
+		}
 		old, err := store.Queries(tx).DeleteIpRule(ctx, id)
 		if err != nil {
 			return err
@@ -793,6 +827,7 @@ func (s *Server) DeleteIpRule(ctx context.Context, req gen.DeleteIpRuleRequestOb
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	s.reconcileAsync()
 	return gen.DeleteIpRule204Response{}, nil
 }
 

@@ -32,3 +32,16 @@ describe('tus resume fingerprint', () => {
     expect(a).toEqual(a2)
   })
 })
+
+describe('upload problem messages', () => {
+  it('says a blocked file type is not allowed instead of blaming the name', async () => {
+    const { messageForCode, uploadProblem } = await import('./api')
+    expect(messageForCode('name_invalid', 'x', 'extension_not_allowed')).toBe('This type of file is not allowed here.')
+    expect(messageForCode('name_invalid', 'x')).toMatch(/slashes/)
+    expect(messageForCode('insufficient_storage')).toMatch(/out of storage/)
+    expect(messageForCode('file_too_large')).toMatch(/larger than the upload limit/)
+    expect(uploadProblem({ name: 'a.PDF', size: 1 }, { allowed_extensions: ['pdf'] })).toBeNull()
+    expect(uploadProblem({ name: 'a.zip', size: 1 }, { allowed_extensions: ['pdf'] })).toBe('.zip files are not allowed here.')
+    expect(uploadProblem({ name: 'README', size: 1 }, { denied_extensions: [''] })).toMatch(/without a file extension/)
+  })
+})

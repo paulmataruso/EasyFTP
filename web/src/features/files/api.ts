@@ -2,7 +2,7 @@
 
 import { ApiError, client, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'
-import type { Node } from './format'
+import { formatBytes, type Node } from './format'
 
 export type Project = components['schemas']['MyProject']
 export type NodeDetail = components['schemas']['NodeDetail']
@@ -102,11 +102,13 @@ export async function fetchFolderContext(projectId: string, path: string): Promi
 }
 
 /** Looks like a conflict, quota or permission message a person can act on. */
-export function messageForCode(code: string | undefined, fallback = 'Something went wrong. Try again.'): string {
+export function messageForCode(code: string | undefined, fallback = 'Something went wrong. Try again.', rule?: string): string {
   switch (code) {
     case 'name_conflict':
       return 'An item with that name already exists.'
     case 'name_invalid':
+      // The server uses this code for a blocked file type too, which is not about slashes or reserved names.
+      if (rule === 'extension_not_allowed') return 'This type of file is not allowed here.'
       return 'That name is not allowed. Avoid slashes and reserved names.'
     case 'not_found':
       return 'That item is no longer available.'
@@ -114,6 +116,8 @@ export function messageForCode(code: string | undefined, fallback = 'Something w
       return 'The project is out of storage space.'
     case 'file_too_large':
       return 'The file is larger than the upload limit.'
+    case 'insufficient_storage':
+      return 'The server is out of storage space. Try again later or ask your administrator.'
     case 'restore_parent_missing':
       return 'The original folder no longer exists.'
     case 'scan_pending':
@@ -129,10 +133,28 @@ export function messageForCode(code: string | undefined, fallback = 'Something w
   }
 }
 
+/** The `metadata.rule` of a problem, which says which rule of the code was broken. */
+export const ruleOf = (p: { metadata?: Record<string, unknown> } | undefined): string | undefined =>
+  typeof p?.metadata?.rule === 'string' ? p.metadata.rule : undefined
+
+/** Why a file can't be uploaded under the server's rules, or null. Mirrors the server's check so people hear it before the upload starts. */
+export function uploadProblem(file: { name: string; size: number }, cfg: { denied_extensions?: string[]; allowed_extensions?: string[]; max_upload_bytes?: number | null } | null | undefined): string | null {
+  if (!cfg) return null
+  const dot = file.name.lastIndexOf('.')
+  const ext = dot >= 0 ? file.name.slice(dot + 1).toLowerCase() : ''
+  const norm = (l?: string[]) => (l ?? []).map((x) => x.toLowerCase().replace(/^\./, ''))
+  const denied = norm(cfg.denied_extensions)
+  const allowed = norm(cfg.allowed_extensions)
+  const what = ext ? `.${ext} files are` : 'Files without a file extension are'
+  if (denied.includes(ext) || (allowed.length > 0 && !allowed.includes(ext))) return `${what} not allowed here.`
+  if (cfg.max_upload_bytes != null && file.size > cfg.max_upload_bytes) return `Larger than the ${formatBytes(cfg.max_upload_bytes)} upload limit.`
+  return null
+}
+
 export function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 503) return messageForCode('audit_unavailable')
-    return messageForCode(e.code, e.message || undefined)
+    return messageForCode(e.code, e.message || undefined, ruleOf(e.problem))
   }
   return e instanceof Error && e.message ? e.message : 'Something went wrong. Try again.'
 }

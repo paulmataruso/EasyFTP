@@ -267,7 +267,8 @@ function PeoplePanel({ c, q, onInvite }: { c: ClientDetail; q: ReturnType<typeof
     if (u.status === 'invited') e.push({ id: 'invitation', label: 'Resend invitation', icon: 'mail', ...noMail, onSelect: () => act.mutate({ action: 'invitation', id: u.id }) })
     if (u.status === 'active' && u.client_role !== 'master') e.push({ id: 'suspend', label: 'Suspend', icon: 'ban', danger: true, onSelect: () => setConfirm(u) })
     if (u.status === 'suspended') e.push({ id: 'reactivate', label: 'Reactivate', icon: 'rotate-ccw', onSelect: () => act.mutate({ action: 'reactivate', id: u.id }) })
-    if (u.status !== 'invited') e.push({ id: 'password-reset', label: 'Send password reset email', icon: 'key-round', ...noMail, onSelect: () => act.mutate({ action: 'password-reset', id: u.id }) })
+    // The server refuses a reset unless the person is active and has an email address.
+    if (u.status === 'active' && u.email) e.push({ id: 'password-reset', label: 'Send password reset email', icon: 'key-round', ...noMail, onSelect: () => act.mutate({ action: 'password-reset', id: u.id }) })
     if (canSetPassword(u, s.user.id)) e.push({ id: 'set-password', label: 'Set password', icon: 'key-round', onSelect: () => setSetPw(u) })
     e.push({ id: 'unlock', label: 'Unlock account', icon: 'lock-open', onSelect: () => act.mutate({ action: 'unlock', id: u.id }) })
     return e
@@ -526,7 +527,7 @@ function EditDialog({ c, onClose }: { c: ClientDetail; onClose: () => void }) {
       unwrap(
         await client.PATCH('/admin/clients/{client_id}', {
           params: { path: { client_id: c.id } },
-          body: { name: f.name.trim(), code: f.code.trim(), contact_name: f.contact_name.trim() || null, contact_email: f.contact_email.trim() || null, contact_phone: f.contact_phone.trim() || null, notes: f.notes.trim() || null },
+          body: { name: f.name.trim(), code: f.code.trim(), contact_name: f.contact_name.trim(), contact_email: f.contact_email.trim(), contact_phone: f.contact_phone.trim(), notes: f.notes.trim() },
         }),
       ),
     onSuccess: (data) => {

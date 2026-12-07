@@ -6,9 +6,9 @@ import { ApiError, client, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'
 import { Icon } from '../../components/Icon'
 import { Banner, Button, CopyField, Dialog, PasswordField, Select, Switch, TextField } from '../../components/ui'
-import { useSession } from '../../session'
+import { can, useSession } from '../../session'
 import { ReauthDialog } from '../audit/ReauthDialog'
-import { formatBytes, formatDate, messageOf } from './format'
+import { formatBytes, formatDate, reasonOf } from './format'
 
 type ShareCreate = components['schemas']['ShareCreate']
 type ShareCreated = components['schemas']['ShareCreated']
@@ -28,6 +28,13 @@ const EXPIRY: { value: string; label: string; days: number | null }[] = [
   { value: '30', label: 'In 30 days', days: 30 },
   { value: 'never', label: 'Never', days: null },
 ]
+
+interface Policy {
+  requireExpiry: boolean
+  maxExpiryDays: number | null
+  requirePassword: boolean
+}
+const NO_POLICY: Policy = { requireExpiry: false, maxExpiryDays: null, requirePassword: false }
 
 function expiryIso(days: number | null): string | null {
   return days == null ? null : new Date(Date.now() + days * 86_400_000).toISOString()
@@ -55,16 +62,39 @@ export function CreateShareDialog({ nodeId, nodeName, open, onClose }: CreateSha
     retry: false,
   })
 
+  // The sharing policy is only readable with the settings permission. Everyone else relies on the server's message.
+  const canReadPolicy = can(session, 'settings.manage')
+  const policyQ = useQuery({
+    queryKey: ['admin', 'settings', 'sharing'],
+    queryFn: async () => unwrap(await client.GET('/admin/settings/{section}', { params: { path: { section: 'sharing' } } })) as unknown as Record<string, unknown>,
+    enabled: open && canReadPolicy,
+    retry: false,
+  })
+  const pd = policyQ.data
+  const policy: Policy = pd
+    ? {
+        requireExpiry: pd.require_expiry === true,
+        maxExpiryDays: typeof pd.max_expiry_days === 'number' && pd.max_expiry_days > 0 ? pd.max_expiry_days : null,
+        requirePassword: pd.require_password === true,
+      }
+    : NO_POLICY
+  const options = EXPIRY.filter((e) => (e.days == null ? !policy.requireExpiry : policy.maxExpiryDays == null || e.days <= policy.maxExpiryDays))
+  // Offer the longest allowed time when every preset is too long (a very short maximum).
+  if (options.every((o) => o.days == null) && policy.maxExpiryDays != null)
+    options.unshift({ value: String(policy.maxExpiryDays), label: `In ${policy.maxExpiryDays} ${policy.maxExpiryDays === 1 ? 'day' : 'days'}`, days: policy.maxExpiryDays })
+  const chosen = options.find((o) => o.value === expiry) ?? options.filter((o) => o.days != null).pop() ?? options[0]!
+  const passwordRequired = policy.requirePassword
+
   const create = useMutation({
     mutationFn: async () => {
       const body: ShareCreate = {
         node_id: nodeId,
         kind,
-        expires_at: expiryIso(EXPIRY.find((e) => e.value === expiry)?.days ?? 7),
+        expires_at: expiryIso(chosen.days),
         require_email_otp: useOtp,
         notify_on_download: kind === 'download' && notify,
       }
-      if (usePassword && password) body.password = password
+      if ((usePassword || passwordRequired) && password) body.password = password
       if (useOtp) {
         const list = domains.split(/[\s,]+/).filter(Boolean)
         if (list.length) body.allowed_email_domains = list
@@ -98,9 +128,10 @@ export function CreateShareDialog({ nodeId, nodeName, open, onClose }: CreateSha
 
   const isFolder = node.data?.kind === 'dir'
   const canUploadRequest = isFolder && session.features.upload_requests_enabled
-  const passwordMissing = usePassword && password.length === 0
+  const passwordOn = usePassword || passwordRequired
+  const passwordMissing = passwordOn && password.length === 0
   const reauthNeeded = create.error instanceof ApiError && create.error.code === 'reauth_required'
-  const days = EXPIRY.find((e) => e.value === expiry)?.days ?? null
+  const days = chosen.days
   const expiryNote = days == null ? 'with no end date.' : `until ${formatDate(expiryIso(days))}.`
 
   return (
@@ -153,8 +184,17 @@ export function CreateShareDialog({ nodeId, nodeName, open, onClose }: CreateSha
                 <option value="upload_request">Upload request</option>
               </Select>
             )}
-            <Select label="Expires" value={expiry} onChange={(e) => setExpiry(e.target.value)}>
-              {EXPIRY.map((e) => (
+            <Select
+              label="Expires"
+              value={chosen.value}
+              onChange={(e) => setExpiry(e.target.value)}
+              help={
+                policy.requireExpiry || policy.maxExpiryDays != null
+                  ? `Your company's sharing rules ${policy.requireExpiry ? 'require an end date' : 'limit how long links can last'}${policy.maxExpiryDays != null ? `, up to ${policy.maxExpiryDays} ${policy.maxExpiryDays === 1 ? 'day' : 'days'}` : ''}.`
+                  : undefined
+              }
+            >
+              {options.map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
                 </option>
@@ -164,11 +204,11 @@ export function CreateShareDialog({ nodeId, nodeName, open, onClose }: CreateSha
               <div className="switch-row">
                 <div>
                   <label htmlFor="share-pw-switch">Require a password</label>
-                  <p className="help">Recipients enter it before they can see the files.</p>
+                  <p className="help">{passwordRequired ? 'Your company requires a password on every link.' : 'Recipients enter it before they can see the files.'}</p>
                 </div>
-                <Switch id="share-pw-switch" checked={usePassword} onChange={(e) => setUsePassword(e.target.checked)} />
+                <Switch id="share-pw-switch" checked={passwordOn} disabled={passwordRequired} onChange={(e) => setUsePassword(e.target.checked)} />
               </div>
-              {usePassword && (
+              {passwordOn && (
                 <PasswordField label="Password" value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} />
               )}
               <div className="switch-row">
@@ -204,7 +244,7 @@ export function CreateShareDialog({ nodeId, nodeName, open, onClose }: CreateSha
               <Banner tone="danger">
                 {create.error instanceof ApiError && create.error.code === 'sharing_disabled'
                   ? 'Sharing is turned off for this project.'
-                  : messageOf(create.error, 'The link could not be created. Try again.')}
+                  : reasonOf(create.error, 'The link could not be created. Try again.')}
               </Banner>
             )}
           </>

@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -483,8 +484,7 @@ func TestTeamTransferMaster(t *testing.T) {
 	w := teamSeed(t)
 	m := w.login("mastera")
 	body := gen.TransferMasterRequest{TargetUserId: mustPG(w.memberA).Bytes, Password: strongPW}
-	expect(t, m.do("POST", "/team/transfer-master", body), 403, "reauth_required")
-	expect(t, m.do("POST", "/auth/reauth", gen.ReauthenticateJSONRequestBody{Password: strongPW}), 200, "")
+	// The body password is the step-up: no prior /auth/reauth is needed.
 	expect(t, m.do("POST", "/team/transfer-master", gen.TransferMasterRequest{TargetUserId: mustPG(w.masterA).Bytes, Password: strongPW}), 400, "validation_failed")
 	expect(t, m.do("POST", "/team/transfer-master", gen.TransferMasterRequest{TargetUserId: mustPG(w.mB1).Bytes, Password: strongPW}), 404, "not_found")
 	expect(t, m.do("POST", "/team/transfer-master", gen.TransferMasterRequest{TargetUserId: mustPG(w.memberA).Bytes, Password: "wrong password here"}), 400, "validation_failed")
@@ -503,6 +503,12 @@ func TestTeamTransferMaster(t *testing.T) {
 	expect(t, m.do("POST", "/team/transfer-master", body), 204, "")
 	if a, b := roles(); a != "member" || b != "master" {
 		t.Fatalf("roles: %s %s", a, b)
+	}
+	var protos []string
+	_ = w.e.pool.QueryRow(context.Background(), `SELECT allowed_protocols FROM app.users WHERE id=$1`, mustPG(w.memberA)).Scan(&protos)
+	slices.Sort(protos)
+	if !slices.Equal(protos, []string{"ftps", "sftp"}) {
+		t.Fatalf("new master protocols %v, want the client's set", protos)
 	}
 	if n := w.e.count(`SELECT count(*) FROM app.users WHERE client_id=$1 AND client_role='master' AND status<>'deactivated'`, w.clientA); n != 1 {
 		t.Fatalf("masters: %d", n)

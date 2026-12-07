@@ -84,7 +84,8 @@ function formFrom(b: BrandingAdmin): Form {
   };
 }
 
-const nullable = (s: string) => (s.trim() ? s.trim() : null);
+// An empty string clears an optional field; an absent one leaves it unchanged.
+const nullable = (s: string) => s.trim();
 
 export function BrandingPage() {
   const s = useSession();

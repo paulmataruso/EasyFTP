@@ -31,6 +31,7 @@ import "./audit.css";
 import {
   fetchEvents,
   toFilter,
+  hasNonDateFilter,
   type AuditStatus,
   type AuditEventDetail,
   type AuditEventSummary,
@@ -330,6 +331,7 @@ function AuditContent({
     },
   });
 
+  const bundleBlocked = hasNonDateFilter(filters);
   const page = events.data;
   const rows = page?.items ?? [];
   const start = (cursors.length - 1) * 50 + 1;
@@ -376,8 +378,18 @@ function AuditContent({
                   {
                     id: "bundle",
                     label: "Verifiable bundle (.zip)",
+                    disabled: bundleBlocked,
                     onSelect: () => exp.mutate("bundle"),
                   },
+                  ...(bundleBlocked
+                    ? [
+                        {
+                          type: "label" as const,
+                          label:
+                            "A bundle always covers the whole date range. Clear the other filters to export one.",
+                        },
+                      ]
+                    : []),
                 ]}
                 trigger={(p) => (
                   <Button

@@ -91,3 +91,27 @@ describe('People', () => {
     expect(await screen.findByText("This page isn't available")).toBeInTheDocument()
   })
 })
+
+describe('People password reset', () => {
+  async function menuFor(person: Record<string, unknown>) {
+    mockApi(adminSession(), routes({ 'GET /admin/users': (c: { query: URLSearchParams }) => ({ body: { items: c.query.get('kind') === 'staff' ? [person] : [] } }) }))
+    renderAt('/admin/people')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: `More actions for ${person.display_name}` }))
+    await screen.findByRole('menu')
+  }
+
+  it('offers it for an active person with an email', async () => {
+    await menuFor(marcus)
+    expect(screen.getByRole('menuitem', { name: 'Send password reset' })).toBeInTheDocument()
+  })
+  it('does not offer it for an invited person', async () => {
+    await menuFor({ ...marcus, status: 'invited' })
+    expect(screen.getByRole('menuitem', { name: 'Resend invitation' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Send password reset' })).toBeNull()
+  })
+  it('does not offer it without an email address', async () => {
+    await menuFor({ ...marcus, email: null })
+    expect(screen.queryByRole('menuitem', { name: 'Send password reset' })).toBeNull()
+  })
+})

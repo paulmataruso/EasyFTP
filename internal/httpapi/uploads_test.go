@@ -452,8 +452,16 @@ func TestUploadsLimitsAndNames(t *testing.T) {
 		`INSERT INTO app.settings (section, value, version, updated_at) VALUES ('upload', '{"max_file_bytes":10,"denied_extensions":["exe"],"chunk_mib":32,"abandon_after_hours":24,"max_concurrent_uploads":4,"default_conflict":"prompt"}', 1, now())`); err != nil {
 		t.Fatal(err)
 	}
-	expect(t, u.tusCreate(u.masterA, 11, "project_id", u.pFull.IDString(), "filename", "a.txt"), 413, "file_too_large")
-	expect(t, u.tusCreate(u.masterA, 5, "project_id", u.pFull.IDString(), "filename", "run.EXE"), 400, "name_invalid")
+	rec0 := u.tusCreate(u.masterA, 11, "project_id", u.pFull.IDString(), "filename", "a.txt")
+	expect(t, rec0, 413, "file_too_large")
+	if d, _ := problemOf(t, rec0)["detail"].(string); d != "That file is too large. Files can be up to 10 bytes." {
+		t.Fatalf("file_too_large detail: %q", d)
+	}
+	rec0 = u.tusCreate(u.masterA, 5, "project_id", u.pFull.IDString(), "filename", "run.EXE")
+	expect(t, rec0, 400, "name_invalid")
+	if d, _ := problemOf(t, rec0)["detail"].(string); d != "Files of type .exe are not allowed here." {
+		t.Fatalf("extension detail: %q", d)
+	}
 	rec := u.tusCreate(u.masterA, 5, "project_id", u.pFull.IDString(), "filename", "bad:name.txt")
 	expect(t, rec, 400, "name_invalid")
 	if p := problemOf(t, rec); p["metadata"] == nil {
@@ -754,7 +762,11 @@ func TestUploadsDiskFloorFollowsStorageSettings(t *testing.T) {
 	create := func() *httptest.ResponseRecorder {
 		return u.tusCreate(u.masterA, 10, "project_id", u.pFull.IDString(), "filename", "f"+ids.New()[:6]+".bin")
 	}
-	expect(t, create(), 507, "insufficient_storage") // default 5 %
+	rec507 := create()
+	expect(t, rec507, 507, "insufficient_storage") // default 5 %
+	if d, _ := problemOf(t, rec507)["detail"].(string); d == "" {
+		t.Fatal("insufficient_storage has no detail")
+	}
 	set := func(v string) {
 		if _, err := u.pool.Exec(context.Background(), `INSERT INTO app.settings (section, value, version, updated_at) VALUES ('storage', $1, 1, now())
 			ON CONFLICT (section) DO UPDATE SET value = EXCLUDED.value`, v); err != nil {

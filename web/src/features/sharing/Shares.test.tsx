@@ -98,3 +98,49 @@ describe('shared links page', () => {
     expect(await within(dialog).findByText('Sharing is turned off for this project.')).toBeInTheDocument()
   })
 })
+
+describe('create link with a sharing policy', () => {
+  const open = async (session: ReturnType<typeof fakeSession>, extra: Record<string, unknown> = {}) => {
+    mockApi(session, {
+      'GET /shares': { body: { items: [] } },
+      'GET /nodes/n9': { body: { id: 'n9', kind: 'file', name: 'a.pdf', path: '/a.pdf' } },
+      ...extra,
+    } as never)
+    renderAt('/shares?node=n9&name=a.pdf')
+    return screen.findByRole('dialog', { name: 'Create share link' })
+  }
+  const admin = () => fakeSession({ user: { kind: 'admin' }, capabilities: [] })
+  const policy = { section: 'sharing', version: 1, enabled: true, require_expiry: true, max_expiry_days: 10, require_password: true }
+
+  it('hides Never, caps the expiry choices and requires a password', async () => {
+    const dialog = await open(admin(), { 'GET /admin/settings/sharing': { body: policy } })
+    await waitFor(() => expect(within(dialog).queryByRole('option', { name: 'Never' })).toBeNull())
+    expect(within(dialog).queryByRole('option', { name: 'In 30 days' })).toBeNull()
+    expect(within(dialog).getByRole('option', { name: 'In 7 days' })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Require a password')).toBeDisabled()
+    expect(within(dialog).getByLabelText('Require a password')).toBeChecked()
+    expect(within(dialog).getByRole('button', { name: 'Create link' })).toBeDisabled()
+    await userEvent.type(within(dialog).getByLabelText('Password'), 'steel-erect-2026')
+    expect(within(dialog).getByRole('button', { name: 'Create link' })).toBeEnabled()
+  })
+
+  it('shows the server reason for a policy failure, not the bare status', async () => {
+    const user = userEvent.setup()
+    const dialog = await open(fakeSession(), {
+      'POST /shares': {
+        status: 400,
+        body: { type: 'about:blank', title: 'Bad Request', status: 400, code: 'validation_failed', errors: [{ field: 'expires_at', code: 'too_far', message: 'Links can last at most 10 days.' }] },
+      },
+    })
+    await user.click(within(dialog).getByRole('button', { name: 'Create link' }))
+    expect(await within(dialog).findByText('Links can last at most 10 days.')).toBeInTheDocument()
+    expect(within(dialog).queryByText('Bad Request')).toBeNull()
+  })
+
+  it('explains a scan hold in plain words', async () => {
+    const user = userEvent.setup()
+    const dialog = await open(fakeSession(), { 'POST /shares': problem(409, 'scan_hold', 'Conflict') })
+    await user.click(within(dialog).getByRole('button', { name: 'Create link' }))
+    expect(await within(dialog).findByText(/checked for viruses or was held/)).toBeInTheDocument()
+  })
+})

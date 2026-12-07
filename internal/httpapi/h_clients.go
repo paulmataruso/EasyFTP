@@ -232,7 +232,7 @@ func cpItoa(i int) string { return strconv.Itoa(i) }
 // it is invited: the invitation token is issued and the email queued. With pw
 // the master is active with that password and nothing is sent. It returns the
 // new user id.
-func (s *Server) cpInvitedMaster(ctx context.Context, tx pgx.Tx, p Principal, cid pgtype.UUID, clientName, email, display, username string, pw *usersPassword) (pgtype.UUID, string, error) {
+func (s *Server) cpInvitedMaster(ctx context.Context, tx pgx.Tx, p Principal, cid pgtype.UUID, clientName, email, display, username string, pw *usersPassword, protocols []string) (pgtype.UUID, string, error) {
 	q := store.Queries(tx)
 	uname, err := cpFreeUsername(ctx, q, username, email)
 	if err != nil {
@@ -241,7 +241,7 @@ func (s *Server) cpInvitedMaster(ctx context.Context, tx pgx.Tx, p Principal, ci
 	uid := ids.NewUUID()
 	if _, err := q.CreateUser(ctx, sqlc.CreateUserParams{
 		ID: uid, Kind: "client", Username: uname, Email: usersOptText(email), DisplayName: display, Status: "invited",
-		ClientID: cid, ClientRole: cpPGText("master"), AllowedProtocols: []string{}, SecurityStamp: newStamp(),
+		ClientID: cid, ClientRole: cpPGText("master"), AllowedProtocols: append([]string{}, protocols...), SecurityStamp: newStamp(),
 		CreatedBy: cpActorUUID(p),
 	}); err != nil {
 		return pgtype.UUID{}, "", err
@@ -498,7 +498,7 @@ func (s *Server) CreateClient(ctx context.Context, req gen.CreateClientRequestOb
 			auditlog.NewValue(map[string]any{"name": name, "code": code}))); err != nil {
 			return err
 		}
-		muid, _, err := s.cpInvitedMaster(ctx, tx, p, cid, name, email, display, username, masterPW)
+		muid, _, err := s.cpInvitedMaster(ctx, tx, p, cid, name, email, display, username, masterPW, protos)
 		if err != nil {
 			return err
 		}
@@ -695,6 +695,15 @@ func (s *Server) UpdateClient(ctx context.Context, req gen.UpdateClientRequestOb
 		}
 		if b.AllowedProtocols != nil {
 			if err := q.SetClientUsersProtocols(ctx, sqlc.SetClientUsersProtocolsParams{Allowed: prm.AllowedProtocols, ClientID: prm.ID}); err != nil {
+				return err
+			}
+			// The master always holds the client's full set, so a widened set
+			// reaches the master (members keep theirs: they may be restricted).
+			if m, err := q.GetClientMaster(ctx, prm.ID); err == nil {
+				if _, err := q.SetUserProtocols(ctx, sqlc.SetUserProtocolsParams{ID: m.ID, AllowedProtocols: append([]string{}, cur.AllowedProtocols...)}); err != nil {
+					return err
+				}
+			} else if !errors.Is(err, store.ErrNotFound) {
 				return err
 			}
 		}
@@ -996,9 +1005,13 @@ func (s *Server) ReplaceClientMaster(ctx context.Context, req gen.ReplaceClientM
 			if _, err := q.SetUserClientRole(ctx, sqlc.SetUserClientRoleParams{ID: target.ID, ClientRole: cpPGText("master")}); err != nil {
 				return err
 			}
+			// A master holds the client's full protocol set (permissions.md section 6).
+			if _, err := q.SetUserProtocols(ctx, sqlc.SetUserProtocolsParams{ID: target.ID, AllowedProtocols: append([]string{}, cl.AllowedProtocols...)}); err != nil {
+				return err
+			}
 			newID, newName = ids.String(target.ID), target.Username
 		} else {
-			uid, uname, err := s.cpInvitedMaster(ctx, tx, p, cid, cl.Name, email, display, username, masterPW)
+			uid, uname, err := s.cpInvitedMaster(ctx, tx, p, cid, cl.Name, email, display, username, masterPW, cl.AllowedProtocols)
 			if err != nil {
 				return err
 			}

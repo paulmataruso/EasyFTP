@@ -228,7 +228,7 @@ func (s *Server) CreateProject(ctx context.Context, req gen.CreateProjectRequest
 	if name == "" || len(name) > 200 {
 		return nil, validation("name", "invalid", "Enter a name up to 200 characters")
 	}
-	if b.PrimaryClientId == nil {
+	if b.PrimaryClientId == (gen.Uuid{}) {
 		return nil, validation("primary_client_id", "required", "A project needs a primary client")
 	}
 	if b.QuotaBytes != nil && *b.QuotaBytes < 1 {
@@ -271,7 +271,7 @@ func (s *Server) CreateProject(ctx context.Context, req gen.CreateProjectRequest
 	if b.QuotaBytes != nil {
 		quota = pgtype.Int8{Int64: *b.QuotaBytes, Valid: true}
 	}
-	client := cpClientID(*b.PrimaryClientId)
+	client := cpClientID(b.PrimaryClientId)
 
 	pid, key := ids.NewUUID(), ids.NewUUID()
 	pids := ids.String(pid)

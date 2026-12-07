@@ -342,7 +342,15 @@ func intersect(a, b []string) []string {
 	return out
 }
 
+// loadIPRules loads the protocol-scope ip rules, but only while the security
+// setting protocol_ip_allowlist_enabled is on; with it off the rules are
+// stored and ignored. Both the setting and the rules move the access revision
+// that keys the cached view, so a change is picked up on the next call.
 func (b *Builder) loadIPRules(ctx context.Context, v *view) error {
+	on, err := b.protocolAllowlistOn(ctx)
+	if err != nil || !on {
+		return err
+	}
 	rows, err := b.q.ListProtocolIPRules(ctx)
 	if err != nil {
 		return err
@@ -359,6 +367,23 @@ func (b *Builder) loadIPRules(ctx context.Context, v *view) error {
 		}
 	}
 	return nil
+}
+
+func (b *Builder) protocolAllowlistOn(ctx context.Context) (bool, error) {
+	row, err := b.q.GetSettingsSection(ctx, "security")
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			return false, nil
+		}
+		return false, err
+	}
+	var doc struct {
+		On bool `json:"protocol_ip_allowlist_enabled"`
+	}
+	if err := json.Unmarshal(row.Value, &doc); err != nil {
+		return false, fmt.Errorf("provision: security settings: %w", err)
+	}
+	return doc.On, nil
 }
 
 // projectsFor computes the user's protocol view with authz from the loaded

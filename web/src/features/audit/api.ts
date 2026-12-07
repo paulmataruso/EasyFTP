@@ -43,6 +43,9 @@ export const toFilter = (f: Filters): AuditFilter => ({
   correlation_id: f.correlationId,
 })
 
+/** True when anything besides the date range narrows the log. A verifiable bundle can't be filtered like that. */
+export const hasNonDateFilter = (f: Filters): boolean => Object.entries(toFilter(f)).some(([k, v]) => k !== 'from' && k !== 'to' && v != null && v !== '')
+
 export async function fetchEvents(f: Filters, cursor: string | undefined) {
   return unwrap(
     await client.GET('/admin/audit/events', {

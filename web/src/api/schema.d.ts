@@ -3135,6 +3135,8 @@ export interface components {
                 insecure_transport?: boolean;
                 /** @description SMTP is configured (settings section `email`), so invitation and reset emails can be delivered. Company users only; omitted for client users. */
                 email_configured?: boolean;
+                /** @description Protocols enabled globally (settings section `protocols`), in the order sftp, ftps, ftp, webdav. Company users only; omitted for client users. */
+                protocols_enabled?: components["schemas"]["Protocol"][];
             };
         };
         ReauthRequest: {

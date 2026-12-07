@@ -65,6 +65,8 @@ export interface UploadStore {
   subscribe: (fn: () => void) => () => void
   getSnapshot: () => UploadState
   add: (entries: UploadEntry[], dest: UploadDest, conflict: ConflictPolicy) => string[]
+  /** Lists files that were refused before uploading (blocked type, over the size limit) as failed items with a reason. */
+  addRejected: (rejected: { entry: UploadEntry; message: string }[], dest: UploadDest, conflict: ConflictPolicy) => void
   pause: (id: string) => void
   resume: (id: string) => void
   retry: (id: string) => void
@@ -176,6 +178,15 @@ export function createUploadStore(initialFactory: DriverFactory, maxConcurrent =
       if (created.length > 0) set({ items: [...state.items, ...created] })
       pump()
       return created.map((c) => c.id)
+    },
+    addRejected(rejected, dest, conflict) {
+      if (rejected.length === 0) return
+      const created = rejected.map(({ entry, message }): UploadItem => {
+        const id = `up-${++seq}`
+        files.set(id, entry.file)
+        return { id, name: entry.file.name, size: entry.file.size, relativePath: entry.relativePath ?? '', dest, conflict, status: 'failed', loaded: 0, rate: 0, message, startedAt: now() }
+      })
+      set({ items: [...state.items, ...created] })
     },
     pause(id) {
       const it = get(id)

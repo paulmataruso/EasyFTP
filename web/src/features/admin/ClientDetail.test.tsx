@@ -63,3 +63,58 @@ describe('Client detail', { timeout: 15000 }, () => {
     expect(screen.queryByRole('button', { name: 'Suspend client' })).not.toBeInTheDocument()
   })
 })
+
+describe('Client detail password reset', { timeout: 15000 }, () => {
+  const person = (over: Record<string, unknown>) => ({ id: 'u1', kind: 'client', username: 'x', display_name: 'Omar Haddad', email: 'omar@harbor.test', status: 'active', client_role: 'member', allowed_protocols: ['sftp'], created_at: '2026-10-01T00:00:00Z', ...over })
+  async function menu(over: Record<string, unknown>) {
+    mockApi(adminSession(), { 'GET /admin/clients/c1': { body: detail }, 'GET /admin/users': { body: { items: [person(over)] } } })
+    renderAt('/admin/clients/c1')
+    await userEvent.click(await screen.findByRole('tab', { name: /People/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Omar Haddad' }, { timeout: 8000 }))
+    await screen.findByRole('menu')
+  }
+  it('is offered for an active person with an email', async () => {
+    await menu({})
+    expect(screen.getByRole('menuitem', { name: 'Send password reset email' })).toBeInTheDocument()
+  })
+  it('is not offered for a suspended person', async () => {
+    await menu({ status: 'suspended' })
+    expect(screen.queryByRole('menuitem', { name: 'Send password reset email' })).toBeNull()
+  })
+  it('is not offered without an email address', async () => {
+    await menu({ email: null })
+    expect(screen.queryByRole('menuitem', { name: 'Send password reset email' })).toBeNull()
+  })
+})
+
+describe('Client detail edits and invites', { timeout: 15000 }, () => {
+  it('sends empty strings, not null, to clear contact fields', async () => {
+    const full = { ...detail, contact_name: 'Dana', contact_email: 'd@harbor.test', contact_phone: '555', notes: 'n' }
+    const calls = mockApi(adminSession(), { 'GET /admin/clients/c1': { body: full }, 'GET /admin/users': { body: { items: [] } }, 'PATCH /admin/clients/c1': { body: full } })
+    renderAt('/admin/clients/c1')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const dlg = await screen.findByRole('dialog')
+    await user.clear(within(dlg).getByLabelText('Contact name'))
+    await user.clear(within(dlg).getByLabelText('Contact phone'))
+    await user.click(within(dlg).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
+    const body = calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>
+    expect(body.contact_name).toBe('')
+    expect(body.contact_phone).toBe('')
+  })
+
+  it('adds a team member without restricting file transfer apps', async () => {
+    const calls = mockApi(adminSession(), { 'GET /admin/clients/c1': { body: detail }, 'GET /admin/users': { body: { items: [] } }, 'POST /admin/clients/c1/users': { status: 201, body: { id: 'u5' } } })
+    renderAt('/admin/clients/c1')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: /People/ }))
+    await user.click(await screen.findByRole('button', { name: /Add team member|Invite/ }))
+    const dlg = await screen.findByRole('dialog', { name: 'Add team member' })
+    await user.type(within(dlg).getByLabelText('Name'), 'Sam Roe')
+    await user.type(within(dlg).getByLabelText('Email'), 'sam@harbor.test')
+    await user.click(within(dlg).getByRole('button', { name: 'Send invitation' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/admin/clients/c1/users')).toBe(true))
+    expect(calls.find((c) => c.path === '/admin/clients/c1/users')!.body).not.toHaveProperty('allowed_protocols')
+  })
+})

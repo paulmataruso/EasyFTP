@@ -2712,14 +2712,14 @@ type BrandingAssetUpload struct {
 // BrandingAssetVariant defines model for BrandingAssetVariant.
 type BrandingAssetVariant string
 
-// BrandingDraftFields defines model for BrandingDraftFields.
+// BrandingDraftFields Absent leaves a field unchanged; an empty string clears an optional text field.
 type BrandingDraftFields struct {
 	BrandColor   *string `json:"brand_color,omitempty"`
 	CompanyName  *string `json:"company_name,omitempty"`
-	EmailFooter  *string `json:"email_footer"`
-	SupportEmail *string `json:"support_email"`
-	SupportPhone *string `json:"support_phone"`
-	Tagline      *string `json:"tagline"`
+	EmailFooter  *string `json:"email_footer,omitempty"`
+	SupportEmail *string `json:"support_email,omitempty"`
+	SupportPhone *string `json:"support_phone,omitempty"`
+	Tagline      *string `json:"tagline,omitempty"`
 }
 
 // BrandingDraftView defines model for BrandingDraftView.
@@ -3014,12 +3014,12 @@ type CreateProjectRequest struct {
 	Description *string `json:"description,omitempty"`
 
 	// InitialFolders Top-level folders to create (the folder template, for example 01 Contracts ... 07 Closeout). Each name is validated.
-	InitialFolders  *[]string           `json:"initial_folders,omitempty"`
-	Name            string              `json:"name"`
-	PrimaryClientId *openapi_types.UUID `json:"primary_client_id"`
-	QuotaBytes      *int64              `json:"quota_bytes"`
-	SharingEnabled  *bool               `json:"sharing_enabled,omitempty"`
-	SiteAddress     *string             `json:"site_address,omitempty"`
+	InitialFolders  *[]string          `json:"initial_folders,omitempty"`
+	Name            string             `json:"name"`
+	PrimaryClientId openapi_types.UUID `json:"primary_client_id"`
+	QuotaBytes      *int64             `json:"quota_bytes"`
+	SharingEnabled  *bool              `json:"sharing_enabled,omitempty"`
+	SiteAddress     *string            `json:"site_address,omitempty"`
 }
 
 // CreateStaffUserRequest `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted.
@@ -3304,10 +3304,12 @@ type GrantHolderPrincipalType string
 
 // GrantUpdate defines model for GrantUpdate.
 type GrantUpdate struct {
-	CanShare    *bool           `json:"can_share,omitempty"`
-	ExpiresAt   *DateTimeOrNull `json:"expires_at"`
-	Permissions *[]Permission   `json:"permissions,omitempty"`
-	Profile     *Profile        `json:"profile,omitempty"`
+	CanShare *bool `json:"can_share,omitempty"`
+
+	// ExpiresAt Absent leaves the expiry unchanged; null removes it (no expiry).
+	ExpiresAt   NullableTime  `json:"expires_at"`
+	Permissions *[]Permission `json:"permissions,omitempty"`
+	Profile     *Profile      `json:"profile,omitempty"`
 }
 
 // InitialPassword A password the admin sets instead of emailing an invitation or reset link. Must meet the password policy (400, field `password`).
@@ -4264,6 +4266,9 @@ type SessionInfo struct {
 		// ProtocolsAvailable Intersection of globally enabled protocols and the user's allowed protocols. Drives the sidebar 'Connect' link.
 		ProtocolsAvailable []Protocol `json:"protocols_available"`
 
+		// ProtocolsEnabled Protocols enabled globally (settings section `protocols`), in the order sftp, ftps, ftp, webdav. Company users only; omitted for client users.
+		ProtocolsEnabled *[]Protocol `json:"protocols_enabled,omitempty"`
+
 		// SharingEnabled Global sharing switch (settings section `sharing`) AND the caller's client switch. Per-project and per-grant switches are reported on each project.
 		SharingEnabled        bool  `json:"sharing_enabled"`
 		UploadRequestsEnabled *bool `json:"upload_requests_enabled,omitempty"`
@@ -4827,14 +4832,16 @@ type UnlockShareRequest struct {
 
 // UpdateClientRequest defines model for UpdateClientRequest.
 type UpdateClientRequest struct {
-	Address          *string     `json:"address"`
+	Address          *string     `json:"address,omitempty"`
 	AllowedProtocols *[]Protocol `json:"allowed_protocols,omitempty"`
 	Code             *string     `json:"code,omitempty"`
-	ContactEmail     *string     `json:"contact_email"`
-	ContactName      *string     `json:"contact_name"`
-	ContactPhone     *string     `json:"contact_phone"`
+	ContactEmail     *string     `json:"contact_email,omitempty"`
+	ContactName      *string     `json:"contact_name,omitempty"`
+	ContactPhone     *string     `json:"contact_phone,omitempty"`
 	Name             *string     `json:"name,omitempty"`
-	Notes            *string     `json:"notes"`
+
+	// Notes Optional text fields (contact_*, address, notes): absent leaves the value unchanged; an empty string clears it.
+	Notes *string `json:"notes,omitempty"`
 
 	// Sharing Per-client sharing switches (the global and per-project switches also apply).
 	Sharing *struct {
@@ -4851,11 +4858,15 @@ type UpdateMemberRequest struct {
 
 // UpdateProjectRequest defines model for UpdateProjectRequest.
 type UpdateProjectRequest struct {
-	Code            *string             `json:"code,omitempty"`
-	Description     *string             `json:"description"`
+	Code *string `json:"code,omitempty"`
+
+	// Description Empty string clears.
+	Description     *string             `json:"description,omitempty"`
 	Name            *string             `json:"name,omitempty"`
-	PrimaryClientId *openapi_types.UUID `json:"primary_client_id"`
-	SiteAddress     *string             `json:"site_address"`
+	PrimaryClientId *openapi_types.UUID `json:"primary_client_id,omitempty"`
+
+	// SiteAddress Empty string clears.
+	SiteAddress *string `json:"site_address,omitempty"`
 }
 
 // UpdateUserRequest defines model for UpdateUserRequest.

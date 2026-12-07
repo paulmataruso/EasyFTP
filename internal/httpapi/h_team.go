@@ -1035,9 +1035,8 @@ func (s *Server) TransferClientMaster(ctx context.Context, req gen.TransferClien
 	if err != nil {
 		return nil, err
 	}
-	if err := s.requireStepUp(ctx); err != nil {
-		return nil, err
-	}
+	// No requireStepUp: the body password, verified below, is the step-up
+	// (the same as ReplaceClientMaster).
 	if req.Body == nil {
 		return nil, validation("body", "required", "A body is required")
 	}
@@ -1084,6 +1083,14 @@ func (s *Server) TransferClientMaster(ctx context.Context, req gen.TransferClien
 			return err
 		}
 		if _, err := q.RevokeAllMemberAccess(ctx, tgt.ID); err != nil {
+			return err
+		}
+		// A master holds the client's full protocol set.
+		cl, err := q.GetClient(ctx, cid)
+		if err != nil {
+			return err
+		}
+		if _, err := q.SetUserProtocols(ctx, sqlc.SetUserProtocolsParams{ID: tgt.ID, AllowedProtocols: append([]string{}, cl.AllowedProtocols...)}); err != nil {
 			return err
 		}
 		return s.writeAudit(ctx, tx, auditlog.New(ctx, "account.client.master.transferred", audit.OutcomeSuccess,

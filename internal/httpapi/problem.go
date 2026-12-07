@@ -50,8 +50,12 @@ func WriteProblem(w http.ResponseWriter, r *http.Request, p *ProblemError) {
 		Status: p.Status,
 		Code:   p.Code,
 	}
-	if p.Detail != "" {
-		body.Detail = &p.Detail
+	detail := p.Detail
+	if detail == "" {
+		detail = problemDetail(p)
+	}
+	if detail != "" {
+		body.Detail = &detail
 	}
 	if len(p.Errors) > 0 {
 		body.Errors = &p.Errors

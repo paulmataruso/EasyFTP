@@ -149,3 +149,20 @@ describe('audit log', () => {
     expect(await screen.findByText("This page isn't available")).toBeInTheDocument()
   })
 })
+
+describe('audit bundle export', { timeout: 15000 }, () => {
+  it('is available with only a date range and unavailable once another filter is set', async () => {
+    const user = userEvent.setup()
+    mockApi(session(), { ...base, 'GET /admin/audit/events': { body: { items: [] } } })
+    renderAt('/admin/audit')
+    await user.click(await screen.findByRole('button', { name: /Export/ }))
+    expect(await screen.findByRole('menuitem', { name: 'Verifiable bundle (.zip)' })).not.toHaveAttribute('aria-disabled', 'true')
+    await user.keyboard('{Escape}')
+    await user.type(screen.getByLabelText('Search audit log'), 'drawings')
+    await waitFor(() => expect(screen.getByRole('button', { name: /Export/ })).toBeInTheDocument())
+    await new Promise((r) => setTimeout(r, 700)) // the search box applies after a short pause
+    await user.click(screen.getByRole('button', { name: /Export/ }))
+    expect(await screen.findByRole('menuitem', { name: 'Verifiable bundle (.zip)' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByText(/A bundle always covers the whole date range/)).toBeInTheDocument()
+  })
+})

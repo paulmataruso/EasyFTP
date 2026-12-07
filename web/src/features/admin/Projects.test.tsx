@@ -85,11 +85,12 @@ describe('admin projects', () => {
   })
 
   it('shows what to fix instead of the bare status on a validation error', async () => {
-    mockApi(staffSession(['projects.view_all', 'projects.manage']), {
+    mockApi(staffSession(['projects.view_all', 'projects.manage', 'clients.view']), {
       'GET /admin/projects': { body: { items: [] } },
+      'GET /admin/clients': { body: { items: [{ id: 'c1', name: 'Harbor Health Group', code: 'HHG', status: 'active' }], next_cursor: null } },
       'POST /admin/projects': {
         status: 400,
-        body: { type: 'about:blank', title: 'Bad Request', status: 400, detail: 'Bad Request', code: 'validation_failed', errors: [{ field: 'primary_client_id', code: 'required', message: 'A project needs a primary client' }] },
+        body: { type: 'about:blank', title: 'Bad Request', status: 400, detail: 'Bad Request', code: 'validation_failed', errors: [{ field: 'code', code: 'taken', message: 'That project code is already in use' }] },
       },
     })
     const user = userEvent.setup()
@@ -98,9 +99,40 @@ describe('admin projects', () => {
     const dlg = await screen.findByRole('dialog', { name: 'New project', hidden: true })
     await user.type(within(dlg).getByLabelText('Project name'), 'New Site')
     await user.type(within(dlg).getByLabelText('Project code'), 'NS-1')
+    await within(dlg).findByRole('option', { name: 'Harbor Health Group' })
+    await user.selectOptions(within(dlg).getByLabelText('Client'), 'c1')
     await user.click(within(dlg).getByRole('button', { name: 'Create project' }))
-    expect(await within(dlg).findByText('A project needs a primary client')).toBeInTheDocument()
+    expect((await within(dlg).findAllByText('That project code is already in use')).length).toBeGreaterThan(0)
     expect(within(dlg).queryByText('Bad Request')).toBeNull()
+  })
+
+  it('explains and blocks creating a project without permission to view clients', async () => {
+    mockApi(staffSession(['projects.view_all', 'projects.manage']), { 'GET /admin/projects': { body: { items: [] } } })
+    const user = userEvent.setup()
+    renderAt('/admin/projects')
+    await user.click(await screen.findByRole('button', { name: 'New project' }))
+    const dlg = await screen.findByRole('dialog', { name: 'New project', hidden: true })
+    await user.type(within(dlg).getByLabelText('Project name'), 'New Site')
+    await user.type(within(dlg).getByLabelText('Project code'), 'NS-1')
+    expect(within(dlg).getByText(/You need permission to view clients to create a project/)).toBeInTheDocument()
+    expect(within(dlg).getByRole('button', { name: 'Create project' })).toBeDisabled()
+  })
+
+  it('offers every client when there are more than one page of them', async () => {
+    const calls = mockApi(staffSession(['projects.view_all', 'projects.manage', 'clients.view']), {
+      'GET /admin/projects': { body: { items: [] } },
+      'GET /admin/clients': (c) =>
+        c.query.get('cursor')
+          ? { body: { items: [{ id: 'c2', name: 'Second Page Co', code: 'SP', status: 'active' }], next_cursor: null } }
+          : { body: { items: [{ id: 'c1', name: 'First Page Co', code: 'FP', status: 'active' }], next_cursor: 'abc' } },
+    })
+    const user = userEvent.setup()
+    renderAt('/admin/projects')
+    await user.click(await screen.findByRole('button', { name: 'New project' }))
+    const dlg = await screen.findByRole('dialog', { name: 'New project', hidden: true })
+    expect(await within(dlg).findByRole('option', { name: 'Second Page Co' })).toBeInTheDocument()
+    expect(within(dlg).getByRole('option', { name: 'First Page Co' })).toBeInTheDocument()
+    expect(calls.filter((c) => c.path === '/admin/clients')).toHaveLength(2)
   })
 
   it('gives staff without projects.view_all the not-found page', async () => {

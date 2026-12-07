@@ -2,16 +2,26 @@
 
 import { client, unwrap } from '../../api/client'
 import { queryClient } from '../../queryClient'
-import { fetchUploadConfig, keys, type ConflictPolicy } from './api'
+import { fetchUploadConfig, keys, uploadProblem, type ConflictPolicy } from './api'
 import { uploads, type UploadDest, type UploadEntry } from './uploadStore'
 
 /**
  * Checks for name conflicts, asks what to do when the server's policy is "prompt", then queues the uploads.
  * Returns the number of files queued.
  */
-export async function startUploads(entries: UploadEntry[], dest: UploadDest): Promise<number> {
-  if (entries.length === 0) return 0
+export async function startUploads(allEntries: UploadEntry[], dest: UploadDest): Promise<number> {
+  if (allEntries.length === 0) return 0
   const config = await queryClient.fetchQuery({ queryKey: keys.uploadConfig(), queryFn: fetchUploadConfig, staleTime: 5 * 60_000 }).catch(() => null)
+  // Refuse blocked file types and oversize files up front, with the reason shown in the upload panel.
+  const rejected: { entry: UploadEntry; message: string }[] = []
+  const entries: UploadEntry[] = []
+  for (const e of allEntries) {
+    const why = uploadProblem(e.file, config)
+    if (why) rejected.push({ entry: e, message: why })
+    else entries.push(e)
+  }
+  uploads.addRejected(rejected, dest, 'keep_both')
+  if (entries.length === 0) return 0
   const configured = config?.default_conflict ?? 'prompt'
 
   // Only files placed directly in the destination are pre-checked; folder uploads merge by the server's policy.

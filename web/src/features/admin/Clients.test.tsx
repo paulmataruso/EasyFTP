@@ -62,6 +62,41 @@ describe('Clients list', { timeout: 15000 }, () => {
     expect(await screen.findByRole('heading', { name: 'Acme' })).toBeInTheDocument()
   })
 
+  it('offers the globally enabled file transfer apps, SFTP checked, and sends the choice', async () => {
+    const calls = mockApi(adminSession(), {
+      'GET /admin/clients': { body: { items: [] } },
+      'POST /admin/clients': { status: 201, body: { ...client1, id: 'c9', name: 'Acme' } },
+      'GET /admin/clients/c9': { body: { ...client1, id: 'c9', name: 'Acme' } },
+      'GET /admin/users': { body: { items: [] } },
+    })
+    renderAt('/admin/clients')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'New client' }))
+    expect(screen.getByLabelText('SFTP')).toBeChecked()
+    expect(screen.getByLabelText('FTPS')).not.toBeChecked()
+    expect(screen.getByLabelText('WebDAV')).not.toBeChecked()
+    expect(screen.queryByLabelText(/Plain FTP/)).toBeNull()
+    await user.click(screen.getByLabelText('WebDAV'))
+    await user.type(screen.getByLabelText('Client name'), 'Acme')
+    await user.type(screen.getByLabelText('Master name'), 'Ann Lee')
+    await user.type(screen.getByLabelText('Master email'), 'ann@acme.test')
+    await user.click(screen.getByRole('button', { name: 'Create client' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/admin/clients')).toBe(true))
+    expect((calls.find((c) => c.method === 'POST')!.body as { allowed_protocols: string[] }).allowed_protocols).toEqual(['sftp', 'webdav'])
+  })
+
+  it('offers the system-wide apps even though the admin has no file transfer access of their own', async () => {
+    mockApi(adminSession({ features: { sharing_enabled: true, protocols_available: [], protocols_enabled: ['sftp', 'ftps', 'webdav'] } }), {
+      'GET /admin/clients': { body: { items: [] } },
+    })
+    renderAt('/admin/clients')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'New client' }))
+    expect(screen.getByLabelText('SFTP')).toBeChecked()
+    expect(screen.getByLabelText('FTPS')).not.toBeChecked()
+    expect(screen.getByLabelText('WebDAV')).not.toBeChecked()
+  })
+
   it('hides New client without clients.manage', async () => {
     mockApi(staffSession(['clients.view']), { 'GET /admin/clients': { body: { items: [client1] } } })
     renderAt('/admin/clients')

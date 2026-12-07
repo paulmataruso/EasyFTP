@@ -120,6 +120,17 @@ func (c *core) sessionInfo(ctx context.Context, u *authn.User, s *authn.Session)
 			return gen.SessionInfo{}, err
 		}
 		info.Features.EmailConfigured = ptr(err == nil && mail.SettingsConfigured(raw))
+		gs, err := c.acctGlobalProtocols(ctx)
+		if err != nil {
+			return gen.SessionInfo{}, err
+		}
+		enabled := []gen.Protocol{}
+		for _, p := range []gen.Protocol{gen.ProtocolSftp, gen.ProtocolFtps, gen.ProtocolFtp, gen.ProtocolWebdav} {
+			if gs.enabled[string(p)] {
+				enabled = append(enabled, p)
+			}
+		}
+		info.Features.ProtocolsEnabled = &enabled
 	}
 	return info, nil
 }

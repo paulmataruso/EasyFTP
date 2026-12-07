@@ -668,6 +668,9 @@ func (s *Server) CreateClientUser(ctx context.Context, req gen.CreateClientUserR
 		if cl.Status == "archived" {
 			return usersConflict("client_archived")
 		}
+		if b.AllowedProtocols == nil {
+			protocols = append([]string{}, cl.AllowedProtocols...) // default: what the client has
+		}
 		if !usersWithin(protocols, cl.AllowedProtocols) {
 			return validation("allowed_protocols", "protocol_not_allowed", "The client is not allowed those protocols")
 		}
@@ -678,6 +681,7 @@ func (s *Server) CreateClientUser(ctx context.Context, req gen.CreateClientUserR
 		if _, err := q.GetClientMaster(ctx, cid); errors.Is(err, store.ErrNotFound) {
 			role = pgtype.Text{String: "master", Valid: true}
 			accessMode = pgtype.Text{}
+			protocols = append([]string{}, cl.AllowedProtocols...) // a master holds the client's full set
 		} else if err != nil {
 			return err
 		} else if b.Access != nil {

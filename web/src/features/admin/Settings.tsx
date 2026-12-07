@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { ApiError, client, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'
 import { Icon } from '../../components/Icon'
-import { Badge, Banner, Button, CopyField, FormRow, RadioCard, Skeleton, Switch, useToast } from '../../components/ui'
+import { Badge, Banner, Button, CopyField, FieldError, FormRow, RadioCard, Skeleton, Switch, useToast } from '../../components/ui'
 import { NotFoundPage } from '../../routes/NotFound'
 import { can, sessionQuery, useSession, type Capability, type SessionInfo } from '../../session'
-import { AdminPage, FormError, errorMessage, formatDate, useReauth } from './lib'
+import { IpRules } from './IpRules'
+import { AdminPage, FormError, errorMessage, fieldErrors, formatDate, useReauth } from './lib'
 
 type Section = components['schemas']['SettingsSection']
 type Doc = Record<string, unknown> & { section: Section; version: number }
@@ -60,6 +61,11 @@ function useSection(section: Section) {
   const [conflict, setConflict] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [saving, setSaving] = useState(false)
+  // Number inputs the person emptied. They are kept out of the draft's numbers so an empty box never becomes 0 silently.
+  const [blank, setBlank] = useState<string[]>([])
+  const [localErrors, setLocalErrors] = useState<Record<string, string>>({})
+  // Paths of the rows on screen, so errors that match no row can still be shown in the banner.
+  const rows = useRef(new Set<string>())
   const value = draft ?? q.data
   return {
     section,
@@ -69,6 +75,18 @@ function useSection(section: Section) {
     conflict,
     error,
     saving,
+    rows,
+    fieldErrs: { ...fieldErrors(error), ...localErrors } as Record<string, string>,
+    markBlank: (path: string[], isBlank: boolean) => {
+      const k = path.join('.')
+      setBlank((b) => (isBlank ? (b.includes(k) ? b : [...b, k]) : b.filter((x) => x !== k)))
+      setLocalErrors((e) => {
+        if (isBlank || !(k in e)) return e
+        const rest = { ...e }
+        delete rest[k]
+        return rest
+      })
+    },
     get: (path: string[]) => getIn(value, path),
     set: (path: string[], v: unknown) => {
       if (value) setDraft(setIn(value, path, v))
@@ -76,15 +94,23 @@ function useSection(section: Section) {
     discard: () => {
       setDraft(null)
       setError(null)
+      setBlank([])
+      setLocalErrors({})
     },
     reload: async () => {
       setDraft(null)
       setConflict(false)
       setError(null)
+      setBlank([])
+      setLocalErrors({})
       await q.refetch()
     },
     save: async (): Promise<boolean> => {
       if (!draft) return true
+      if (blank.length > 0) {
+        setLocalErrors(Object.fromEntries(blank.map((k) => [k, 'Enter a number.'])))
+        return false
+      }
       setSaving(true)
       setError(null)
       try {
@@ -95,6 +121,8 @@ function useSection(section: Section) {
         // These sections feed session.features (sharing menu, protocol list, insecure-transport banner).
         if (FEATURE_SECTIONS.has(section)) void qc.invalidateQueries({ queryKey: sessionQuery.queryKey })
         setDraft(null)
+        setBlank([])
+        setLocalErrors({})
         return true
       } catch (e) {
         if (e instanceof ApiError && e.code === 'version_conflict') setConflict(true)
@@ -132,9 +160,18 @@ function Savebar({ handles }: { handles: Handle[] }) {
   )
 }
 
+const matchesRow = (rows: Set<string>, field: string) => {
+  for (const r of rows) if (field === r || field.startsWith(r + '[')) return true
+  return false
+}
+
 function Notices({ handles }: { handles: Handle[] }) {
   const conflict = handles.find((h) => h.conflict)
   const err = handles.find((h) => h.error)
+  const blanks = handles.find((h) => Object.keys(h.fieldErrs).length > 0 && !h.error)
+  // Errors tied to a row show under that row. Anything else (or a non-validation failure) goes in the banner.
+  const loose = err ? Object.entries(err.fieldErrs).filter(([f]) => !matchesRow(err.rows.current, f)) : []
+  const hasFields = !!err && Object.keys(err.fieldErrs).length > 0
   return (
     <>
       {conflict && (
@@ -142,7 +179,16 @@ function Notices({ handles }: { handles: Handle[] }) {
           <b>These settings changed while you were editing.</b> Reload to see the latest version. Your edits will be discarded.
         </Banner>
       )}
-      {err && <FormError error={err.error} />}
+      {err && !hasFields && <FormError error={err.error} />}
+      {err && hasFields && (
+        <Banner tone="danger">
+          <b>These settings were not saved.</b> Fix the rows marked below and save again.
+          {loose.map(([f, m]) => (
+            <div key={f}>{m}</div>
+          ))}
+        </Banner>
+      )}
+      {blanks && <Banner tone="danger"><b>These settings were not saved.</b> Fix the rows marked below and save again.</Banner>}
     </>
   )
 }
@@ -181,6 +227,9 @@ function Gatekeeper({ handles, children }: { handles: Handle[]; children: ReactN
 
 interface Field {
   path: string[]
+  /** Server limits, used for the number input's min/max. */
+  min?: number
+  max?: number
   label: string
   help?: string
   kind: 'switch' | 'number' | 'text' | 'select' | 'list' | 'secret'
@@ -191,6 +240,9 @@ interface Field {
 function FieldRow({ h, f }: { h: Handle; f: Field }) {
   const id = `${h.section}-${f.path.join('-')}`
   const v = h.get(f.path)
+  const key = f.path.join('.')
+  h.rows.current.add(key)
+  const error = h.fieldErrs[key] ?? Object.entries(h.fieldErrs).find(([k]) => k.startsWith(key + '['))?.[1]
   let control: ReactNode
   switch (f.kind) {
     case 'switch':
@@ -203,9 +255,15 @@ function FieldRow({ h, f }: { h: Handle; f: Field }) {
           className="input input--sm"
           style={{ width: 120, textAlign: 'right' }}
           type="number"
-          min={0}
+          min={f.min ?? 0}
+          max={f.max}
+          aria-invalid={error ? true : undefined}
           value={typeof v === 'number' ? v : ''}
-          onChange={(e) => h.set(f.path, e.target.value === '' ? (f.nullable ? null : 0) : Number(e.target.value))}
+          onChange={(e) => {
+            const empty = e.target.value === ''
+            h.markBlank(f.path, empty && !f.nullable)
+            h.set(f.path, empty ? null : Number(e.target.value))
+          }}
         />
       )
       break
@@ -239,7 +297,7 @@ function FieldRow({ h, f }: { h: Handle; f: Field }) {
       control = <input id={id} className="input input--sm" style={{ width: 280 }} value={typeof v === 'string' ? v : ''} onChange={(e) => h.set(f.path, e.target.value)} />
   }
   return (
-    <FormRow label={f.label} help={f.help} htmlFor={id} wide={f.kind !== 'switch'}>
+    <FormRow label={f.label} help={f.help} htmlFor={id} wide={f.kind !== 'switch'} error={error}>
       {control}
     </FormRow>
   )
@@ -261,7 +319,16 @@ function SectionBlock({ title, intro, h, fields, extra }: { title: string; intro
   )
 }
 
-const num = (path: string[], label: string, help?: string, nullable?: boolean): Field => ({ path, label, help, kind: 'number', nullable })
+// Limits match the server's validators in internal/httpapi/h_settings_sections.go.
+const num = (path: string[], label: string, help: string | undefined, min: number, max?: number, nullable?: boolean): Field => ({
+  path,
+  label,
+  help: [help, max === undefined ? `At least ${min.toLocaleString()}.` : `Between ${min.toLocaleString()} and ${max.toLocaleString()}.`].filter(Boolean).join(' '),
+  kind: 'number',
+  nullable,
+  min,
+  max,
+})
 const sw = (path: string[], label: string, help?: string): Field => ({ path, label, help, kind: 'switch' })
 
 // ---- screens ---------------------------------------------------------------------------------
@@ -285,25 +352,26 @@ function SecurityScreen() {
         intro="Rules for passwords and for pausing sign-in after failed attempts."
         h={sec}
         fields={[
-          num(['password_min_length'], 'Minimum password length', 'Characters.'),
+          num(['password_min_length'], 'Minimum password length', 'Characters.', 12, 128),
           sw(['breached_password_check'], 'Block passwords found in known breaches'),
-          num(['lockout', 'threshold'], 'Failed attempts before sign-in pauses'),
-          num(['lockout', 'window_minutes'], 'Count failed attempts over', 'Minutes.'),
-          num(['lockout', 'duration_minutes'], 'Pause sign-in for', 'Minutes.'),
+          num(['lockout', 'threshold'], 'Failed attempts before sign-in pauses', undefined, 1, 100),
+          num(['lockout', 'window_minutes'], 'Count failed attempts over', 'Minutes.', 1, 1440),
+          num(['lockout', 'duration_minutes'], 'Pause sign-in for', 'Minutes.', 1, 1440),
           sw(['notify_on_new_ip_login'], 'Email people when they sign in from a new address'),
           sw(['admin_area_ip_allowlist_enabled'], 'Limit the admin area to allowed addresses'),
           sw(['protocol_ip_allowlist_enabled'], 'Limit file transfer apps to allowed addresses'),
         ]}
+        extra={<IpRules />}
       />
       <SectionBlock
         title="Session lifetimes"
         intro="How long people stay signed in."
         h={ses}
         fields={[
-          num(['admin_idle_minutes'], 'Company staff, idle timeout', 'Minutes without activity.'),
-          num(['admin_absolute_hours'], 'Company staff, maximum length', 'Hours.'),
-          num(['client_idle_hours'], 'Client users, idle timeout', 'Hours without activity.'),
-          num(['client_absolute_days'], 'Client users, maximum length', 'Days.'),
+          num(['admin_idle_minutes'], 'Company staff, idle timeout', 'Minutes without activity.', 5, 1440),
+          num(['admin_absolute_hours'], 'Company staff, maximum length', 'Hours.', 1, 168),
+          num(['client_idle_hours'], 'Client users, idle timeout', 'Hours without activity.', 1, 168),
+          num(['client_absolute_days'], 'Client users, maximum length', 'Days.', 1, 90),
         ]}
       />
     </Gatekeeper>
@@ -366,10 +434,28 @@ const TLS: { id: string; title: string; desc: string; badge?: string; danger?: b
 
 function PortInput({ h, path, label, width = 96 }: { h: Handle; path: string[]; label: string; width?: number }) {
   const v = h.get(path)
+  const key = path.join('.')
+  h.rows.current.add(key)
+  const error = h.fieldErrs[key]
   return (
     <div className="proto-row">
       <label className="muted" style={{ fontSize: 'var(--text-sm)' }}>{label}</label>
-      <input className="input input--sm" style={{ width, textAlign: 'right' }} type="number" aria-label={label} value={typeof v === 'number' ? v : ''} onChange={(e) => h.set(path, Number(e.target.value))} />
+      <input
+        className="input input--sm"
+        style={{ width, textAlign: 'right' }}
+        type="number"
+        min={1}
+        max={65535}
+        aria-label={label}
+        aria-invalid={error ? true : undefined}
+        value={typeof v === 'number' ? v : ''}
+        onChange={(e) => {
+          const empty = e.target.value === ''
+          h.markBlank(path, empty)
+          h.set(path, empty ? null : Number(e.target.value))
+        }}
+      />
+      {error && <FieldError>{error}</FieldError>}
     </div>
   )
 }
@@ -489,7 +575,7 @@ function SectionScreen({ id }: { id: Section }) {
             sw(['enabled'], 'Share links', 'Turn off to stop all sharing, including links that already exist.'),
             sw(['allow_upload_requests'], 'Upload requests', 'Let people collect files from outsiders without a sign-in.'),
             sw(['require_expiry'], 'Links must expire'),
-            num(['max_expiry_days'], 'Longest expiry', 'Days.'),
+            num(['max_expiry_days'], 'Longest expiry', 'Days.', 1, 3650),
             sw(['require_password'], 'Links must have a password'),
           ]}
         />
@@ -503,7 +589,7 @@ function SectionScreen({ id }: { id: Section }) {
           fields={[
             sw(['enabled'], 'Scan uploads'),
             { path: ['scan_mode'], label: 'When to scan', kind: 'select', options: [['hold_until_scanned', 'Hold files until scanned'], ['async', 'Scan in the background']] },
-            num(['max_scan_bytes'], 'Largest file to scan', 'Bytes.'),
+            num(['max_scan_bytes'], 'Largest file to scan', 'Bytes.', 1, 2147483648),
             { path: ['oversize_policy'], label: 'Files over that size', kind: 'select', options: [['skip', 'Skip the scan'], ['hold', 'Hold for review']] },
           ]}
           extra={(h) => <AntivirusExtra h={h} />}
@@ -518,7 +604,7 @@ function SectionScreen({ id }: { id: Section }) {
           fields={[
             sw(['enabled'], 'Send email'),
             { path: ['smtp_host'], label: 'SMTP server', kind: 'text' },
-            num(['smtp_port'], 'Port'),
+            num(['smtp_port'], 'Port', undefined, 1, 65535),
             { path: ['smtp_security'], label: 'Encryption', kind: 'select', options: [['starttls', 'STARTTLS'], ['tls', 'TLS'], ['none', 'None']] },
             { path: ['smtp_username'], label: 'Username', kind: 'text' },
             { path: ['smtp_password'], label: 'Password', kind: 'secret', help: 'Never shown. Leave blank to keep the current password.' },
@@ -534,10 +620,10 @@ function SectionScreen({ id }: { id: Section }) {
           section="upload"
           title="Uploads"
           fields={[
-            num(['max_file_bytes'], 'Largest file', 'Bytes. Leave empty for no limit.', true),
-            num(['chunk_mib'], 'Upload chunk size', 'MiB.'),
-            num(['max_concurrent_uploads'], 'Uploads at once per person'),
-            num(['abandon_after_hours'], 'Discard unfinished uploads after', 'Hours.'),
+            num(['max_file_bytes'], 'Largest file', 'Bytes. Leave empty for no limit.', 1, undefined, true),
+            num(['chunk_mib'], 'Upload chunk size', 'MiB.', 32, 64),
+            num(['max_concurrent_uploads'], 'Uploads at once per person', undefined, 1, 32),
+            num(['abandon_after_hours'], 'Discard unfinished uploads after', 'Hours.', 1, 720),
             { path: ['default_conflict'], label: 'When a name already exists', kind: 'select', options: [['prompt', 'Ask'], ['replace', 'Replace'], ['keep_both', 'Keep both'], ['skip', 'Skip']] },
             { path: ['denied_extensions'], label: 'Blocked file types', kind: 'list', help: 'Comma separated.' },
             { path: ['allowed_extensions'], label: 'Only allow file types', kind: 'list', help: 'Comma separated. Leave empty to allow all.' },
@@ -550,11 +636,11 @@ function SectionScreen({ id }: { id: Section }) {
           section="storage"
           title="Storage"
           fields={[
-            num(['disk_free_floor_percent'], 'Stop uploads when free space falls below', 'Percent of the disk.'),
-            num(['protocol_copy_max_bytes'], 'Largest copy through a transfer app', 'Bytes.'),
+            num(['disk_free_floor_percent'], 'Stop uploads when free space falls below', 'Percent of the disk.', 0, 100),
+            num(['protocol_copy_max_bytes'], 'Largest copy through a transfer app', 'Bytes.', 0),
             sw(['allow_unversioned'], 'Allow overwriting without keeping a version'),
             { path: ['trash_fail_mode'], label: 'If the trash cannot be written', kind: 'select', options: [['deny', 'Refuse the delete'], ['allow_unrecoverable_audited', 'Delete anyway and record it']] },
-            num(['downloads_max_mbps'], 'Download speed limit', 'Megabits per second. Leave empty for no limit.', true),
+            num(['downloads_max_mbps'], 'Download speed limit', 'Megabits per second. Leave empty for no limit.', 1, undefined, true),
           ]}
         />
       )
@@ -564,11 +650,11 @@ function SectionScreen({ id }: { id: Section }) {
           section="retention"
           title="Retention"
           fields={[
-            num(['trash_days'], 'Keep deleted files for', 'Days.'),
-            num(['version_keep_count'], 'Keep this many versions'),
-            num(['version_keep_days'], 'Keep versions for', 'Days.'),
+            num(['trash_days'], 'Keep deleted files for', 'Days.', 0, 3650),
+            num(['version_keep_count'], 'Keep this many versions', undefined, 1, 1000),
+            num(['version_keep_days'], 'Keep versions for', 'Days.', 0, 3650),
             { path: ['version_rule'], label: 'Remove a version when', kind: 'select', options: [['any', 'Either limit is passed'], ['all', 'Both limits are passed']] },
-            num(['quarantine_days'], 'Keep quarantined files for', 'Days.'),
+            num(['quarantine_days'], 'Keep quarantined files for', 'Days.', 1, 3650),
           ]}
         />
       )
@@ -577,7 +663,7 @@ function SectionScreen({ id }: { id: Section }) {
         <SimpleScreen
           section="audit"
           title="Audit log"
-          fields={[num(['retention_years'], 'Keep audit records for', 'Years.'), num(['hot_retention_months'], 'Keep searchable for', 'Months.')]}
+          fields={[num(['retention_years'], 'Keep audit records for', 'Years.', 1, 50), num(['hot_retention_months'], 'Keep searchable for', 'Months.', 1, 600)]}
         />
       )
     default:
@@ -585,7 +671,7 @@ function SectionScreen({ id }: { id: Section }) {
         <SimpleScreen
           section="backup"
           title="Backups"
-          fields={[sw(['enabled'], 'Scheduled backups'), { path: ['schedule_cron'], label: 'Schedule', kind: 'text', help: 'Cron expression.' }, num(['keep_count'], 'Backups to keep')]}
+          fields={[sw(['enabled'], 'Scheduled backups'), { path: ['schedule_cron'], label: 'Schedule', kind: 'text', help: 'Cron expression.' }, num(['keep_count'], 'Backups to keep', undefined, 1, 1000)]}
           extra={(h) => {
             const last = h.get(['last_success_at']) as string | null | undefined
             return <p className="help" style={{ marginTop: 'var(--space-3)' }}>Last successful backup: {last ? formatDate(last) : 'never'}.</p>

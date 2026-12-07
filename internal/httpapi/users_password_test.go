@@ -4,6 +4,7 @@ package httpapi
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -269,6 +270,15 @@ func TestSessionFeaturesEmailConfigured(t *testing.T) {
 	}
 	if f := features("boss").Features.EmailConfigured; f != nil {
 		t.Fatalf("client must not get the flag: %v", *f)
+	}
+	if pe := features("boss").Features.ProtocolsEnabled; pe != nil {
+		t.Fatalf("client must not get protocols_enabled: %v", *pe)
+	}
+	if pe := features("fstaff").Features.ProtocolsEnabled; pe == nil || !slices.Equal(*pe, []gen.Protocol{"sftp", "ftps", "webdav"}) {
+		t.Fatalf("staff protocols_enabled (defaults): %v", pe)
+	}
+	if pe := features("admin").Features.ProtocolsEnabled; pe == nil || len(*pe) != 3 {
+		t.Fatalf("admin protocols_enabled: %v", pe)
 	}
 	if _, err := u.pool.Exec(context.Background(), `INSERT INTO app.settings (section, value, version, updated_at)
 VALUES ('email', '{"enabled":true,"smtp_host":"smtp.example.test","smtp_port":587,"smtp_security":"starttls","from_address":"ef@example.test"}', 1, now())`); err != nil {

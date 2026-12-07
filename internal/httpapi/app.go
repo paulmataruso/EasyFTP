@@ -138,7 +138,7 @@ func NewApp(d Deps) *App {
 	c.authz = &authzHelper{c: c, a: authz.Authorizer{Store: authzstore.New(d.DB)}}
 	a := &App{API: srv}
 	a.Middlewares = []gen.MiddlewareFunc{
-		c.requestID, c.realIP, c.bodyLimit, c.loadSession, ShareCookieMiddleware, c.originAndCSRF, c.jsonOnly,
+		c.requestID, c.realIP, c.bodyLimit, c.loadSession, c.adminIPGate, ShareCookieMiddleware, c.originAndCSRF, c.jsonOnly,
 	}
 	a.StrictMiddlewares = []gen.StrictMiddlewareFunc{c.guard}
 	return a

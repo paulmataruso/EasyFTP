@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { client, unwrap } from '../../api/client'
+import { fetchAllClients } from './clientsApi'
 import { Icon } from '../../components/Icon'
 import {
   Banner,
@@ -271,7 +272,7 @@ function CreateProjectDialog({ onClose }: { onClose: () => void }) {
   const clients = useQuery({
     queryKey: ['admin', 'clients', 'picker'],
     enabled: canClients,
-    queryFn: async () => unwrap(await client.GET('/admin/clients', { params: { query: { limit: 100 } } })),
+    queryFn: () => fetchAllClients(),
   })
   const create = useMutation({
     mutationFn: async () => {
@@ -281,7 +282,7 @@ function CreateProjectDialog({ onClose }: { onClose: () => void }) {
           body: {
             code: code.trim(),
             name: name.trim(),
-            primary_client_id: clientId || null,
+            primary_client_id: clientId,
             description: description.trim() || undefined,
             quota_bytes: gb,
             sharing_enabled: sharing,
@@ -298,8 +299,8 @@ function CreateProjectDialog({ onClose }: { onClose: () => void }) {
   const fe = fieldErrors(create.error)
   const quotaBad = quota.trim() !== '' && !(Number(quota) >= 0)
   // Every project belongs to a client (it organises the SFTP folder layout); the server requires one.
-  const noClients = canClients && clients.isSuccess && clients.data.items.length === 0
-  const valid = code.trim() !== '' && name.trim() !== '' && !quotaBad && (!canClients || clientId !== '')
+  const noClients = canClients && clients.isSuccess && clients.data.length === 0
+  const valid = canClients && code.trim() !== '' && name.trim() !== '' && !quotaBad && clientId !== ''
 
   return (
     <Dialog
@@ -329,12 +330,15 @@ function CreateProjectDialog({ onClose }: { onClose: () => void }) {
             Every project belongs to a client. <Link to="/admin/clients">Add a client</Link> first, then create the project.
           </Banner>
         )}
+        {!canClients && (
+          <Banner tone="warning">You need permission to view clients to create a project, because every project belongs to a client. Ask an administrator to give you that permission.</Banner>
+        )}
         {canClients && !noClients && (
           <Select label="Client" value={clientId} onChange={(e) => setClientId(e.target.value)} error={fe.primary_client_id}>
             <option value="" disabled>
               Choose a client
             </option>
-            {(clients.data?.items ?? []).map((c) => (
+            {(clients.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>

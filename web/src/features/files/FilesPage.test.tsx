@@ -179,3 +179,50 @@ describe('share link action', () => {
     expect(within(bar).queryByRole('button', { name: 'Share link' })).toBeNull()
   })
 })
+
+describe('details panel versions tab', () => {
+  async function openVersions(item: ReturnType<typeof node>) {
+    const calls = api({ [`GET /files/${item.id}/versions`]: { body: { items: [{ id: 'v1', node_id: item.id, version_number: 1, size_bytes: 9, created_at: '2026-11-04T09:00:00Z', is_current: true, created_by: null }] } } }, [item])
+    renderAt(base + '/')
+    await userEvent.click(await screen.findByLabelText(`Select ${item.name}`))
+    await userEvent.click(await screen.findByRole('tab', { name: /Versions/ }))
+    return calls
+  }
+
+  it('does not ask for versions when the person cannot download', async () => {
+    const item = node({ id: 'n-nodl', name: 'View only.pdf', permissions: ['list'] })
+    const calls = await openVersions(item)
+    expect(await screen.findByText(/don.t have access to earlier versions/)).toBeInTheDocument()
+    expect(calls.some((c) => c.path === `/files/${item.id}/versions`)).toBe(false)
+  })
+
+  it('explains why versions cannot be downloaded while a scan is pending', async () => {
+    const item = node({ id: 'n-scan', name: 'Scanning.pdf', scan_status: 'pending', download_blocked_reason: 'scan_pending' })
+    await openVersions(item)
+    expect(await screen.findByText(/Versions can.t be downloaded while this file is being checked/)).toBeInTheDocument()
+  })
+})
+
+describe('uploads are checked before they start', () => {
+  it('refuses a blocked file type and an oversize file with the reason', async () => {
+    const { uploads } = await import('./uploadStore')
+    const { startUploads } = await import('./startUploads')
+    const { queryClient } = await import('../../queryClient')
+    queryClient.clear()
+    mockApi(fakeSession(), {
+      'GET /uploads/config': { body: { tus_endpoint: '/uploads/', chunk_size_bytes: 33554432, max_concurrent_uploads: 3, metadata_keys: [], denied_extensions: ['exe'], allowed_extensions: [], max_upload_bytes: 10 } },
+      [`POST /projects/${P1}/nodes/check-names`]: { body: { conflicts: [] } },
+    })
+    uploads.clear()
+    const queued = await startUploads(
+      [{ file: new File(['x'], 'setup.exe') }, { file: new File(['x'.repeat(50)], 'big.pdf') }],
+      { projectId: P1, parentId: null, label: 'Riverside' },
+    )
+    expect(queued).toBe(0)
+    const items = uploads.getSnapshot().items
+    expect(items.map((i) => i.status)).toEqual(['failed', 'failed'])
+    expect(items[0]!.message).toBe('.exe files are not allowed here.')
+    expect(items[1]!.message).toMatch(/Larger than the .* upload limit/)
+    uploads.clear()
+  })
+})

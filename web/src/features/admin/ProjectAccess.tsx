@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import { useState } from 'react'
 import { client, unwrap } from '../../api/client'
+import { fetchAllClients } from './clientsApi'
 import type { components } from '../../api/schema'
 import { Icon } from '../../components/Icon'
 import { Avatar, Badge, Banner, Button, Checkbox, ConfirmDialog, Dialog, EmptyState, Select, Skeleton, Switch, TextField, useToast } from '../../components/ui'
@@ -421,12 +422,12 @@ function PersonSelect({ label, value, onChange }: { label: string; value: string
 function ClientSelect({ value, onChange }: { value: string; onChange: (id: string) => void }) {
   const clients = useQuery({
     queryKey: ['admin', 'clients', 'picker'],
-    queryFn: async () => unwrap(await client.GET('/admin/clients', { params: { query: { limit: 100 } } })),
+    queryFn: () => fetchAllClients(),
   })
   return (
     <Select label="Client" value={value} onChange={(e) => onChange(e.target.value)} error={clients.isError ? errorMessage(clients.error) : undefined}>
       <option value="">{clients.isPending ? 'Loading' : 'Choose a client'}</option>
-      {(clients.data?.items ?? []).map((c) => (
+      {(clients.data ?? []).map((c) => (
         <option key={c.id} value={c.id}>
           {c.name}
         </option>

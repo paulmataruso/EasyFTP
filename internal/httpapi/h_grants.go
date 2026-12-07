@@ -353,11 +353,11 @@ func (s *Server) UpdateProjectGrant(ctx context.Context, req gen.UpdateProjectGr
 		return nil, validation("profile", "invalid", "unknown profile")
 	}
 	var exp pgtype.Timestamptz
-	if b.ExpiresAt != nil {
-		if !b.ExpiresAt.After(s.now()) {
+	if b.ExpiresAt.Value != nil {
+		if !b.ExpiresAt.Value.After(s.now()) {
 			return nil, validation("expires_at", "in_past", "the expiry must be in the future")
 		}
-		exp = pgtype.Timestamptz{Time: b.ExpiresAt.UTC(), Valid: true}
+		exp = pgtype.Timestamptz{Time: b.ExpiresAt.Value.UTC(), Valid: true}
 	}
 
 	var out gen.ProjectGrant
@@ -406,7 +406,7 @@ func (s *Server) UpdateProjectGrant(ctx context.Context, req gen.UpdateProjectGr
 			return grantsNoClient()
 		}
 		par := sqlc.UpdateProjectGrantParams{ID: cur.ID, ProjectID: proj.ID, Profile: pgtype.Text{String: profile, Valid: true},
-			SetPermissions: true, Permissions: perms, SetExpiresAt: b.ExpiresAt != nil, ExpiresAt: exp}
+			SetPermissions: true, Permissions: perms, SetExpiresAt: b.ExpiresAt.Set, ExpiresAt: exp}
 		if b.CanShare != nil {
 			par.CanShare = pgtype.Bool{Bool: *b.CanShare, Valid: true}
 		}

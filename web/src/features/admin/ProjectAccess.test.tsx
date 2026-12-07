@@ -150,3 +150,19 @@ describe('project access', () => {
     expect(await screen.findByText("This page isn't available")).toBeInTheDocument()
   })
 })
+
+describe('project access expiry', { timeout: 15000 }, () => {
+  it('sends null when a grant is changed to no expiry', async () => {
+    const calls = mockApi(session(), base({ [`PATCH ${P}/grants/g2`]: { body: { ...userGrant, expires_at: null } } }))
+    renderAt(`${P}/access`)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Change access for Leah Park' }))
+    const dlg = await screen.findByRole('dialog')
+    const field = within(dlg).getByLabelText('Expires')
+    expect(field).toHaveValue('2027-03-31')
+    await user.clear(field)
+    await user.click(within(dlg).getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true))
+    expect((calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>).expires_at).toBeNull()
+  })
+})

@@ -5,7 +5,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { client, unwrap } from '../../api/client'
 import { Icon } from '../../components/Icon'
-import { Avatar, Banner, Button, Dialog, EmptyState, Pager, Skeleton, TextField, useToast } from '../../components/ui'
+import { Avatar, Banner, Button, Checkbox, Dialog, EmptyState, Pager, Skeleton, TextField, useToast } from '../../components/ui'
 import { can, useSession } from '../../session'
 import { AdminPage, FormError, StatusBadge, fieldErrors, formatBytes, formatWhen, plural, useCursorPager, useDebounced, errorMessage } from './lib'
 import { runUserAction, type ClientSummary } from './clientsApi'
@@ -206,6 +206,13 @@ function NewClientDialog({ onClose, onCreated }: { onClose: () => void; onCreate
   const navigate = useNavigate()
   const [f, setF] = useState({ name: '', code: '', contact_name: '', contact_email: '', master_name: '' })
   const si = useSignInState()
+  const session = useSession()
+  // Only the apps the portal has switched on globally can be offered. SFTP starts checked when it is on.
+  // The system-wide set, not protocols_available: that is the admin's own access, which is off by default.
+  const enabled: readonly string[] = session.features.protocols_enabled ?? session.features.protocols_available
+  const available = (['sftp', 'ftps', 'webdav', 'ftp'] as const).filter((p) => enabled.includes(p))
+  const [protocols, setProtocols] = useState<string[]>(() => (available.includes('sftp') ? ['sftp'] : []))
+  const APP: Record<string, string> = { sftp: 'SFTP', ftps: 'FTPS', webdav: 'WebDAV', ftp: 'Plain FTP (not encrypted)' }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF((p) => ({ ...p, [k]: e.target.value }))
   const m = useMutation({
     mutationFn: async () =>
@@ -217,6 +224,7 @@ function NewClientDialog({ onClose, onCreated }: { onClose: () => void; onCreate
             contact_name: f.contact_name.trim() || undefined,
             contact_email: f.contact_email.trim() || undefined,
             master: { display_name: f.master_name.trim(), ...signInBody(si.value) },
+            allowed_protocols: protocols as ('sftp' | 'ftps' | 'webdav' | 'ftp')[],
           },
         }),
       ),
@@ -257,6 +265,20 @@ function NewClientDialog({ onClose, onCreated }: { onClose: () => void; onCreate
         <div className="label">Client master</div>
         <TextField label="Master name" value={f.master_name} onChange={set('master_name')} error={fe['master.display_name']} required />
         <SignInSetup state={si} emailLabel="Master email" errors={signInErrors(m.error, 'master.')} invitationHelp="They get an invitation and manage this client's team." />
+        {available.length > 0 && (
+          <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
+            <legend className="label">File transfer apps</legend>
+            <span className="help">These let the client{'’'}s people connect with apps like FileZilla or WinSCP. People can always use the website.</span>
+            {available.map((p) => (
+              <Checkbox
+                key={p}
+                label={APP[p]}
+                checked={protocols.includes(p)}
+                onChange={(e) => setProtocols((l) => (e.target.checked ? [...l, p] : l.filter((x) => x !== p)))}
+              />
+            ))}
+          </fieldset>
+        )}
         <FormError error={m.error && Object.keys(fe).length === 0 ? m.error : null} />
       </form>
     </Dialog>

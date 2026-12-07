@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Banner, Badge, Button, EmptyState, Skeleton } from '../../components/ui'
 import { client, unwrap } from '../../api/client'
 import { errorMessage, keys } from './api'
-import { allows, formatBytes, formatDateTime, versionUrl, type Node } from './format'
+import { allows, canDownload as nodeCanDownload, formatBytes, formatDateTime, scanState, versionUrl, type Node } from './format'
 import { QueryError } from './parts'
 import { useToast } from '../../components/ui'
 
@@ -31,7 +31,8 @@ export function VersionsList({ node }: { node: Node }) {
     },
   })
   const canRestore = allows(node, 'overwrite')
-  const canDownload = allows(node, 'download') && !node.download_blocked_reason
+  const canDownload = nodeCanDownload(node)
+  const scanHeld = allows(node, 'download') && !canDownload && scanState(node) !== 'clean'
   if (q.isPending) return <Skeleton height={64} />
   if (q.isError) return <QueryError error={q.error} onRetry={() => void q.refetch()} />
   const versions = [...q.data.items].sort((a, b) => b.version_number - a.version_number)
@@ -44,6 +45,7 @@ export function VersionsList({ node }: { node: Node }) {
   return (
     <>
       {canRestore && versions.length > 1 && <Banner tone="info">Restoring an older version makes it the current version. The version it replaces stays in history.</Banner>}
+      {scanHeld && <Banner tone="info">Versions can{'’'}t be downloaded while this file is being checked for viruses or is held by the scan.</Banner>}
       {restore.isError && <Banner tone="danger">{errorMessage(restore.error)}</Banner>}
       <ol className="versions">
         {versions.map((v) => (

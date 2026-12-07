@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { client, unwrap } from '../../api/client'
-import { Avatar, Badge, DetailsPanel, EmptyState, KeyValue, Skeleton, Button } from '../../components/ui'
+import { Avatar, Badge, Banner, DetailsPanel, EmptyState, KeyValue, Skeleton, Button } from '../../components/ui'
 import { keys } from './api'
 import { downloadFile } from './actions'
 import { VersionsList } from './Versions'
@@ -104,7 +104,7 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
   )
   const tabs = [
     { id: 'details', label: 'Details', content },
-    ...(isFile ? [{ id: 'versions', label: 'Versions', count: node.version_count, content: <VersionsList node={node} /> }] : []),
+    ...(isFile ? [{ id: 'versions', label: 'Versions', count: node.version_count, content: node.permissions.includes('download') ? <VersionsList node={node} /> : <Banner tone="info">You don{'’'}t have access to earlier versions.</Banner> }] : []),
     { id: 'activity', label: 'Activity', content: <Activity node={node} /> },
   ]
   const active = tabs.some((t) => t.id === tab) ? tab : 'details'

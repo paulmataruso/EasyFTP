@@ -4692,7 +4692,8 @@ components:
         version: {type: string, description: "Opaque version of the published branding (changes on publish)."}
     BrandingDraftFields:
       type: object
-      properties: {company_name: {type: string}, tagline: {type: [string, 'null']}, support_email: {type: [string, 'null']}, support_phone: {type: [string, 'null']}, email_footer: {type: [string, 'null']}, brand_color: {type: string}}
+      description: "Absent leaves a field unchanged; an empty string clears an optional text field."
+      properties: {company_name: {type: string}, tagline: {type: string}, support_email: {type: string}, support_phone: {type: string}, email_footer: {type: string}, brand_color: {type: string}}
     BrandingAdmin:
       type: object
       required: [published, has_unpublished_changes]
@@ -4772,6 +4773,7 @@ components:
             clamav_enabled: {type: boolean}
             insecure_transport: {type: boolean}
             email_configured: {type: boolean, description: "SMTP is configured (settings section `email`), so invitation and reset emails can be delivered. Company users only; omitted for client users."}
+            protocols_enabled: {type: array, items: {$ref: '#/components/schemas/Protocol'}, description: "Protocols enabled globally (settings section `protocols`), in the order sftp, ftps, ftp, webdav. Company users only; omitted for client users."}
     ReauthRequest: {type: object, required: [password], properties: {password: {type: string, format: password}}}
     PasswordChangeRequest: {type: object, required: [current_password, new_password], properties: {current_password: {type: string, format: password}, new_password: {type: string, format: password, minLength: 12, maxLength: 128}}}
     ForgotPasswordRequest: {type: object, required: [identifier], properties: {identifier: {type: string, description: "Username or email. The response never reveals whether the account exists."}}}
@@ -4956,7 +4958,7 @@ components:
     UpdateClientRequest:
       allOf:
         - type: object
-          properties: {name: {type: string}, code: {type: string}, contact_name: {type: [string, 'null']}, contact_email: {type: [string, 'null']}, contact_phone: {type: [string, 'null']}, address: {type: [string, 'null']}, notes: {type: [string, 'null']}}
+          properties: {name: {type: string}, code: {type: string}, contact_name: {type: string}, contact_email: {type: string}, contact_phone: {type: string}, address: {type: string}, notes: {type: string, description: "Optional text fields (contact_*, address, notes): absent leaves the value unchanged; an empty string clears it."}}
         - {$ref: '#/components/schemas/ClientProtocolsAndSharing'}
     ReplaceMasterRequest:
       type: object
@@ -5026,17 +5028,17 @@ components:
           properties: {updated_at: {$ref: '#/components/schemas/Timestamp'}, deleted_at: {$ref: '#/components/schemas/DateTimeOrNull'}, created_by: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}}
     CreateProjectRequest:
       type: object
-      required: [code, name]
+      required: [code, name, primary_client_id]
       properties:
         code: {type: string, description: "Human reference, for example 2026-014. Unique."}
         name: {type: string}
-        primary_client_id: {type: [string, 'null'], format: uuid}
+        primary_client_id: {type: string, format: uuid}
         description: {type: string}
         site_address: {type: string}
         quota_bytes: {type: [integer, "null"], format: int64, minimum: 1}
         initial_folders: {type: array, items: {type: string}, description: "Top-level folders to create (the folder template, for example 01 Contracts ... 07 Closeout). Each name is validated."}
         sharing_enabled: {type: boolean}
-    UpdateProjectRequest: {type: object, properties: {code: {type: string}, name: {type: string}, primary_client_id: {type: [string, 'null'], format: uuid}, description: {type: [string, 'null']}, site_address: {type: [string, 'null']}}}
+    UpdateProjectRequest: {type: object, properties: {code: {type: string}, name: {type: string}, primary_client_id: {type: string, format: uuid}, description: {type: string, description: "Empty string clears."}, site_address: {type: string, description: "Empty string clears."}}}
     ArchiveProjectRequest: {type: object, properties: {mode: {$ref: '#/components/schemas/ArchivedMode'}}}
     SetQuotaRequest: {type: object, required: [quota_bytes], properties: {quota_bytes: {type: [integer, "null"], format: int64, minimum: 1, description: "null = unlimited."}}}
     SetSharingRequest: {type: object, required: [enabled], properties: {enabled: {type: boolean}}}
@@ -5094,7 +5096,7 @@ components:
         permissions: {type: array, items: {$ref: '#/components/schemas/Permission'}, description: "Required iff profile is custom."}
         can_share: {type: boolean, default: true}
         expires_at: {$ref: '#/components/schemas/DateTimeOrNull'}
-    GrantUpdate: {type: object, properties: {profile: {$ref: '#/components/schemas/Profile'}, permissions: {type: array, items: {$ref: '#/components/schemas/Permission'}}, can_share: {type: boolean}, expires_at: {$ref: '#/components/schemas/DateTimeOrNull'}}}
+    GrantUpdate: {type: object, properties: {profile: {$ref: '#/components/schemas/Profile'}, permissions: {type: array, items: {$ref: '#/components/schemas/Permission'}}, can_share: {type: boolean}, expires_at: {type: [string, 'null'], format: date-time, x-go-type: NullableTime, x-go-type-skip-optional-pointer: true, description: "Absent leaves the expiry unchanged; null removes it (no expiry)."}}}
     FolderRuleAudience: {type: string, enum: [clients, client_members, non_admins, principal], description: "clients = all client principals; client_members = client team members but not the master (needs a DB check-constraint addition); non_admins = everyone except admin and files.access_all holders; principal = one user or client."}
     FolderRule:
       type: object

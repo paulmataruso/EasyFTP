@@ -19,20 +19,24 @@ export interface ShareUploadHandle {
   abort: () => void
 }
 
-function describe(err: Error): string {
+export function describe(err: Error): string {
   const res = (err as { originalResponse?: { getStatus(): number; getBody(): string } | null }).originalResponse
   if (res) {
     const status = res.getStatus()
-    if (status === 404) return 'This link is no longer available.'
-    if (status === 413) return 'That file is larger than this link allows.'
-    if (status === 409) return 'That file could not be accepted.'
-    if (status === 429) return 'Too many uploads. Try again in a moment.'
+    let p: { detail?: string; metadata?: { rule?: string } } = {}
     try {
-      const p = JSON.parse(res.getBody()) as { detail?: string }
-      if (p.detail) return p.detail
+      p = JSON.parse(res.getBody()) as typeof p
     } catch {
       /* not JSON */
     }
+    // The server's own reason names the limit or the blocked type, so prefer it.
+    if (status === 404) return 'This link is no longer available.'
+    if (p.detail) return p.detail
+    if (p.metadata?.rule === 'extension_not_allowed') return 'This type of file is not allowed here.'
+    if (status === 413) return 'That file is larger than this link allows.'
+    if (status === 507) return 'The server is out of storage space. Try again later.'
+    if (status === 429) return 'Too many uploads. Try again in a moment.'
+    if (status >= 400 && status < 500) return 'That file could not be accepted.'
   }
   return 'The upload failed. Check your connection and try again.'
 }

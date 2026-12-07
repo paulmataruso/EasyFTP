@@ -247,10 +247,12 @@ export interface FormRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chil
   /** The control(s) on the right. */
   children: ReactNode
   wide?: boolean
+  /** Validation message shown under the control. */
+  error?: ReactNode
 }
 
 /** A setting with an explanation on the left and its control on the right. */
-export function FormRow({ label, help, htmlFor, locked, children, wide, className, ...rest }: FormRowProps) {
+export function FormRow({ label, help, htmlFor, locked, children, wide, error, className, ...rest }: FormRowProps) {
   const helpId = useId()
   return (
     <div className={cx('form-row', locked && 'form-row--locked', className)} {...rest}>
@@ -260,7 +262,10 @@ export function FormRow({ label, help, htmlFor, locked, children, wide, classNam
         </label>
         {help && <HelpText id={helpId}>{help}</HelpText>}
       </div>
-      <div className={cx('form-row__control', wide && 'form-row__control--wide')}>{children}</div>
+      <div className={cx('form-row__control', (wide || !!error) && 'form-row__control--wide')}>
+        {children}
+        {error && <FieldError>{error}</FieldError>}
+      </div>
     </div>
   )
 }

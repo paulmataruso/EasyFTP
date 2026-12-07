@@ -139,3 +139,102 @@ describe('Settings save refreshes the session', () => {
     await waitFor(() => expect(calls.filter((c) => c.path === '/auth/session').length).toBeGreaterThan(before))
   })
 })
+
+describe('Settings validation', () => {
+  const security = { section: 'security', version: 2, password_min_length: 14, breached_password_check: true, lockout: { threshold: 5, window_minutes: 15, duration_minutes: 15 } }
+  const session = { section: 'session', version: 1, admin_idle_minutes: 30, admin_absolute_hours: 12, client_idle_hours: 8, client_absolute_days: 7 }
+  const secRoutes = (extra: Record<string, unknown> = {}) => ({ 'GET /admin/settings/security': { body: security }, 'GET /admin/settings/session': { body: session }, ...extra }) as never
+
+  it('shows each server error under its own setting', async () => {
+    mockApi(
+      staffSession(['security.manage']),
+      secRoutes({
+        'PUT /admin/settings/security': {
+          status: 400,
+          body: { type: 'about:blank', title: 'Bad Request', status: 400, code: 'validation_failed', errors: [{ field: 'lockout.window_minutes', code: 'out_of_range', message: 'must be between 1 and 1440' }] },
+        },
+      }),
+    )
+    renderAt('/admin/settings/security')
+    const user = userEvent.setup()
+    const input = await screen.findByLabelText('Count failed attempts over')
+    await user.clear(input)
+    await user.type(input, '5000')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    const msg = await screen.findByText('must be between 1 and 1440')
+    expect(msg.closest('.form-row')).toHaveTextContent('Count failed attempts over')
+    expect(screen.getByText(/These settings were not saved/)).toBeInTheDocument()
+  })
+
+  it('puts the server limits on number inputs', async () => {
+    mockApi(staffSession(['security.manage']), secRoutes())
+    renderAt('/admin/settings/security')
+    const pw = await screen.findByLabelText('Minimum password length')
+    expect(pw).toHaveAttribute('min', '12')
+    expect(pw).toHaveAttribute('max', '128')
+    expect(screen.getByLabelText('Company staff, idle timeout')).toHaveAttribute('min', '5')
+    expect(screen.getByLabelText('Company staff, idle timeout')).toHaveAttribute('max', '1440')
+  })
+
+  it('does not turn an empty number into 0 and refuses to save it', async () => {
+    const calls = mockApi(staffSession(['security.manage']), secRoutes({ 'PUT /admin/settings/security': { body: security } }))
+    renderAt('/admin/settings/security')
+    const user = userEvent.setup()
+    const input = await screen.findByLabelText('Minimum password length')
+    await user.clear(input)
+    expect(input).toHaveValue(null)
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('Enter a number.')).toBeInTheDocument()
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
+  })
+})
+
+describe('Address rules', { timeout: 15000 }, () => {
+  const security = { section: 'security', version: 2, password_min_length: 14, lockout: { threshold: 5, window_minutes: 15, duration_minutes: 15 }, admin_area_ip_allowlist_enabled: true }
+  const session = { section: 'session', version: 1, admin_idle_minutes: 30, admin_absolute_hours: 12, client_idle_hours: 8, client_absolute_days: 7 }
+  const rule = { id: 'r1', cidr: '203.0.113.0/24', action: 'allow', scope: 'admin_web', note: 'Office', created_at: '2026-12-01T00:00:00Z' }
+  const setup = (extra: Record<string, unknown> = {}) =>
+    mockApi(staffSession(['security.manage']), {
+      'GET /admin/settings/security': { body: security },
+      'GET /admin/settings/session': { body: session },
+      'GET /admin/ip-rules': { body: { items: [rule] } },
+      ...extra,
+    } as never)
+
+  it('lists the rules with plain-language help', async () => {
+    setup()
+    renderAt('/admin/settings/security')
+    expect(await screen.findByText('203.0.113.0/24')).toBeInTheDocument()
+    expect(screen.getByText('Office')).toBeInTheDocument()
+    expect(screen.getByText(/If there are no allow rules, only blocked addresses are refused/)).toBeInTheDocument()
+  })
+
+  it('adds a rule', async () => {
+    const calls = setup({ 'POST /admin/ip-rules': { status: 201, body: { ...rule, id: 'r2', cidr: '198.51.100.7', action: 'deny' } } })
+    renderAt('/admin/settings/security')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Address or range'), '198.51.100.7')
+    await user.selectOptions(screen.getByLabelText('Rule'), 'deny')
+    await user.selectOptions(screen.getByLabelText('Applies to'), 'protocols')
+    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/admin/ip-rules')).toBe(true))
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ cidr: '198.51.100.7', action: 'deny', scope: 'protocols' })
+  })
+
+  it('removes a rule', async () => {
+    const calls = setup({ 'DELETE /admin/ip-rules/r1': { status: 204 } })
+    renderAt('/admin/settings/security')
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove rule for 203.0.113.0/24' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/admin/ip-rules/r1')).toBe(true))
+  })
+
+  it('explains when a change would lock the caller out', async () => {
+    setup({ 'POST /admin/ip-rules': problem(409, 'would_lock_out_caller', 'Your address 192.0.2.5 would be blocked.') })
+    renderAt('/admin/settings/security')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Address or range'), '10.0.0.0/8')
+    await user.click(screen.getByRole('button', { name: 'Add rule' }))
+    expect(await screen.findByText(/lock you out of the admin area/)).toBeInTheDocument()
+    expect(screen.getByText(/Your address 192.0.2.5 would be blocked/)).toBeInTheDocument()
+  })
+})

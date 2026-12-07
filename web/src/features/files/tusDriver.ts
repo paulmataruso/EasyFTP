@@ -3,7 +3,7 @@
 import { Upload, type HttpRequest } from 'tus-js-client'
 import { queryClient } from '../../queryClient'
 import { sessionQuery } from '../../session'
-import { messageForCode } from './api'
+import { messageForCode, ruleOf } from './api'
 import { uploads, type DriverFactory, type UploadItem } from './uploadStore'
 
 const ENDPOINT = '/uploads/'
@@ -11,8 +11,8 @@ const ENDPOINT = '/uploads/'
 function problemMessage(body: string | undefined): string | undefined {
   if (!body) return undefined
   try {
-    const p = JSON.parse(body) as { code?: string; detail?: string; title?: string }
-    return messageForCode(p.code, p.detail ?? p.title)
+    const p = JSON.parse(body) as { code?: string; detail?: string; title?: string; metadata?: Record<string, unknown> }
+    return messageForCode(p.code, p.detail ?? p.title, ruleOf(p))
   } catch {
     return undefined
   }

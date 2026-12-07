@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { client, unwrap } from '../../api/client'
+import { fetchAllClients } from './clientsApi'
 import type { components } from '../../api/schema'
 import { Icon } from '../../components/Icon'
 import {
@@ -95,7 +96,8 @@ function rowMenu(u: User, allowed: boolean, ask: (a: Action) => void, staff: boo
   const items: MenuEntry[] = []
   if (staff) items.push({ id: 'role', label: 'Change role', icon: 'shield', onSelect: () => ask('role') })
   if (u.status === 'invited') items.push({ id: 'invite', label: 'Resend invitation', icon: 'mail', ...noMail, onSelect: () => ask('invite') })
-  if (u.status === 'active' || u.status === 'invited') items.push({ id: 'reset', label: 'Send password reset', icon: 'key-round', ...noMail, onSelect: () => ask('reset') })
+  // The server refuses a reset unless the person is active and has an email address.
+  if (u.status === 'active' && u.email) items.push({ id: 'reset', label: 'Send password reset', icon: 'key-round', ...noMail, onSelect: () => ask('reset') })
   if (canSetPassword(u, selfId)) items.push({ id: 'setpw', label: 'Set password', icon: 'key-round', onSelect: () => ask('setpw') })
   if (isLocked(u)) items.push({ id: 'unlock', label: 'Unlock sign-in', icon: 'lock-open', onSelect: () => ask('unlock') })
   if (u.status === 'suspended') items.push({ id: 'reactivate', label: 'Reactivate', icon: 'circle-check', onSelect: () => ask('reactivate') })
@@ -305,7 +307,7 @@ function ClientUsersTab({ canManage, canClients }: { canManage: boolean; canClie
   const clients = useQuery({
     queryKey: ['admin', 'clients', 'options'],
     enabled: canClients,
-    queryFn: async () => unwrap(await client.GET('/admin/clients', { params: { query: { limit: 200 } } })),
+    queryFn: () => fetchAllClients(),
   })
   const users = useQuery({
     queryKey: ['admin', 'users', 'client', q, status, clientId, pager.cursor],
@@ -347,7 +349,7 @@ function ClientUsersTab({ canManage, canClients }: { canManage: boolean; canClie
             <label className="visually-hidden" htmlFor="people-client">Client</label>
             <select id="people-client" className="select select--sm" value={clientId} onChange={(e) => { setClientId(e.target.value); pager.reset() }}>
               <option value="">All clients</option>
-              {(clients.data?.items ?? []).map((c) => (
+              {(clients.data ?? []).map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>

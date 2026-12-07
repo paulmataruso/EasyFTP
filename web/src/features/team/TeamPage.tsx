@@ -89,11 +89,12 @@ function Team() {
         icon: 'mail',
         onSelect: () => direct.mutate({ run: async () => unwrap(await client.POST('/team/members/{user_id}/invitation', path(m))), message: `Invitation resent to ${m.email ?? m.display_name}.` }),
       })
-    if (canManage && m.status === 'active')
+    if (canManage && m.status === 'active' && m.email)
       items.push({
         id: 'reset',
         label: 'Send password reset',
         icon: 'key-round',
+        ...(s.features.email_configured === false ? { disabled: true, hint: 'Email not set up' } : {}),
         onSelect: () => direct.mutate({ run: async () => unwrap(await client.POST('/team/members/{user_id}/password-reset', path(m))), message: `Password reset sent to ${m.email ?? m.display_name}.` }),
       })
     if (canManage && m.status === 'suspended')

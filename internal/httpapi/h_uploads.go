@@ -596,6 +596,25 @@ func upExtensionAllowed(name string, st upSettings) bool {
 	return true
 }
 
+func upExtensionMessage(name string) string {
+	if ext := strings.ToLower(path.Ext(name)); ext != "" {
+		return "Files of type " + ext + " are not allowed here."
+	}
+	return "Files without a file extension are not allowed here."
+}
+
+func upHumanBytes(n int64) string {
+	if n < 1024 {
+		return fmt.Sprintf("%d bytes", n)
+	}
+	f, exp := float64(n)/1024, 0
+	for f >= 1024 && exp < 4 {
+		f /= 1024
+		exp++
+	}
+	return strings.TrimSuffix(fmt.Sprintf("%.1f", f), ".0") + " " + string("KMGTP"[exp]) + "B"
+}
+
 // Create is the fail-closed pre-create hook.
 func (h *upHooks) Create(r *http.Request, up *tusd.Upload) error {
 	ctx := r.Context()
@@ -633,18 +652,22 @@ func (h *upHooks) Create(r *http.Request, up *tusd.Upload) error {
 		return err
 	}
 	if !upExtensionAllowed(t.name, st) {
-		return &ProblemError{Status: 400, Code: "name_invalid", Metadata: map[string]any{"rule": "extension_not_allowed"}}
+		return &ProblemError{Status: 400, Code: "name_invalid", Detail: upExtensionMessage(t.name),
+			Metadata: map[string]any{"rule": "extension_not_allowed"}}
 	}
 	if st.MaxFileBytes != nil && up.Length > *st.MaxFileBytes {
 		return &ProblemError{Status: http.StatusRequestEntityTooLarge, Code: "file_too_large",
+			Detail:   "That file is too large. Files can be up to " + upHumanBytes(*st.MaxFileBytes) + ".",
 			Metadata: map[string]any{"limit": *st.MaxFileBytes}}
 	}
 	if token != "" && share.MaxUploadBytes > 0 && up.Length > share.MaxUploadBytes {
 		return &ProblemError{Status: http.StatusRequestEntityTooLarge, Code: "file_too_large",
+			Detail:   "That file is too large. This link accepts files up to " + upHumanBytes(share.MaxUploadBytes) + ".",
 			Metadata: map[string]any{"limit": share.MaxUploadBytes}}
 	}
 	if ok, _ := c.upDiskFloor().Check(ctx, up.Length); !ok {
-		return &ProblemError{Status: http.StatusInsufficientStorage, Code: "insufficient_storage", RetryAfterSeconds: 60}
+		return &ProblemError{Status: http.StatusInsufficientStorage, Code: "insufficient_storage",
+			Detail: "The server is out of storage space. Please try again later.", RetryAfterSeconds: 60}
 	}
 	if t.dirExists {
 		res, err := svc.NameCheck(ctx, t.project, t.dirID, []string{t.name})
@@ -688,8 +711,9 @@ func (h *upHooks) Create(r *http.Request, up *tusd.Upload) error {
 			return err
 		}
 		if qt.QuotaBytes.Valid && qt.UsedBytes+qt.ReservedBytes+up.Length > qt.QuotaBytes.Int64 {
-			return &ProblemError{Status: 409, Code: "quota_exceeded", Metadata: map[string]any{
-				"quota_bytes": qt.QuotaBytes.Int64, "used_bytes": qt.UsedBytes + qt.ReservedBytes}}
+			return &ProblemError{Status: 409, Code: "quota_exceeded",
+				Detail: "This project has run out of storage quota, so the file can't be uploaded.", Metadata: map[string]any{
+					"quota_bytes": qt.QuotaBytes.Int64, "used_bytes": qt.UsedBytes + qt.ReservedBytes}}
 		}
 		tid, _ := ids.Parse(up.ID)
 		ins := sqlc.UploadsInsertTransferParams{ID: tid, Direction: "upload", Source: "web", UserID: uid, ProjectID: t.project,
@@ -861,7 +885,8 @@ func (h *upHooks) Finish(r *http.Request, up *tusd.Upload, dataPath string) (boo
 		// The link may have been revoked, expired or changed since the upload began.
 		st, err := h.shareTarget(ctx, up)
 		if err == nil && st.MaxUploadBytes > 0 && up.Length > st.MaxUploadBytes {
-			err = &ProblemError{Status: http.StatusRequestEntityTooLarge, Code: "file_too_large"}
+			err = &ProblemError{Status: http.StatusRequestEntityTooLarge, Code: "file_too_large",
+				Detail: "That file is too large. This link accepts files up to " + upHumanBytes(st.MaxUploadBytes) + "."}
 		}
 		if err == nil && dir != st.Path && !strings.HasPrefix(dir, strings.TrimRight(st.Path, "/")+"/") {
 			err = errNotFound()

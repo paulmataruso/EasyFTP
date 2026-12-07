@@ -160,3 +160,44 @@ func TestBuilderFiltersCandidatesAndCaches(t *testing.T) {
 		t.Fatalf("suspended user still active with %d projects", len(ma.Input.Projects))
 	}
 }
+
+// Protocol-scope ip rules apply only while protocol_ip_allowlist_enabled is on,
+// and a change of the switch or of the rules is seen by the very next build.
+func TestProtocolIPAllowlistSwitch(t *testing.T) {
+	pool := storetest.Pool(t)
+	seed(t, store.Queries(pool))
+	b := provision.NewBuilder(pool)
+	ctx := context.Background()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	allowed := func(ip string) bool {
+		t.Helper()
+		a, err := b.ByUsername(ctx, "the-master")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a.IPAllowed(ip)
+	}
+	exec(`INSERT INTO app.ip_rules (id, cidr, action, scope) VALUES ($1, '10.0.0.0/8', 'allow', 'protocols')`, ids.NewUUID())
+	exec(`INSERT INTO app.ip_rules (id, cidr, action, scope) VALUES ($1, '203.0.113.0/24', 'deny', 'all')`, ids.NewUUID())
+	// Rules stored, switch never written: ignored.
+	if !allowed("192.0.2.1") || !allowed("203.0.113.5") {
+		t.Fatal("rules enforced with the switch off")
+	}
+	exec(`INSERT INTO app.settings (section, value, version, updated_at) VALUES ('security', '{"protocol_ip_allowlist_enabled": true}', 1, now())`)
+	if allowed("192.0.2.1") || allowed("203.0.113.5") || !allowed("10.2.3.4") {
+		t.Fatal("rules not enforced after the switch was turned on")
+	}
+	exec(`DELETE FROM app.ip_rules WHERE action='allow'`)
+	if !allowed("192.0.2.1") || allowed("203.0.113.5") {
+		t.Fatal("with no allow rules only the deny rules should apply")
+	}
+	exec(`UPDATE app.settings SET value='{"protocol_ip_allowlist_enabled": false}', version=2 WHERE section='security'`)
+	if !allowed("203.0.113.5") {
+		t.Fatal("rules enforced after the switch was turned off")
+	}
+}
