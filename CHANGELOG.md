@@ -4,6 +4,7 @@ All notable changes to EasyFTP are listed here. EasyFTP follows [semantic versio
 
 ## Unreleased
 
+- PDF signing (server side): send a PDF to one recipient with a signature box; they sign through an emailed one-time link by typing or drawing, and the signed copy is saved beside the original. Migration 00028.
 - Office editing and conversion (server side): OnlyOffice Document Server integration with co-editing, "being edited" status and save-back as a new version; conversion of office files and images to PDF and other formats. Upgrading: run `easyftp init` again to create `office_jwt_secret`. The Document Server runs on its own Docker networks; `/onlyoffice/` exposes only the editor paths.
 
 ## 1.0.0 (2026-12-07)

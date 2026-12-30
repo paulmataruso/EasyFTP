@@ -25,6 +25,15 @@ GNU AGPL v3, by Ascensio System SIA. Runs as the `documentserver` service for in
 |---|---|---|
 | Inter | SIL Open Font License 1.1 | `web/public/OFL-Inter.txt` |
 | Lucide icons | ISC | `web/public/icons-LICENSE-lucide.txt` |
+| Great Vibes (typed-signature preview on the signing page) | SIL Open Font License 1.1 | `web/src/assets/fonts/OFL-GreatVibes.txt` |
+| pdf.js character maps, standard fonts, ICC profiles and image decoders (copied to `/pdfjs/` in the web build) | BSD-3-Clause, Apache-2.0, MIT, SIL OFL 1.1, others | the `LICENSE*` files beside them |
+
+## Fonts embedded in the `easyftp` binary (PDF signing)
+
+| Component | Licence | Text |
+|---|---|---|
+| Great Vibes (typed signatures), Copyright 2015 The Great Vibes Pro Project Authors | SIL Open Font License 1.1 | `internal/esign/fonts/OFL-GreatVibes.txt` |
+| Go fonts (Go Regular, Go Italic, from golang.org/x/image) | BSD-3-Clause (Bigelow & Holmes) | in the module |
 
 ## Go modules (binary `easyftp`, from `go-licenses report ./cmd/...`)
 
@@ -35,6 +44,11 @@ GNU AGPL v3, by Ascensio System SIA. Runs as the `documentserver` service for in
 | github.com/jackc/pgpassfile, pgservicefile, pgx/v5, puddle/v2 | MIT |
 | github.com/mfridman/interpolate | MIT |
 | github.com/oapi-codegen/runtime | Apache-2.0 |
+| github.com/pdfcpu/pdfcpu | Apache-2.0 |
+| github.com/clipperhouse/uax29/v2, mattn/go-runewidth | MIT |
+| github.com/hhrutter/tiff | BSD-3-Clause |
+| github.com/xdg-go/stringprep | Apache-2.0 |
+| go.yaml.in/yaml/v3 | MIT, Apache-2.0 |
 | github.com/phpdave11/gofpdi | MIT |
 | github.com/pkg/errors | BSD-2-Clause |
 | github.com/pressly/goose/v3 | MIT |
@@ -49,5 +63,6 @@ GNU AGPL v3, by Ascensio System SIA. Runs as the `documentserver` service for in
 
 MIT: react, react-dom, scheduler, @tanstack/* (history, query-core, react-query, react-router, react-store, router-core, store), openapi-fetch, openapi-typescript-helpers, tus-js-client and its dependencies (buffer-from, combine-errors, is-stream, js-base64, lodash.* helpers, proper-lockfile, querystringify, requires-port, retry, url-parse), cookie-es, csstype, seroval, seroval-plugins, use-sync-external-store.
 ISC: custom-error-instance, signal-exit. BlueOak-1.0.0: graceful-fs. Unlicense: isbot.
+Apache-2.0: pdfjs-dist (pdf.js, Copyright Mozilla Foundation).
 
 All are compatible with AGPL-3.0-only. Full licence texts are in each package under `node_modules` and in the Go module cache; the image SBOMs reference them.

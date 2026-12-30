@@ -176,6 +176,23 @@ Use `GET /admin/projects/{id}/effective-access` (or the "check access" screen in
 
 Anyone holding a link without a password or email code can use it. Treat links like passwords.
 
+### PDF signing links
+
+A user with download and share rights on a PDF, and upload rights on its folder, can email one person a link to sign it. This is a simple electronic signature: the record is the signer's typed or drawn mark, the address the link was sent to, the time and the IP address, printed on the signed copy and written to the audit log. No cryptographic (PAdES) signature or identity check is applied, and stamping invalidates any digital signature the PDF already carried.
+
+| Property | Behaviour |
+|---|---|
+| Token | 256 random bits; only its SHA-256 hash is stored. The link signs once |
+| Content | The signer sees and signs exactly the bytes that were sent, pinned by SHA-256, even if the file changes afterwards |
+| Access check | Every call re-validates expiry and status, the file, the scan gate and the creator's current permissions and sharing switches, and is refused while the audit kill switch is tripped |
+| Audit | Every download of the document through the link is recorded (`file.previewed`, anonymous signer) before any byte is sent; if it cannot be recorded, nothing is sent |
+| Password policy | A signing link has no password. While the sharing policy requires passwords on links, new signature requests are refused (`signing_not_allowed`). Requests already sent stay open until they expire or are canceled |
+| Visibility | Requests (recipient, message, signer details, decline reason) are listed to the sender, administrators and the master of the project's client only |
+| Stamp integrity | The original page content is isolated in a form XObject, so it cannot hide or move the signature. Annotations already on the page are kept and are drawn above it |
+| Expiry | 14 days by default, at most 90 (or the sharing policy maximum if lower) |
+| Limits | Rate limited per address; drawn images at most 512 KiB and 4000x2000 pixels; PDFs at most 40 MB and 48 MiB per decompressed stream or page; password-protected PDFs are refused; one PDF is processed at a time |
+| Signed copy | A new file `name (signed).pdf` beside the original, through the normal ingest pipeline (quota, disk floor, virus scan) |
+
 ## File protocols
 
 SFTP, FTPS and WebDAV are served by SFTPGo 2.7.6, but SFTPGo is not the authority: it calls back into EasyFTP.

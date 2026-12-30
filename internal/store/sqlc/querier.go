@@ -17,6 +17,7 @@ type Querier interface {
 	AdjustUsage(ctx context.Context, arg AdjustUsageParams) error
 	ArchiveProject(ctx context.Context, arg ArchiveProjectParams) (AppProject, error)
 	BumpScanAttempt(ctx context.Context, arg BumpScanAttemptParams) (AppFileNode, error)
+	CancelSignatureRequest(ctx context.Context, arg CancelSignatureRequestParams) (int64, error)
 	// ListChildren is not a sqlc query: its ORDER BY and keyset predicate depend on
 	// the sort mode, so internal/files/list.go builds it (matching indexes
 	// file_nodes_list_* from migration 00024).
@@ -42,6 +43,7 @@ type Querier interface {
 	CountLiveClientProjectsAPI(ctx context.Context, clientID pgtype.UUID) (int64, error)
 	CountLiveClientUsersAPI(ctx context.Context, clientID pgtype.UUID) (int64, error)
 	CountNodeVersions(ctx context.Context, nodeID pgtype.UUID) (int64, error)
+	CountOpenSignatureRequests(ctx context.Context, arg CountOpenSignatureRequestsParams) (int64, error)
 	CountPendingConversionJobs(ctx context.Context, requestedBy pgtype.UUID) (int64, error)
 	CountPinnedProjects(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CountProjectNodesForPurge(ctx context.Context, projectID pgtype.UUID) (int64, error)
@@ -156,6 +158,8 @@ type Querier interface {
 	// Settings sections and branding.
 	GetSettingsSection(ctx context.Context, section string) (AppSetting, error)
 	GetSettingsValue(ctx context.Context, section string) ([]byte, error)
+	GetSignatureRequest(ctx context.Context, id pgtype.UUID) (AppSignatureRequest, error)
+	GetSignatureRequestByToken(ctx context.Context, tokenHash []byte) (AppSignatureRequest, error)
 	GetStaffRole(ctx context.Context, id pgtype.UUID) (GetStaffRoleRow, error)
 	GetStaffRoleByName(ctx context.Context, name string) (AppStaffRole, error)
 	GetTrashItem(ctx context.Context, id pgtype.UUID) (AppTrashItem, error)
@@ -199,6 +203,8 @@ type Querier interface {
 	InsertShareLink(ctx context.Context, arg InsertShareLinkParams) error
 	// The code hash binds link, email and code; user_id stays NULL.
 	InsertShareOtp(ctx context.Context, arg InsertShareOtpParams) error
+	// SPDX-License-Identifier: AGPL-3.0-only
+	InsertSignatureRequest(ctx context.Context, arg InsertSignatureRequestParams) (AppSignatureRequest, error)
 	// Trash ----------------------------------------------------------------------------
 	InsertTrashItem(ctx context.Context, arg InsertTrashItemParams) (AppTrashItem, error)
 	// Versions ---------------------------------------------------------------------------
@@ -287,6 +293,8 @@ type Querier interface {
 	// One shape for create/get/list/admin list/public resolution. Every filter is optional.
 	// db_status: revoked | expired | locked | live (none of those; policy "disabled" is decided in Go).
 	ListShareViews(ctx context.Context, arg ListShareViewsParams) ([]ListShareViewsRow, error)
+	ListSignatureRequestsByNode(ctx context.Context, arg ListSignatureRequestsByNodeParams) ([]AppSignatureRequest, error)
+	ListSignatureRequestsByProject(ctx context.Context, projectID pgtype.UUID) ([]AppSignatureRequest, error)
 	ListStaffRoleHolderIDs(ctx context.Context, roleID pgtype.UUID) ([]pgtype.UUID, error)
 	ListStaffRoles(ctx context.Context) ([]ListStaffRolesRow, error)
 	ListStarredNodes(ctx context.Context, arg ListStarredNodesParams) ([]AppFileNode, error)
@@ -329,6 +337,10 @@ type Querier interface {
 	MarkProjectDeleted(ctx context.Context, id pgtype.UUID) (AppProject, error)
 	MarkQuarantinePurged(ctx context.Context, id pgtype.UUID) error
 	MarkQuarantineReleased(ctx context.Context, arg MarkQuarantineReleasedParams) error
+	MarkSignatureDeclined(ctx context.Context, arg MarkSignatureDeclinedParams) (int64, error)
+	// The state guard makes signing happen at most once.
+	MarkSignatureSigned(ctx context.Context, arg MarkSignatureSignedParams) (int64, error)
+	MarkSignatureViewed(ctx context.Context, arg MarkSignatureViewedParams) (int64, error)
 	MarkTrashPurged(ctx context.Context, id pgtype.UUID) error
 	MarkTrashRestored(ctx context.Context, id pgtype.UUID) error
 	// Already-read rows still count as found (idempotent); only another user's id yields zero rows.

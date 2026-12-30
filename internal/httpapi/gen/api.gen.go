@@ -1658,6 +1658,72 @@ func (e ShareStatus) Valid() bool {
 	}
 }
 
+// Defines values for SignRequestSignatureKind.
+const (
+	SignRequestSignatureKindDrawn SignRequestSignatureKind = "drawn"
+	SignRequestSignatureKindTyped SignRequestSignatureKind = "typed"
+)
+
+// Valid indicates whether the value is a known member of the SignRequestSignatureKind enum.
+func (e SignRequestSignatureKind) Valid() bool {
+	switch e {
+	case SignRequestSignatureKindDrawn:
+		return true
+	case SignRequestSignatureKindTyped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignatureRequestSignatureKind.
+const (
+	SignatureRequestSignatureKindDrawn SignatureRequestSignatureKind = "drawn"
+	SignatureRequestSignatureKindTyped SignatureRequestSignatureKind = "typed"
+)
+
+// Valid indicates whether the value is a known member of the SignatureRequestSignatureKind enum.
+func (e SignatureRequestSignatureKind) Valid() bool {
+	switch e {
+	case SignatureRequestSignatureKindDrawn:
+		return true
+	case SignatureRequestSignatureKindTyped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SignatureStatus.
+const (
+	SignatureStatusCanceled SignatureStatus = "canceled"
+	SignatureStatusDeclined SignatureStatus = "declined"
+	SignatureStatusExpired  SignatureStatus = "expired"
+	SignatureStatusSent     SignatureStatus = "sent"
+	SignatureStatusSigned   SignatureStatus = "signed"
+	SignatureStatusViewed   SignatureStatus = "viewed"
+)
+
+// Valid indicates whether the value is a known member of the SignatureStatus enum.
+func (e SignatureStatus) Valid() bool {
+	switch e {
+	case SignatureStatusCanceled:
+		return true
+	case SignatureStatusDeclined:
+		return true
+	case SignatureStatusExpired:
+		return true
+	case SignatureStatusSent:
+		return true
+	case SignatureStatusSigned:
+		return true
+	case SignatureStatusViewed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Sort.
 const (
 	SortKind     Sort = "kind"
@@ -3155,6 +3221,17 @@ type CreateProjectRequest struct {
 	SiteAddress     *string            `json:"site_address,omitempty"`
 }
 
+// CreateSignatureRequest defines model for CreateSignatureRequest.
+type CreateSignatureRequest struct {
+	// ExpiresInDays Default 14.
+	ExpiresInDays *int `json:"expires_in_days,omitempty"`
+
+	// Field The box to sign in. x, y, w and h are fractions (0..1) of the page as displayed (crop box after rotation, as pdf.js renders it), measured from the top-left corner; x, y is the top-left corner of the box.
+	Field          SignatureField `json:"field"`
+	Message        *string        `json:"message,omitempty"`
+	RecipientEmail string         `json:"recipient_email"`
+}
+
 // CreateStaffUserRequest `email` is required unless `initial_password` is given; `username` is then required if `email` is omitted.
 type CreateStaffUserRequest struct {
 	AllowedProtocols *[]Protocol `json:"allowed_protocols,omitempty"`
@@ -3196,6 +3273,11 @@ type Dashboard struct {
 
 // DateTimeOrNull defines model for DateTimeOrNull.
 type DateTimeOrNull = time.Time
+
+// DeclineSigningRequest defines model for DeclineSigningRequest.
+type DeclineSigningRequest struct {
+	Reason *string `json:"reason,omitempty"`
+}
 
 // DeleteNodesRequest defines model for DeleteNodesRequest.
 type DeleteNodesRequest struct {
@@ -4750,6 +4832,109 @@ type SharingSettings struct {
 	Version int `json:"version"`
 }
 
+// SignRequest defines model for SignRequest.
+type SignRequest struct {
+	// Consent Must be true: the signer agrees that this is their signature.
+	Consent bool `json:"consent"`
+
+	// SignatureImage Required when drawn: a data:image/png;base64 URL with a transparent or white background, at most 512 KiB decoded and 4000x2000 pixels.
+	SignatureImage *string                  `json:"signature_image,omitempty"`
+	SignatureKind  SignRequestSignatureKind `json:"signature_kind"`
+	SignerName     string                   `json:"signer_name"`
+}
+
+// SignRequestSignatureKind defines model for SignRequest.SignatureKind.
+type SignRequestSignatureKind string
+
+// SignatureField The box to sign in. x, y, w and h are fractions (0..1) of the page as displayed (crop box after rotation, as pdf.js renders it), measured from the top-left corner; x, y is the top-left corner of the box.
+type SignatureField struct {
+	H float64 `json:"h"`
+
+	// Page 1-based page number.
+	Page int     `json:"page"`
+	W    float64 `json:"w"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+}
+
+// SignatureRequest defines model for SignatureRequest.
+type SignatureRequest struct {
+	CanCancel bool `json:"can_cancel"`
+
+	// CreatedAt RFC 3339, always UTC (Z).
+	CreatedAt     Timestamp `json:"created_at"`
+	CreatedBy     *UserRef  `json:"created_by,omitempty"`
+	DeclineReason *string   `json:"decline_reason,omitempty"`
+	DocumentTitle string    `json:"document_title"`
+
+	// ExpiresAt RFC 3339, always UTC (Z).
+	ExpiresAt Timestamp `json:"expires_at"`
+
+	// Field The box to sign in. x, y, w and h are fractions (0..1) of the page as displayed (crop box after rotation, as pdf.js renders it), measured from the top-left corner; x, y is the top-left corner of the box.
+	Field SignatureField `json:"field"`
+
+	// Id UUIDv7 identifier. Possessing an ID never grants access (I3).
+	Id      Uuid    `json:"id"`
+	Message *string `json:"message,omitempty"`
+
+	// NodeId UUIDv7 identifier. Possessing an ID never grants access (I3).
+	NodeId Uuid `json:"node_id"`
+
+	// ProjectId UUIDv7 identifier. Possessing an ID never grants access (I3).
+	ProjectId      Uuid   `json:"project_id"`
+	RecipientEmail string `json:"recipient_email"`
+
+	// ResultNodeId UUIDv7 identifier. Possessing an ID never grants access (I3).
+	ResultNodeId  *Uuid                          `json:"result_node_id,omitempty"`
+	SignatureKind *SignatureRequestSignatureKind `json:"signature_kind,omitempty"`
+
+	// SignedAt RFC 3339, always UTC (Z).
+	SignedAt   *Timestamp      `json:"signed_at,omitempty"`
+	SignerIp   *string         `json:"signer_ip,omitempty"`
+	SignerName *string         `json:"signer_name,omitempty"`
+	Status     SignatureStatus `json:"status"`
+
+	// ViewedAt RFC 3339, always UTC (Z).
+	ViewedAt *Timestamp `json:"viewed_at,omitempty"`
+}
+
+// SignatureRequestSignatureKind defines model for SignatureRequest.SignatureKind.
+type SignatureRequestSignatureKind string
+
+// SignatureRequestList defines model for SignatureRequestList.
+type SignatureRequestList struct {
+	Items []SignatureRequest `json:"items"`
+}
+
+// SignatureStatus defines model for SignatureStatus.
+type SignatureStatus string
+
+// SigningRequest defines model for SigningRequest.
+type SigningRequest struct {
+	CompanyName   string `json:"company_name"`
+	DocumentTitle string `json:"document_title"`
+
+	// ExpiresAt RFC 3339, always UTC (Z).
+	ExpiresAt Timestamp `json:"expires_at"`
+
+	// Field The box to sign in. x, y, w and h are fractions (0..1) of the page as displayed (crop box after rotation, as pdf.js renders it), measured from the top-left corner; x, y is the top-left corner of the box.
+	Field       SignatureField  `json:"field"`
+	LogoUrl     *string         `json:"logo_url,omitempty"`
+	Message     *string         `json:"message,omitempty"`
+	SenderName  string          `json:"sender_name"`
+	SignerEmail string          `json:"signer_email"`
+	Status      SignatureStatus `json:"status"`
+}
+
+// SigningResult defines model for SigningResult.
+type SigningResult struct {
+	DocumentTitle string `json:"document_title"`
+
+	// SignedAt RFC 3339, always UTC (Z).
+	SignedAt *Timestamp      `json:"signed_at,omitempty"`
+	Status   SignatureStatus `json:"status"`
+}
+
 // Sort defines model for Sort.
 type Sort string
 
@@ -5450,6 +5635,9 @@ type ShareStatusFilter = ShareStatus
 // ShareToken defines model for ShareToken.
 type ShareToken = string
 
+// SignToken defines model for SignToken.
+type SignToken = string
+
 // SortBy defines model for SortBy.
 type SortBy = Sort
 
@@ -5488,6 +5676,12 @@ type Conflict = Problem
 
 // Forbidden RFC 9457 problem details. `code` is the stable machine-readable error code (see api.md for the catalogue); `title` and `detail` are for humans and may change.
 type Forbidden = Problem
+
+// Gone RFC 9457 problem details. `code` is the stable machine-readable error code (see api.md for the catalogue); `title` and `detail` are for humans and may change.
+type Gone = Problem
+
+// InsufficientStorage RFC 9457 problem details. `code` is the stable machine-readable error code (see api.md for the catalogue); `title` and `detail` are for humans and may change.
+type InsufficientStorage = Problem
 
 // NotFound RFC 9457 problem details. `code` is the stable machine-readable error code (see api.md for the catalogue); `title` and `detail` are for humans and may change.
 type NotFound = Problem
@@ -6140,6 +6334,9 @@ type ConvertFileJSONRequestBody = ConvertRequest
 // OpenOfficeSessionJSONRequestBody defines body for OpenOfficeSession for application/json ContentType.
 type OpenOfficeSessionJSONRequestBody = OpenOfficeRequest
 
+// CreateSignatureRequestJSONRequestBody defines body for CreateSignatureRequest for application/json ContentType.
+type CreateSignatureRequestJSONRequestBody = CreateSignatureRequest
+
 // CopyNodesJSONRequestBody defines body for CopyNodes for application/json ContentType.
 type CopyNodesJSONRequestBody = NodeOperationRequest
 
@@ -6187,6 +6384,12 @@ type UpdateShareJSONRequestBody = ShareUpdate
 
 // RevokeShareJSONRequestBody defines body for RevokeShare for application/json ContentType.
 type RevokeShareJSONRequestBody = RevokeShareRequest
+
+// SignDocumentJSONRequestBody defines body for SignDocument for application/json ContentType.
+type SignDocumentJSONRequestBody = SignRequest
+
+// DeclineSigningJSONRequestBody defines body for DeclineSigning for application/json ContentType.
+type DeclineSigningJSONRequestBody = DeclineSigningRequest
 
 // InviteTeamMemberJSONRequestBody defines body for InviteTeamMember for application/json ContentType.
 type InviteTeamMemberJSONRequestBody = InviteMemberRequest
@@ -7159,6 +7362,12 @@ type ServerInterface interface {
 	// PreviewFile Inline preview of a PDF, image or text file
 	// (GET /files/{node_id}/preview)
 	PreviewFile(w http.ResponseWriter, r *http.Request, nodeId NodeId, params PreviewFileParams)
+	// ListFileSignatureRequests Signature requests of a PDF
+	// (GET /files/{node_id}/signature-requests)
+	ListFileSignatureRequests(w http.ResponseWriter, r *http.Request, nodeId NodeId)
+	// CreateSignatureRequest Send a PDF to be signed
+	// (POST /files/{node_id}/signature-requests)
+	CreateSignatureRequest(w http.ResponseWriter, r *http.Request, nodeId NodeId)
 	// GetFileThumbnail Thumbnail of an image or the first page of a PDF
 	// (GET /files/{node_id}/thumbnail)
 	GetFileThumbnail(w http.ResponseWriter, r *http.Request, nodeId NodeId, params GetFileThumbnailParams)
@@ -7252,6 +7461,9 @@ type ServerInterface interface {
 	// PinProject Pin a project to the sidebar
 	// (PUT /projects/{project_id}/pin)
 	PinProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// ListProjectSignatureRequests Signature requests in a project
+	// (GET /projects/{project_id}/signature-requests)
+	ListProjectSignatureRequests(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// GetPublicShare Describe a share link
 	// (GET /public/shares/{token})
 	GetPublicShare(w http.ResponseWriter, r *http.Request, token ShareToken)
@@ -7297,6 +7509,21 @@ type ServerInterface interface {
 	// RevokeShare Revoke a share link
 	// (POST /shares/{share_id}/revoke)
 	RevokeShare(w http.ResponseWriter, r *http.Request, shareId ShareId)
+	// GetSigningRequest What the signer is asked to sign
+	// (GET /sign/{token})
+	GetSigningRequest(w http.ResponseWriter, r *http.Request, token SignToken)
+	// SignDocument Sign the document
+	// (POST /sign/{token})
+	SignDocument(w http.ResponseWriter, r *http.Request, token SignToken)
+	// DeclineSigning Decline to sign
+	// (POST /sign/{token}/decline)
+	DeclineSigning(w http.ResponseWriter, r *http.Request, token SignToken)
+	// GetSigningDocument The PDF to be signed
+	// (GET /sign/{token}/document)
+	GetSigningDocument(w http.ResponseWriter, r *http.Request, token SignToken)
+	// CancelSignatureRequest Cancel a signature request
+	// (POST /signature-requests/{request_id}/cancel)
+	CancelSignatureRequest(w http.ResponseWriter, r *http.Request, requestId Uuid)
 	// ListStarred List starred items
 	// (GET /starred)
 	ListStarred(w http.ResponseWriter, r *http.Request, params ListStarredParams)
@@ -11041,6 +11268,58 @@ func (siw *ServerInterfaceWrapper) PreviewFile(w http.ResponseWriter, r *http.Re
 	handler.ServeHTTP(w, r)
 }
 
+// ListFileSignatureRequests operation middleware
+func (siw *ServerInterfaceWrapper) ListFileSignatureRequests(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFileSignatureRequests(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateSignatureRequest operation middleware
+func (siw *ServerInterfaceWrapper) CreateSignatureRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateSignatureRequest(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFileThumbnail operation middleware
 func (siw *ServerInterfaceWrapper) GetFileThumbnail(w http.ResponseWriter, r *http.Request) {
 
@@ -12067,6 +12346,32 @@ func (siw *ServerInterfaceWrapper) PinProject(w http.ResponseWriter, r *http.Req
 	handler.ServeHTTP(w, r)
 }
 
+// ListProjectSignatureRequests operation middleware
+func (siw *ServerInterfaceWrapper) ListProjectSignatureRequests(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListProjectSignatureRequests(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetPublicShare operation middleware
 func (siw *ServerInterfaceWrapper) GetPublicShare(w http.ResponseWriter, r *http.Request) {
 
@@ -12691,6 +12996,136 @@ func (siw *ServerInterfaceWrapper) RevokeShare(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RevokeShare(w, r, shareId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSigningRequest operation middleware
+func (siw *ServerInterfaceWrapper) GetSigningRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token SignToken
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSigningRequest(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SignDocument operation middleware
+func (siw *ServerInterfaceWrapper) SignDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token SignToken
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SignDocument(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeclineSigning operation middleware
+func (siw *ServerInterfaceWrapper) DeclineSigning(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token SignToken
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeclineSigning(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetSigningDocument operation middleware
+func (siw *ServerInterfaceWrapper) GetSigningDocument(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token SignToken
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetSigningDocument(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CancelSignatureRequest operation middleware
+func (siw *ServerInterfaceWrapper) CancelSignatureRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "request_id" -------------
+	var requestId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "request_id", r.PathValue("request_id"), &requestId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "request_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CancelSignatureRequest(w, r, requestId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13526,6 +13961,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/files/{node_id}/convert", wrapper.ConvertFile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/conversions", wrapper.ListFileConversions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/conversions/{job_id}", wrapper.GetConversionJob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/signature-requests", wrapper.ListFileSignatureRequests)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/files/{node_id}/signature-requests", wrapper.CreateSignatureRequest)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/signature-requests", wrapper.ListProjectSignatureRequests)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/signature-requests/{request_id}/cancel", wrapper.CancelSignatureRequest)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sign/{token}", wrapper.GetSigningRequest)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sign/{token}", wrapper.SignDocument)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sign/{token}/document", wrapper.GetSigningDocument)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sign/{token}/decline", wrapper.DeclineSigning)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/office/content/{token}", wrapper.GetOfficeContent)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/office/callback/{token}", wrapper.OfficeCallback)
 
@@ -13537,6 +13980,10 @@ type BadRequestApplicationProblemPlusJSONResponse Problem
 type ConflictApplicationProblemPlusJSONResponse Problem
 
 type ForbiddenApplicationProblemPlusJSONResponse Problem
+
+type GoneApplicationProblemPlusJSONResponse Problem
+
+type InsufficientStorageApplicationProblemPlusJSONResponse Problem
 
 type NotFoundApplicationProblemPlusJSONResponse Problem
 
@@ -24638,6 +25085,245 @@ func (response PreviewFile416ApplicationProblemPlusJSONResponse) VisitPreviewFil
 	return err
 }
 
+type ListFileSignatureRequestsRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+}
+
+type ListFileSignatureRequestsResponseObject interface {
+	VisitListFileSignatureRequestsResponse(w http.ResponseWriter) error
+}
+
+type ListFileSignatureRequests200JSONResponse SignatureRequestList
+
+func (response ListFileSignatureRequests200JSONResponse) VisitListFileSignatureRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFileSignatureRequests401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListFileSignatureRequests401ApplicationProblemPlusJSONResponse) VisitListFileSignatureRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFileSignatureRequests404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListFileSignatureRequests404ApplicationProblemPlusJSONResponse) VisitListFileSignatureRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequestRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+	Body   *CreateSignatureRequestJSONRequestBody
+}
+
+type CreateSignatureRequestResponseObject interface {
+	VisitCreateSignatureRequestResponse(w http.ResponseWriter) error
+}
+
+type CreateSignatureRequest201JSONResponse SignatureRequest
+
+func (response CreateSignatureRequest201JSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequest400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSignatureRequest400ApplicationProblemPlusJSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequest401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSignatureRequest401ApplicationProblemPlusJSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequest403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSignatureRequest403ApplicationProblemPlusJSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequest404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSignatureRequest404ApplicationProblemPlusJSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequest409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSignatureRequest409ApplicationProblemPlusJSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequest413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSignatureRequest413ApplicationProblemPlusJSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequest415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSignatureRequest415ApplicationProblemPlusJSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnsupportedMediaTypeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequest429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSignatureRequest429ApplicationProblemPlusJSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateSignatureRequest503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateSignatureRequest503ApplicationProblemPlusJSONResponse) VisitCreateSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFileThumbnailRequestObject struct {
 	NodeId NodeId `json:"node_id"`
 	Params GetFileThumbnailParams
@@ -27361,6 +28047,60 @@ func (response PinProject503ApplicationProblemPlusJSONResponse) VisitPinProjectR
 	return err
 }
 
+type ListProjectSignatureRequestsRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+}
+
+type ListProjectSignatureRequestsResponseObject interface {
+	VisitListProjectSignatureRequestsResponse(w http.ResponseWriter) error
+}
+
+type ListProjectSignatureRequests200JSONResponse SignatureRequestList
+
+func (response ListProjectSignatureRequests200JSONResponse) VisitListProjectSignatureRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectSignatureRequests401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectSignatureRequests401ApplicationProblemPlusJSONResponse) VisitListProjectSignatureRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListProjectSignatureRequests404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListProjectSignatureRequests404ApplicationProblemPlusJSONResponse) VisitListProjectSignatureRequestsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPublicShareRequestObject struct {
 	Token ShareToken `json:"token"`
 }
@@ -28546,6 +29286,660 @@ func (response RevokeShare503ApplicationProblemPlusJSONResponse) VisitRevokeShar
 		}
 	}
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSigningRequestRequestObject struct {
+	Token SignToken `json:"token"`
+}
+
+type GetSigningRequestResponseObject interface {
+	VisitGetSigningRequestResponse(w http.ResponseWriter) error
+}
+
+type GetSigningRequest200JSONResponse SigningRequest
+
+func (response GetSigningRequest200JSONResponse) VisitGetSigningRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSigningRequest404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSigningRequest404ApplicationProblemPlusJSONResponse) VisitGetSigningRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSigningRequest410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response GetSigningRequest410ApplicationProblemPlusJSONResponse) VisitGetSigningRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.GoneApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSigningRequest429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response GetSigningRequest429ApplicationProblemPlusJSONResponse) VisitGetSigningRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSigningRequest503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetSigningRequest503ApplicationProblemPlusJSONResponse) VisitGetSigningRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocumentRequestObject struct {
+	Token SignToken `json:"token"`
+	Body  *SignDocumentJSONRequestBody
+}
+
+type SignDocumentResponseObject interface {
+	VisitSignDocumentResponse(w http.ResponseWriter) error
+}
+
+type SignDocument200JSONResponse SigningResult
+
+func (response SignDocument200JSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument400ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument403ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument404ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument409ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument410ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.GoneApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument413ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument415ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnsupportedMediaTypeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument429ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument503ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SignDocument507ApplicationProblemPlusJSONResponse struct {
+	InsufficientStorageApplicationProblemPlusJSONResponse
+}
+
+func (response SignDocument507ApplicationProblemPlusJSONResponse) VisitSignDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InsufficientStorageApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(507)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeclineSigningRequestObject struct {
+	Token SignToken `json:"token"`
+	Body  *DeclineSigningJSONRequestBody
+}
+
+type DeclineSigningResponseObject interface {
+	VisitDeclineSigningResponse(w http.ResponseWriter) error
+}
+
+type DeclineSigning200JSONResponse SigningResult
+
+func (response DeclineSigning200JSONResponse) VisitDeclineSigningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeclineSigning400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response DeclineSigning400ApplicationProblemPlusJSONResponse) VisitDeclineSigningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeclineSigning403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeclineSigning403ApplicationProblemPlusJSONResponse) VisitDeclineSigningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeclineSigning404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeclineSigning404ApplicationProblemPlusJSONResponse) VisitDeclineSigningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeclineSigning409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response DeclineSigning409ApplicationProblemPlusJSONResponse) VisitDeclineSigningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeclineSigning410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response DeclineSigning410ApplicationProblemPlusJSONResponse) VisitDeclineSigningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.GoneApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeclineSigning429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response DeclineSigning429ApplicationProblemPlusJSONResponse) VisitDeclineSigningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeclineSigning503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response DeclineSigning503ApplicationProblemPlusJSONResponse) VisitDeclineSigningResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSigningDocumentRequestObject struct {
+	Token SignToken `json:"token"`
+}
+
+type GetSigningDocumentResponseObject interface {
+	VisitGetSigningDocumentResponse(w http.ResponseWriter) error
+}
+
+type GetSigningDocument200ApplicationpdfResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetSigningDocument200ApplicationpdfResponse) VisitGetSigningDocumentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/pdf")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetSigningDocument404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetSigningDocument404ApplicationProblemPlusJSONResponse) VisitGetSigningDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSigningDocument410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response GetSigningDocument410ApplicationProblemPlusJSONResponse) VisitGetSigningDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.GoneApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSigningDocument429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response GetSigningDocument429ApplicationProblemPlusJSONResponse) VisitGetSigningDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSigningDocument503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetSigningDocument503ApplicationProblemPlusJSONResponse) VisitGetSigningDocumentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelSignatureRequestRequestObject struct {
+	RequestId Uuid `json:"request_id"`
+}
+
+type CancelSignatureRequestResponseObject interface {
+	VisitCancelSignatureRequestResponse(w http.ResponseWriter) error
+}
+
+type CancelSignatureRequest200JSONResponse SignatureRequest
+
+func (response CancelSignatureRequest200JSONResponse) VisitCancelSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelSignatureRequest401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CancelSignatureRequest401ApplicationProblemPlusJSONResponse) VisitCancelSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelSignatureRequest403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CancelSignatureRequest403ApplicationProblemPlusJSONResponse) VisitCancelSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelSignatureRequest404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CancelSignatureRequest404ApplicationProblemPlusJSONResponse) VisitCancelSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CancelSignatureRequest409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CancelSignatureRequest409ApplicationProblemPlusJSONResponse) VisitCancelSignatureRequestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30669,6 +32063,12 @@ type StrictServerInterface interface {
 	// PreviewFile Inline preview of a PDF, image or text file
 	// (GET /files/{node_id}/preview)
 	PreviewFile(ctx context.Context, request PreviewFileRequestObject) (PreviewFileResponseObject, error)
+	// ListFileSignatureRequests Signature requests of a PDF
+	// (GET /files/{node_id}/signature-requests)
+	ListFileSignatureRequests(ctx context.Context, request ListFileSignatureRequestsRequestObject) (ListFileSignatureRequestsResponseObject, error)
+	// CreateSignatureRequest Send a PDF to be signed
+	// (POST /files/{node_id}/signature-requests)
+	CreateSignatureRequest(ctx context.Context, request CreateSignatureRequestRequestObject) (CreateSignatureRequestResponseObject, error)
 	// GetFileThumbnail Thumbnail of an image or the first page of a PDF
 	// (GET /files/{node_id}/thumbnail)
 	GetFileThumbnail(ctx context.Context, request GetFileThumbnailRequestObject) (GetFileThumbnailResponseObject, error)
@@ -30762,6 +32162,9 @@ type StrictServerInterface interface {
 	// PinProject Pin a project to the sidebar
 	// (PUT /projects/{project_id}/pin)
 	PinProject(ctx context.Context, request PinProjectRequestObject) (PinProjectResponseObject, error)
+	// ListProjectSignatureRequests Signature requests in a project
+	// (GET /projects/{project_id}/signature-requests)
+	ListProjectSignatureRequests(ctx context.Context, request ListProjectSignatureRequestsRequestObject) (ListProjectSignatureRequestsResponseObject, error)
 	// GetPublicShare Describe a share link
 	// (GET /public/shares/{token})
 	GetPublicShare(ctx context.Context, request GetPublicShareRequestObject) (GetPublicShareResponseObject, error)
@@ -30807,6 +32210,21 @@ type StrictServerInterface interface {
 	// RevokeShare Revoke a share link
 	// (POST /shares/{share_id}/revoke)
 	RevokeShare(ctx context.Context, request RevokeShareRequestObject) (RevokeShareResponseObject, error)
+	// GetSigningRequest What the signer is asked to sign
+	// (GET /sign/{token})
+	GetSigningRequest(ctx context.Context, request GetSigningRequestRequestObject) (GetSigningRequestResponseObject, error)
+	// SignDocument Sign the document
+	// (POST /sign/{token})
+	SignDocument(ctx context.Context, request SignDocumentRequestObject) (SignDocumentResponseObject, error)
+	// DeclineSigning Decline to sign
+	// (POST /sign/{token}/decline)
+	DeclineSigning(ctx context.Context, request DeclineSigningRequestObject) (DeclineSigningResponseObject, error)
+	// GetSigningDocument The PDF to be signed
+	// (GET /sign/{token}/document)
+	GetSigningDocument(ctx context.Context, request GetSigningDocumentRequestObject) (GetSigningDocumentResponseObject, error)
+	// CancelSignatureRequest Cancel a signature request
+	// (POST /signature-requests/{request_id}/cancel)
+	CancelSignatureRequest(ctx context.Context, request CancelSignatureRequestRequestObject) (CancelSignatureRequestResponseObject, error)
 	// ListStarred List starred items
 	// (GET /starred)
 	ListStarred(ctx context.Context, request ListStarredRequestObject) (ListStarredResponseObject, error)
@@ -34334,6 +35752,65 @@ func (sh *strictHandler) PreviewFile(w http.ResponseWriter, r *http.Request, nod
 	}
 }
 
+// ListFileSignatureRequests operation middleware
+func (sh *strictHandler) ListFileSignatureRequests(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request ListFileSignatureRequestsRequestObject
+
+	request.NodeId = nodeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListFileSignatureRequests(ctx, request.(ListFileSignatureRequestsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFileSignatureRequests")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFileSignatureRequestsResponseObject); ok {
+		if err := validResponse.VisitListFileSignatureRequestsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateSignatureRequest operation middleware
+func (sh *strictHandler) CreateSignatureRequest(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request CreateSignatureRequestRequestObject
+
+	request.NodeId = nodeId
+
+	var body CreateSignatureRequestJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateSignatureRequest(ctx, request.(CreateSignatureRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateSignatureRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateSignatureRequestResponseObject); ok {
+		if err := validResponse.VisitCreateSignatureRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetFileThumbnail operation middleware
 func (sh *strictHandler) GetFileThumbnail(w http.ResponseWriter, r *http.Request, nodeId NodeId, params GetFileThumbnailParams) {
 	var request GetFileThumbnailRequestObject
@@ -35201,6 +36678,32 @@ func (sh *strictHandler) PinProject(w http.ResponseWriter, r *http.Request, proj
 	}
 }
 
+// ListProjectSignatureRequests operation middleware
+func (sh *strictHandler) ListProjectSignatureRequests(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request ListProjectSignatureRequestsRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListProjectSignatureRequests(ctx, request.(ListProjectSignatureRequestsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListProjectSignatureRequests")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListProjectSignatureRequestsResponseObject); ok {
+		if err := validResponse.VisitListProjectSignatureRequestsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetPublicShare operation middleware
 func (sh *strictHandler) GetPublicShare(w http.ResponseWriter, r *http.Request, token ShareToken) {
 	var request GetPublicShareRequestObject
@@ -35635,6 +37138,153 @@ func (sh *strictHandler) RevokeShare(w http.ResponseWriter, r *http.Request, sha
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(RevokeShareResponseObject); ok {
 		if err := validResponse.VisitRevokeShareResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSigningRequest operation middleware
+func (sh *strictHandler) GetSigningRequest(w http.ResponseWriter, r *http.Request, token SignToken) {
+	var request GetSigningRequestRequestObject
+
+	request.Token = token
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSigningRequest(ctx, request.(GetSigningRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSigningRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSigningRequestResponseObject); ok {
+		if err := validResponse.VisitGetSigningRequestResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SignDocument operation middleware
+func (sh *strictHandler) SignDocument(w http.ResponseWriter, r *http.Request, token SignToken) {
+	var request SignDocumentRequestObject
+
+	request.Token = token
+
+	var body SignDocumentJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SignDocument(ctx, request.(SignDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SignDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SignDocumentResponseObject); ok {
+		if err := validResponse.VisitSignDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeclineSigning operation middleware
+func (sh *strictHandler) DeclineSigning(w http.ResponseWriter, r *http.Request, token SignToken) {
+	var request DeclineSigningRequestObject
+
+	request.Token = token
+
+	var body DeclineSigningJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeclineSigning(ctx, request.(DeclineSigningRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeclineSigning")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeclineSigningResponseObject); ok {
+		if err := validResponse.VisitDeclineSigningResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetSigningDocument operation middleware
+func (sh *strictHandler) GetSigningDocument(w http.ResponseWriter, r *http.Request, token SignToken) {
+	var request GetSigningDocumentRequestObject
+
+	request.Token = token
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetSigningDocument(ctx, request.(GetSigningDocumentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetSigningDocument")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetSigningDocumentResponseObject); ok {
+		if err := validResponse.VisitGetSigningDocumentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CancelSignatureRequest operation middleware
+func (sh *strictHandler) CancelSignatureRequest(w http.ResponseWriter, r *http.Request, requestId Uuid) {
+	var request CancelSignatureRequestRequestObject
+
+	request.RequestId = requestId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CancelSignatureRequest(ctx, request.(CancelSignatureRequestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CancelSignatureRequest")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CancelSignatureRequestResponseObject); ok {
+		if err := validResponse.VisitCancelSignatureRequestResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

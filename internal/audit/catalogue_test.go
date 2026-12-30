@@ -24,7 +24,9 @@ file.download.started file.download.completed file.download.failed file.download
 file.download.bulk.started file.download.bulk.completed file.download.bulk.failed file.previewed file.deleted
 file.restored file.purged file.renamed file.moved file.copied file.version.created file.version.restored
 file.version.purged file.office.opened file.office.saved file.office.save_failed
-file.conversion.requested file.conversion.completed file.conversion.failed file.scan.completed file.scan.skipped file.download.override_scan file.change.detected
+file.conversion.requested file.conversion.completed file.conversion.failed
+file.signature.requested file.signature.viewed file.signature.signed file.signature.declined file.signature.canceled
+file.scan.completed file.scan.skipped file.download.override_scan file.change.detected
 folder.created folder.deleted folder.restored folder.renamed folder.moved folder.copied folder.permissions.changed
 share.link.created share.link.updated share.link.revoked share.link.expired share.link.accessed share.password.failed
 share.link.locked share.email_otp.sent share.email_otp.verified share.email_otp.failed

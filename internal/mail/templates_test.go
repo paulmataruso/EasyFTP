@@ -30,6 +30,9 @@ var samples = map[string]map[string]any{
 	TplAuditMismatch:      {"detail": "chain break at sequence 1204", "when": "2026-12-06 09:30 UTC"},
 	TplKillSwitch:         {"reason": "suspected credential theft", "actor": "Pat Admin", "when": "2026-12-06 09:30 UTC"},
 	TplTest:               {},
+	TplSignatureRequest:   {"sender": "Pat Admin", "document": "Contract.pdf", "message": "Please sign by Friday.", "token": "sig321", "expires": "on 2026-12-31 00:00 UTC"},
+	TplSignatureSigned:    {"signer": "Jane Signer", "email": "jane@example.test", "document": "Contract.pdf", "file": "Contract (signed).pdf", "ip": "198.51.100.4", "when": "2026-12-06 09:30 UTC", "project": "p1"},
+	TplSignatureDeclined:  {"email": "jane@example.test", "document": "Contract.pdf", "reason": "", "when": "2026-12-06 09:30 UTC", "project": "p1"},
 }
 
 func TestEverySpecHasASample(t *testing.T) {

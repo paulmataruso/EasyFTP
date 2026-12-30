@@ -106,10 +106,24 @@ func (s *Server) responseError(w http.ResponseWriter, r *http.Request, err error
 		WriteProblem(w, r, &ProblemError{Status: http.StatusNotImplemented, Code: "not_implemented"})
 	default:
 		if s.log != nil {
-			s.log.Error("handler error", "method", r.Method, "path", r.URL.Path, "err", err)
+			s.log.Error("handler error", "method", r.Method, "path", logPath(r.URL.Path), "err", err)
 		}
 		WriteProblem(w, r, &ProblemError{Status: http.StatusInternalServerError, Code: "internal_error"})
 	}
+}
+
+// logPath keeps signing link tokens out of the logs.
+func logPath(p string) string {
+	const pre = "/api/v1/sign/"
+	rest, ok := strings.CutPrefix(p, pre)
+	if !ok {
+		return p
+	}
+	_, tail, found := strings.Cut(rest, "/")
+	if found {
+		tail = "/" + tail
+	}
+	return pre + "***" + tail
 }
 
 // requestError maps request decoding and parameter binding failures to 400.

@@ -5,6 +5,8 @@ package httpapi
 import (
 	"context"
 	"log/slog"
+	"sync"
+	"sync/atomic"
 
 	"github.com/paulmataruso/easyftp/internal/httpapi/gen"
 	"github.com/paulmataruso/easyftp/internal/platform/config"
@@ -20,6 +22,9 @@ type Server struct {
 	tlsMode string
 	log     *slog.Logger
 	*core   // nil on the bare stub; set by NewApp
+
+	signBusy sync.Map     // signature request ids being signed right now
+	signDocs atomic.Int32 // public signing documents being sent right now
 }
 
 var _ gen.StrictServerInterface = (*Server)(nil)

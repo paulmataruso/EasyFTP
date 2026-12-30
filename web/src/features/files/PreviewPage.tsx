@@ -16,6 +16,10 @@ import { pathFromSplat, type PreviewOrigin } from './hooks'
 import { QueryError, ScanBanner } from './parts'
 import { VersionsList } from './Versions'
 import { canEditInEditor, canOpenInEditor, editorLink } from '../office/formats'
+import { useSession } from '../../session'
+import { isPdfName } from '../signing/api'
+import { SignatureRequests } from '../signing/SignatureRequests'
+import { SignatureSetup } from '../signing/SignatureSetup'
 
 /** Changes whenever the shown content may have: the node's modified time plus a counter bumped by a version restore. */
 function usePreviewRev(node: Node): string {
@@ -115,6 +119,8 @@ const allowsPreview = (n: Node) => n.permissions.includes('download')
 function Viewer({ projectId, path }: { projectId: string; path: string }) {
   const [side, setSide] = useState(true)
   const openInDesktop = useOpenInApp()
+  const session = useSession()
+  const [signing, setSigning] = useState(false)
   const fromBrowse = useRouterState({ select: (s) => (s.location.state as PreviewOrigin).fromBrowse })
   const q = useQuery({ queryKey: ['file-node', projectId, path], queryFn: () => fetchNodeByPath(projectId, path) })
   if (q.isPending)
@@ -139,6 +145,10 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
   const parentName = node.breadcrumbs[node.breadcrumbs.length - 1]?.name ?? node.project.name
   const explorer = browseLink(projectId, parent)
   const back = fromBrowse ? { to: explorer.to, search: { ...explorer.search, view: fromBrowse.view } } : filesLink(projectId, parent)
+  // The signed copy is saved beside the source and the link leaves the company, so it takes
+  // download, upload and share together (the server checks the same).
+  const canRequestSignature =
+    isPdfName(node.name) && scanState(node) === 'clean' && session.features.sharing_enabled && (['download', 'upload', 'share'] as const).every((p) => node.permissions.includes(p))
   return (
     <div className="viewer viewer--shell">
       <header className="viewer__bar" aria-label="Viewer toolbar">
@@ -157,6 +167,11 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
               {canEditInEditor(node) ? 'Edit' : 'Open in editor'}
             </Link>
           )}
+          {canRequestSignature && !signing && (
+            <Button icon="pencil" onClick={() => setSigning(true)}>
+              Get Signature
+            </Button>
+          )}
           {canDownload(node) && isDesktopApp() && (
             <Button icon="external-link" onClick={() => void openInDesktop(node)}>
               Open in desktop app
@@ -170,17 +185,22 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
           <IconButton icon="panel-right" aria-label={side ? 'Hide versions' : 'Show versions'} aria-pressed={side} active={side} onClick={() => setSide((v) => !v)} />
         </div>
       </header>
-      <div className="viewer__body">
-        <main className="viewer__stage" aria-label="Document">
-          <Stage node={node} />
-        </main>
-        {side && (
-          <aside className="viewer__side" aria-label="Versions">
-            <h2>Versions</h2>
-            {node.permissions.includes('download') ? <VersionsList node={node} /> : <Banner tone="info">You don{'’'}t have access to earlier versions.</Banner>}
-          </aside>
-        )}
-      </div>
+      {signing && canRequestSignature ? (
+        <SignatureSetup node={node} onClose={() => setSigning(false)} />
+      ) : (
+        <div className="viewer__body">
+          <main className="viewer__stage" aria-label="Document">
+            <Stage node={node} />
+          </main>
+          {side && (
+            <aside className="viewer__side" aria-label="Versions">
+              <h2>Versions</h2>
+              {node.permissions.includes('download') ? <VersionsList node={node} /> : <Banner tone="info">You don{'’'}t have access to earlier versions.</Banner>}
+              {isPdfName(node.name) && canDownload(node) && <SignatureRequests nodeId={node.id} embedded />}
+            </aside>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -41,6 +41,11 @@ func (Unimplemented) CancelJob(context.Context, CancelJobRequestObject) (CancelJ
 	return nil, ErrNotImplemented
 }
 
+// CancelSignatureRequest is not implemented yet (POST /signature-requests/{request_id}/cancel).
+func (Unimplemented) CancelSignatureRequest(context.Context, CancelSignatureRequestRequestObject) (CancelSignatureRequestResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // ChangePassword is not implemented yet (POST /auth/password/change).
 func (Unimplemented) ChangePassword(context.Context, ChangePasswordRequestObject) (ChangePasswordResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -106,6 +111,11 @@ func (Unimplemented) CreateShare(context.Context, CreateShareRequestObject) (Cre
 	return nil, ErrNotImplemented
 }
 
+// CreateSignatureRequest is not implemented yet (POST /files/{node_id}/signature-requests).
+func (Unimplemented) CreateSignatureRequest(context.Context, CreateSignatureRequestRequestObject) (CreateSignatureRequestResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // CreateStaffRole is not implemented yet (POST /admin/staff-roles).
 func (Unimplemented) CreateStaffRole(context.Context, CreateStaffRoleRequestObject) (CreateStaffRoleResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -128,6 +138,11 @@ func (Unimplemented) DeactivateKillSwitch(context.Context, DeactivateKillSwitchR
 
 // DeactivateUser is not implemented yet (POST /admin/users/{user_id}/deactivate).
 func (Unimplemented) DeactivateUser(context.Context, DeactivateUserRequestObject) (DeactivateUserResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// DeclineSigning is not implemented yet (POST /sign/{token}/decline).
+func (Unimplemented) DeclineSigning(context.Context, DeclineSigningRequestObject) (DeclineSigningResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -356,6 +371,16 @@ func (Unimplemented) GetShare(context.Context, GetShareRequestObject) (GetShareR
 	return nil, ErrNotImplemented
 }
 
+// GetSigningDocument is not implemented yet (GET /sign/{token}/document).
+func (Unimplemented) GetSigningDocument(context.Context, GetSigningDocumentRequestObject) (GetSigningDocumentResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetSigningRequest is not implemented yet (GET /sign/{token}).
+func (Unimplemented) GetSigningRequest(context.Context, GetSigningRequestRequestObject) (GetSigningRequestResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // GetStaffRole is not implemented yet (GET /admin/staff-roles/{role_id}).
 func (Unimplemented) GetStaffRole(context.Context, GetStaffRoleRequestObject) (GetStaffRoleResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -461,6 +486,11 @@ func (Unimplemented) ListFileConversions(context.Context, ListFileConversionsReq
 	return nil, ErrNotImplemented
 }
 
+// ListFileSignatureRequests is not implemented yet (GET /files/{node_id}/signature-requests).
+func (Unimplemented) ListFileSignatureRequests(context.Context, ListFileSignatureRequestsRequestObject) (ListFileSignatureRequestsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // ListFileVersions is not implemented yet (GET /files/{node_id}/versions).
 func (Unimplemented) ListFileVersions(context.Context, ListFileVersionsRequestObject) (ListFileVersionsResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -508,6 +538,11 @@ func (Unimplemented) ListOfficeSessions(context.Context, ListOfficeSessionsReque
 
 // ListProjectGrants is not implemented yet (GET /admin/projects/{project_id}/grants).
 func (Unimplemented) ListProjectGrants(context.Context, ListProjectGrantsRequestObject) (ListProjectGrantsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ListProjectSignatureRequests is not implemented yet (GET /projects/{project_id}/signature-requests).
+func (Unimplemented) ListProjectSignatureRequests(context.Context, ListProjectSignatureRequestsRequestObject) (ListProjectSignatureRequestsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -813,6 +848,11 @@ func (Unimplemented) SetUserProtocols(context.Context, SetUserProtocolsRequestOb
 
 // SetUserStaffRole is not implemented yet (PUT /admin/users/{user_id}/staff-role).
 func (Unimplemented) SetUserStaffRole(context.Context, SetUserStaffRoleRequestObject) (SetUserStaffRoleResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SignDocument is not implemented yet (POST /sign/{token}).
+func (Unimplemented) SignDocument(context.Context, SignDocumentRequestObject) (SignDocumentResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

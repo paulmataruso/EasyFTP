@@ -11,6 +11,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/reset\//, 'Reset password'],
   [/^\/invite\//, 'Accept invitation'],
   [/^\/s\//, 'Shared files'],
+  [/^\/sign\//, 'Sign document'],
   [/^\/about/, 'About'],
   [/^\/recent/, 'Recent'],
   [/^\/starred/, 'Starred'],

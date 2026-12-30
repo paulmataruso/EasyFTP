@@ -404,6 +404,31 @@ type AppShareLink struct {
 	NotifyOnDownload       bool
 }
 
+type AppSignatureRequest struct {
+	ID              pgtype.UUID
+	ProjectID       pgtype.UUID
+	NodeID          pgtype.UUID
+	SourceVersionNo int32
+	SourceSha256    []byte
+	SourceName      string
+	CreatedBy       pgtype.UUID
+	RecipientEmail  string
+	Message         pgtype.Text
+	Status          string
+	TokenHash       []byte
+	Field           []byte
+	ExpiresAt       pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	ViewedAt        pgtype.Timestamptz
+	SignedAt        pgtype.Timestamptz
+	SignerName      pgtype.Text
+	SignerIp        pgtype.Text
+	SignerUserAgent pgtype.Text
+	SignatureKind   pgtype.Text
+	ResultNodeID    pgtype.UUID
+	DeclineReason   pgtype.Text
+}
+
 type AppStaffRole struct {
 	ID           pgtype.UUID
 	Name         string

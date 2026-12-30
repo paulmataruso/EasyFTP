@@ -13,6 +13,8 @@ import { canDownload, filesLink, hasThumbnail, formatBytes, formatDate, formatDa
 import { usePreviewState } from './hooks'
 import { editorNames, fetchOfficeStatus, officeKeys } from '../office/api'
 import { isOfficeName, openFileLink } from '../office/formats'
+import { isPdfName } from '../signing/api'
+import { SignatureRequests } from '../signing/SignatureRequests'
 
 function ScanValue({ node }: { node: Node }) {
   switch (scanState(node)) {
@@ -119,6 +121,7 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
   const tabs = [
     { id: 'details', label: 'Details', content },
     ...(isFile ? [{ id: 'versions', label: 'Versions', count: node.version_count, content: node.permissions.includes('download') ? <VersionsList node={node} /> : <Banner tone="info">You don{'’'}t have access to earlier versions.</Banner> }] : []),
+    ...(isFile && isPdfName(node.name) && canDownload(node) ? [{ id: 'signatures', label: 'Signatures', content: <SignatureRequests nodeId={node.id} /> }] : []),
     { id: 'activity', label: 'Activity', content: <Activity node={node} /> },
   ]
   const active = tabs.some((t) => t.id === tab) ? tab : 'details'

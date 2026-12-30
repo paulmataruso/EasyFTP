@@ -1210,6 +1210,16 @@ func teamActivityAction(typ string) string {
 		return "converted"
 	case "file.conversion.failed":
 		return "could not convert"
+	case "file.signature.requested":
+		return "asked for a signature on"
+	case "file.signature.viewed":
+		return "opened the signing page for"
+	case "file.signature.signed":
+		return "signed"
+	case "file.signature.declined":
+		return "declined to sign"
+	case "file.signature.canceled":
+		return "canceled the signature request for"
 	case "file.purged":
 		return "permanently deleted"
 	case "file.renamed", "folder.renamed":

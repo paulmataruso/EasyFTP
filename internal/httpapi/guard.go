@@ -62,7 +62,7 @@ func (c *core) guard(next gen.StrictHandlerFunc, opName string) gen.StrictHandle
 		}
 		if !rec.made.Load() {
 			c.logger().Error("handler returned without an authorization decision",
-				"operation", opName, "method", r.Method, "path", r.URL.Path)
+				"operation", opName, "method", r.Method, "path", logPath(r.URL.Path))
 			if c.d.GuardEnforce {
 				return nil, &ProblemError{Status: http.StatusInternalServerError, Code: "authz_not_enforced"}
 			}

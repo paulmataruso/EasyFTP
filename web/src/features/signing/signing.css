@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+/* The same face the server stamps typed signatures with (OFL, assets/fonts/OFL-GreatVibes.txt). */
+@font-face { font-family: 'EasyFTP Signature'; src: url('../../assets/fonts/GreatVibes-Regular.ttf') format('truetype'); font-display: swap; }
+
+/* Paper stays white in both themes; ink and box colours are chosen against it. */
+.pdfpage { position: relative; width: 100%; background: #fff; box-shadow: var(--shadow-panel); }
+.pdfpage__canvas, .pdfpage__canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pdfpage__error { position: absolute; inset: 0; display: grid; place-items: center; color: #101828; }
+
+.sigoverlay { position: absolute; inset: 0; cursor: crosshair; touch-action: none; user-select: none; }
+.sigbox { position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0; border: 2px dashed var(--brand-bg); background: color-mix(in srgb, var(--brand-bg) 14%, transparent); color: #101828; font: inherit; font-size: var(--text-sm); white-space: nowrap; }
+.sigbox--edit { cursor: move; }
+.sigbox--edit:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.sigbox--spot img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+.sigsetup { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sigsetup--done { align-items: center; justify-content: center; gap: var(--space-4); padding: var(--space-6); background: var(--bg-subtle); }
+.sigsetup__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); }
+.sigsetup__hint { margin: 0 auto 0 0; color: var(--text-secondary); }
+.sigsetup__pages { display: flex; align-items: center; gap: var(--space-2); }
+.sigsetup__stage { flex: 1; min-height: 0; overflow: auto; background: var(--bg-subtle); padding: var(--space-6); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+/* Fit the whole page on screen where it can, so the box can be drawn without scrolling. */
+.sigsetup__stage .pdfpage { flex: none; width: min(100%, max(420px, calc((100vh - 240px) * var(--page-ratio)))); }
+
+.sigform { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.viewer__side .sigreqs--embedded { border-top: 1px solid var(--border); flex: none; max-height: 45%; overflow: auto; }
+.sigreqs--embedded .sigreqs__list { padding: 0 var(--space-4) var(--space-3); }
+.sigreqs__list { list-style: none; margin: 0; padding: 0; }
+.sigreqs__list li { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: 1px solid var(--border); font-size: var(--text-sm); }
+.sigreqs__list li:first-child { border-top: 0; }
+.sigreqs__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); word-break: break-all; }
+
+.sign { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+.sign__pages, .sign__panel { align-self: stretch; }
+.sign__pages { display: flex; flex-direction: column; gap: var(--space-4); }
+.sign__message { margin: 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--border-strong); white-space: pre-wrap; }
+.sign__modes { display: flex; flex-wrap: wrap; gap: var(--space-4); border: 0; margin: 0; padding: 0; }
+.sign__modes legend { padding: 0; margin-bottom: var(--space-2); }
+.sign__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: space-between; }
+.sigtype { font-family: 'EasyFTP Signature', cursive; font-size: 1.6rem; line-height: 1.3; }
+.sigtype-preview { min-height: 88px; display: flex; align-items: center; justify-content: center; padding: var(--space-3); background: #fff; color: #101828; border: 1px solid var(--border-input); border-radius: var(--radius-sm); overflow: hidden; }
+.sigtype-preview .sigtype { font-size: 2.4rem; }
+.sigtype-preview .muted { color: #475467; }
+.sigpad { display: flex; flex-direction: column; gap: var(--space-2); }
+.sigpad__canvas { width: 100%; aspect-ratio: 3 / 1; background: #fff; border: 1px solid var(--border-input); border-radius: var(--radius-sm); touch-action: none; cursor: crosshair; }
+
+/* Signers open the link on phones: drop the desktop app's minimum width for these screens. */
+body:has(.public--sign) { min-width: 0; }
+.public--sign .public__title, .public--sign h1 { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .public--sign .public__main { padding: var(--space-4) var(--space-3); }
+  .public--sign .public__foot { flex-wrap: wrap; padding-inline: var(--space-3); }
+}

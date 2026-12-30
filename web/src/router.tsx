@@ -7,6 +7,7 @@ import * as audit from './features/audit/routes'
 import * as auth from './features/auth/routes'
 import * as files from './features/files/routes'
 import * as sharing from './features/sharing/routes'
+import * as signing from './features/signing/routes'
 import * as team from './features/team/routes'
 import { AboutPage } from './routes/About'
 import { HomePage } from './routes/Home'
@@ -15,7 +16,7 @@ import { RouteError } from './routes/RouteError'
 import { rootRoute, shellRoute } from './routes/tree'
 
 // Each feature area owns its routes in src/features/<area>/routes.tsx; this file only assembles them.
-const areas = [auth, account, team, files, sharing, admin, audit]
+const areas = [auth, account, team, files, sharing, signing, admin, audit]
 
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage })
 const aboutRoute = createRoute({ getParentRoute: () => shellRoute, path: '/about', component: AboutPage })

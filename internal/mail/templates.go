@@ -33,6 +33,9 @@ const (
 	TplAuditMismatch      = "audit_mismatch"
 	TplKillSwitch         = "kill_switch_activated"
 	TplTest               = "test"
+	TplSignatureRequest   = "signature_request"
+	TplSignatureSigned    = "signature_signed"
+	TplSignatureDeclined  = "signature_declined"
 )
 
 // Branding is the published branding applied to every message.
@@ -163,6 +166,25 @@ var specs = map[string]spec{
 			"File access is restricted until the kill switch is released."},
 		action: "Open settings", url: "{{.base}}/admin/audit",
 	},
+	TplSignatureRequest: {
+		subject: "{{.sender}} asks you to sign \"{{.document}}\"",
+		lines: []string{"{{.sender}} has asked you to sign \"{{.document}}\" through {{.company}}.",
+			"{{if .message}}Message: {{.message}}{{end}}", "The link expires {{.expires}} and can be used to sign once."},
+		action: "Review and sign", url: "{{.base}}/sign/{{q .token}}",
+		note: "This link is personal. Do not forward it. If you did not expect this request, ignore this email.",
+	},
+	TplSignatureSigned: {
+		subject: "\"{{.document}}\" was signed",
+		lines: []string{"{{.signer}} ({{.email}}) signed \"{{.document}}\" on {{.when}}.",
+			"The signed copy is saved beside the original as \"{{.file}}\".", "Signer address: {{.ip}}"},
+		action: "Open files", url: "{{.base}}/p/{{q .project}}/files",
+	},
+	TplSignatureDeclined: {
+		subject: "\"{{.document}}\" was not signed",
+		lines: []string{"{{.email}} declined to sign \"{{.document}}\" on {{.when}}.",
+			"{{if .reason}}Reason given: {{.reason}}{{end}}"},
+		action: "Open files", url: "{{.base}}/p/{{q .project}}/files",
+	},
 	TplTest: {
 		subject: "{{.company}} test email",
 		lines:   []string{"This is a test message from {{.company}}.", "Email delivery is working."},
@@ -177,7 +199,8 @@ func Names() []string {
 	out := make([]string, 0, len(specs))
 	out = append(out, TplInvitationStaff, TplInvitationClient, TplPasswordReset, TplPasswordChanged, TplNewIPLogin,
 		TplAccountSuspended, TplShareLinkCreated, TplShareDownloaded, TplShareEmailOTP, TplUploadRequestRecvd,
-		TplAuditMismatch, TplKillSwitch, TplTest)
+		TplAuditMismatch, TplKillSwitch, TplTest,
+		TplSignatureRequest, TplSignatureSigned, TplSignatureDeclined)
 	return out
 }
 
@@ -251,7 +274,9 @@ func Render(name string, b Branding, payload map[string]any) (Rendered, error) {
 		if err != nil {
 			return Rendered{}, err
 		}
-		v.Lines = append(v.Lines, s)
+		if s != "" { // optional lines render empty
+			v.Lines = append(v.Lines, s)
+		}
 	}
 	if sp.url != "" {
 		if v.URL, err = execText(name+".url", sp.url, data); err != nil {

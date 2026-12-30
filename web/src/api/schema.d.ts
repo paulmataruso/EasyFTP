@@ -2949,6 +2949,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/files/{node_id}/signature-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signature requests of a PDF
+         * @description Newest first.
+         */
+        get: operations["listFileSignatureRequests"];
+        put?: never;
+        /**
+         * Send a PDF to be signed
+         * @description Emails a one-time link to the recipient. 415 `pdf_required` or `pdf_unsupported`, 409 `email_not_configured`, `sharing_disabled`, `scan_pending`, `signature_limit` or `signing_not_allowed` (the sharing policy requires a password on links, which signing links do not have). A PDF that cannot be processed, including one that decompresses past 48 MiB, is `pdf_unsupported`; 503 `signing_busy` or `audit_unavailable`.
+         */
+        post: operations["createSignatureRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/signature-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signature requests in a project
+         * @description Newest first; only files the caller may download. Callers see the requests they sent; administrators and the master of the project's client see all.
+         */
+        get: operations["listProjectSignatureRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/signature-requests/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a signature request
+         * @description The link stops working. 409 `signature_closed` once signed, declined or expired.
+         */
+        post: operations["cancelSignatureRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sign/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the signer is asked to sign
+         * @description Marks the request viewed on first use. 404 unknown link; 410 `signature_expired`, `signature_signed`, `signature_canceled`, `signature_declined` or `signature_unavailable`; 503 `audit_unavailable`.
+         */
+        get: operations["getSigningRequest"];
+        put?: never;
+        /**
+         * Sign the document
+         * @description Stamps the signature and saves the signed copy. Works once. 409 `signature_busy` while another attempt on the link is running; 503 `signing_busy` or `audit_unavailable`.
+         */
+        post: operations["signDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sign/{token}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The PDF to be signed
+         * @description Exactly the content that was sent. Only while the request is open. Every download is audited first; 503 `audit_unavailable` while it cannot be.
+         */
+        get: operations["getSigningDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sign/{token}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline to sign
+         * @description Closes the request.
+         */
+        post: operations["declineSigning"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/office/content/{token}": {
         parameters: {
             query?: never;
@@ -3076,6 +3204,81 @@ export interface components {
         };
         OfficeCallbackResult: {
             error: number;
+        };
+        /** @description The box to sign in. x, y, w and h are fractions (0..1) of the page as displayed (crop box after rotation, as pdf.js renders it), measured from the top-left corner; x, y is the top-left corner of the box. */
+        SignatureField: {
+            /** @description 1-based page number. */
+            page: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+            /** Format: double */
+            w: number;
+            /** Format: double */
+            h: number;
+        };
+        /** @enum {string} */
+        SignatureStatus: "sent" | "viewed" | "signed" | "declined" | "expired" | "canceled";
+        CreateSignatureRequest: {
+            recipient_email: string;
+            field: components["schemas"]["SignatureField"];
+            message?: string;
+            /** @description Default 14. */
+            expires_in_days?: number;
+        };
+        SignatureRequest: {
+            id: components["schemas"]["Uuid"];
+            node_id: components["schemas"]["Uuid"];
+            project_id: components["schemas"]["Uuid"];
+            document_title: string;
+            recipient_email: string;
+            message?: string;
+            field: components["schemas"]["SignatureField"];
+            status: components["schemas"]["SignatureStatus"];
+            created_by?: components["schemas"]["UserRef"];
+            created_at: components["schemas"]["Timestamp"];
+            expires_at: components["schemas"]["Timestamp"];
+            viewed_at?: components["schemas"]["Timestamp"];
+            signed_at?: components["schemas"]["Timestamp"];
+            signer_name?: string;
+            signer_ip?: string;
+            /** @enum {string} */
+            signature_kind?: "typed" | "drawn";
+            result_node_id?: components["schemas"]["Uuid"];
+            decline_reason?: string;
+            can_cancel: boolean;
+        };
+        SignatureRequestList: {
+            items: components["schemas"]["SignatureRequest"][];
+        };
+        SigningRequest: {
+            signer_email: string;
+            document_title: string;
+            field: components["schemas"]["SignatureField"];
+            status: components["schemas"]["SignatureStatus"];
+            expires_at: components["schemas"]["Timestamp"];
+            sender_name: string;
+            message?: string;
+            company_name: string;
+            logo_url?: string;
+        };
+        SignRequest: {
+            signer_name: string;
+            /** @enum {string} */
+            signature_kind: "typed" | "drawn";
+            /** @description Required when drawn: a data:image/png;base64 URL with a transparent or white background, at most 512 KiB decoded and 4000x2000 pixels. */
+            signature_image?: string;
+            /** @description Must be true: the signer agrees that this is their signature. */
+            consent: boolean;
+        };
+        DeclineSigningRequest: {
+            reason?: string;
+        };
+        SigningResult: {
+            status: components["schemas"]["SignatureStatus"];
+            document_title: string;
+            signed_at?: components["schemas"]["Timestamp"];
         };
         ConvertRequest: {
             /** @description One of the file's convert_targets: pdf, docx, odt, rtf, txt, xlsx, ods, csv, pptx or odp. */
@@ -5147,6 +5350,24 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description The link no longer works (`signature_expired`, `signature_signed`, `signature_canceled`, `signature_declined`, `signature_unavailable`). */
+        Gone: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Not enough storage (`insufficient_storage`). */
+        InsufficientStorage: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description State conflict (`name_conflict`, `version_conflict`, `quota_exceeded`, `scan_pending`, `quarantined`, ...). See the code catalogue in api.md. */
         Conflict: {
             headers: {
@@ -5220,6 +5441,8 @@ export interface components {
         Q: string;
         /** @description Project ID. */
         ProjectId: components["schemas"]["Uuid"];
+        /** @description Signing link token. */
+        SignToken: string;
         /** @description File or folder node ID. */
         NodeId: components["schemas"]["Uuid"];
         /** @description User ID. */
@@ -10644,6 +10867,243 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listFileSignatureRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureRequestList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createSignatureRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSignatureRequest"];
+            };
+        };
+        responses: {
+            /** @description Sent */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listProjectSignatureRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project ID. */
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureRequestList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    cancelSignatureRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Canceled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignatureRequest"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getSigningRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Signing link token. */
+                token: components["parameters"]["SignToken"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SigningRequest"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    signDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Signing link token. */
+                token: components["parameters"]["SignToken"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SigningResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+            507: components["responses"]["InsufficientStorage"];
+        };
+    };
+    getSigningDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Signing link token. */
+                token: components["parameters"]["SignToken"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            404: components["responses"]["NotFound"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    declineSigning: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Signing link token. */
+                token: components["parameters"]["SignToken"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DeclineSigningRequest"];
+            };
+        };
+        responses: {
+            /** @description Declined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SigningResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     getOfficeContent: {

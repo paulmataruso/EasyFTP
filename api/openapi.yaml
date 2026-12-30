@@ -39,6 +39,8 @@ tags:
   - {name: trash, description: "Deleted items."}
   - {name: shares, description: "Share links and upload-request links (authenticated side)."}
   - {name: public-shares, description: "Share link access without a session."}
+  - {name: signatures, description: "PDF signature requests (authenticated side)."}
+  - {name: public-signatures, description: "Signing a PDF through an emailed link, without a session."}
   - {name: settings, description: "System settings sections, IP rules, email outbox."}
   - {name: branding, description: "Public branding and the branding editor."}
   - {name: dashboard, description: "Administration dashboard and live sessions."}
@@ -4339,6 +4341,207 @@ paths:
               schema: {$ref: '#/components/schemas/ConversionJob'}
         "401": {$ref: '#/components/responses/Unauthenticated'}
         "404": {$ref: '#/components/responses/NotFound'}
+  /files/{node_id}/signature-requests:
+    get:
+      operationId: listFileSignatureRequests
+      summary: "Signature requests of a PDF"
+      description: "Newest first."
+      tags: [signatures]
+      x-phase: 6
+      x-authz: "project permission download; own requests only unless administrator or the client's master"
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignatureRequestList'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createSignatureRequest
+      summary: "Send a PDF to be signed"
+      description: "Emails a one-time link to the recipient. 415 `pdf_required` or `pdf_unsupported`, 409 `email_not_configured`, `sharing_disabled`, `scan_pending`, `signature_limit` or `signing_not_allowed` (the sharing policy requires a password on links, which signing links do not have). A PDF that cannot be processed, including one that decompresses past 48 MiB, is `pdf_unsupported`; 503 `signing_busy` or `audit_unavailable`."
+      tags: [signatures]
+      x-phase: 6
+      x-authz: "project permissions download and share on the file, and upload on its folder"
+      x-audit-event: file.signature.requested
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSignatureRequest'}
+      responses:
+        "201":
+          description: "Sent"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignatureRequest'}
+        "400": {$ref: '#/components/responses/BadRequest'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "413": {$ref: '#/components/responses/PayloadTooLarge'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+  /projects/{project_id}/signature-requests:
+    get:
+      operationId: listProjectSignatureRequests
+      summary: "Signature requests in a project"
+      description: "Newest first; only files the caller may download. Callers see the requests they sent; administrators and the master of the project's client see all."
+      tags: [signatures]
+      x-phase: 6
+      x-authz: "project permission download per file; own requests only unless administrator or the client's master"
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignatureRequestList'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+  /signature-requests/{request_id}/cancel:
+    post:
+      operationId: cancelSignatureRequest
+      summary: "Cancel a signature request"
+      description: "The link stops working. 409 `signature_closed` once signed, declined or expired."
+      tags: [signatures]
+      x-phase: 6
+      x-authz: "the creator of the request, or an administrator, with download on the file"
+      x-audit-event: file.signature.canceled
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - name: request_id
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Uuid'}
+      responses:
+        "200":
+          description: "Canceled"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SignatureRequest'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+  /sign/{token}:
+    get:
+      operationId: getSigningRequest
+      summary: "What the signer is asked to sign"
+      description: "Marks the request viewed on first use. 404 unknown link; 410 `signature_expired`, `signature_signed`, `signature_canceled`, `signature_declined` or `signature_unavailable`; 503 `audit_unavailable`."
+      tags: [public-signatures]
+      x-phase: 6
+      x-authz: "public (no session); the 256-bit link token, re-validated against request, file, project and creator on every call"
+      x-audit-event: file.signature.viewed
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SignToken'
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SigningRequest'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "410": {$ref: '#/components/responses/Gone'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+    post:
+      operationId: signDocument
+      summary: "Sign the document"
+      description: "Stamps the signature and saves the signed copy. Works once. 409 `signature_busy` while another attempt on the link is running; 503 `signing_busy` or `audit_unavailable`."
+      tags: [public-signatures]
+      x-phase: 6
+      x-authz: "public (no session); the 256-bit link token, re-validated against request, file, project and creator on every call"
+      x-audit-event: file.signature.signed
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SignToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SignRequest'}
+      responses:
+        "200":
+          description: "Signed"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SigningResult'}
+        "400": {$ref: '#/components/responses/BadRequest'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "410": {$ref: '#/components/responses/Gone'}
+        "413": {$ref: '#/components/responses/PayloadTooLarge'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+        "507": {$ref: '#/components/responses/InsufficientStorage'}
+  /sign/{token}/document:
+    get:
+      operationId: getSigningDocument
+      summary: "The PDF to be signed"
+      description: "Exactly the content that was sent. Only while the request is open. Every download is audited first; 503 `audit_unavailable` while it cannot be."
+      tags: [public-signatures]
+      x-phase: 6
+      x-authz: "public (no session); the 256-bit link token, re-validated against request, file, project and creator on every call"
+      x-audit-event: file.previewed
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SignToken'
+      responses:
+        "200":
+          description: "PDF bytes"
+          content:
+            application/pdf: {schema: {type: string, format: binary}}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "410": {$ref: '#/components/responses/Gone'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+  /sign/{token}/decline:
+    post:
+      operationId: declineSigning
+      summary: "Decline to sign"
+      description: "Closes the request."
+      tags: [public-signatures]
+      x-phase: 6
+      x-authz: "public (no session); the 256-bit link token, re-validated against request, file, project and creator on every call"
+      x-audit-event: file.signature.declined
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/SignToken'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DeclineSigningRequest'}
+      responses:
+        "200":
+          description: "Declined"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SigningResult'}
+        "400": {$ref: '#/components/responses/BadRequest'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "410": {$ref: '#/components/responses/Gone'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
   /office/content/{token}:
     get:
       operationId: getOfficeContent
@@ -4432,6 +4635,12 @@ components:
       required: true
       description: "Project ID."
       schema: {$ref: '#/components/schemas/Uuid'}
+    SignToken:
+      name: token
+      in: path
+      required: true
+      description: "Signing link token."
+      schema: {type: string}
     NodeId:
       name: node_id
       in: path
@@ -4797,6 +5006,8 @@ components:
     Unauthenticated: {description: "No valid session (`unauthenticated`), or bad credentials on login (`invalid_credentials`).", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     Forbidden: {description: "Only for request-level refusals: `csrf_invalid`, `origin_invalid`, `reauth_required` (step-up), `password_change_required`. Never used for authorisation: not permitted is 404.", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     NotFound: {description: "Not found OR not permitted (identical, invariant I3). Code `not_found`.", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+    Gone: {description: "The link no longer works (`signature_expired`, `signature_signed`, `signature_canceled`, `signature_declined`, `signature_unavailable`).", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+    InsufficientStorage: {description: "Not enough storage (`insufficient_storage`).", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     Conflict: {description: "State conflict (`name_conflict`, `version_conflict`, `quota_exceeded`, `scan_pending`, `quarantined`, ...). See the code catalogue in api.md.", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     PayloadTooLarge: {description: "Request or declared upload too large (`payload_too_large`, `file_too_large`).", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     UnsupportedMediaType: {description: "`unsupported_media_type` or `preview_unsupported`.", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
@@ -4875,6 +5086,84 @@ components:
       required: [error]
       properties:
         error: {type: integer}
+    # ---------- signatures ----------
+    SignatureField:
+      type: object
+      required: [page, x, y, w, h]
+      description: "The box to sign in. x, y, w and h are fractions (0..1) of the page as displayed (crop box after rotation, as pdf.js renders it), measured from the top-left corner; x, y is the top-left corner of the box."
+      properties:
+        page: {type: integer, minimum: 1, description: "1-based page number."}
+        x: {type: number, format: double, minimum: 0, maximum: 1}
+        y: {type: number, format: double, minimum: 0, maximum: 1}
+        w: {type: number, format: double, minimum: 0.03, maximum: 1}
+        h: {type: number, format: double, minimum: 0.01, maximum: 1}
+    SignatureStatus: {type: string, enum: [sent, viewed, signed, declined, expired, canceled]}
+    CreateSignatureRequest:
+      type: object
+      required: [recipient_email, field]
+      properties:
+        recipient_email: {type: string, maxLength: 254}
+        field: {$ref: '#/components/schemas/SignatureField'}
+        message: {type: string, maxLength: 1000}
+        expires_in_days: {type: integer, minimum: 1, maximum: 90, description: "Default 14."}
+    SignatureRequest:
+      type: object
+      required: [id, node_id, project_id, document_title, recipient_email, field, status, created_at, expires_at, can_cancel]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        node_id: {$ref: '#/components/schemas/Uuid'}
+        project_id: {$ref: '#/components/schemas/Uuid'}
+        document_title: {type: string}
+        recipient_email: {type: string}
+        message: {type: string}
+        field: {$ref: '#/components/schemas/SignatureField'}
+        status: {$ref: '#/components/schemas/SignatureStatus'}
+        created_by: {$ref: '#/components/schemas/UserRef'}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+        expires_at: {$ref: '#/components/schemas/Timestamp'}
+        viewed_at: {$ref: '#/components/schemas/Timestamp'}
+        signed_at: {$ref: '#/components/schemas/Timestamp'}
+        signer_name: {type: string}
+        signer_ip: {type: string}
+        signature_kind: {type: string, enum: [typed, drawn]}
+        result_node_id: {$ref: '#/components/schemas/Uuid'}
+        decline_reason: {type: string}
+        can_cancel: {type: boolean}
+    SignatureRequestList:
+      type: object
+      required: [items]
+      properties: {items: {type: array, items: {$ref: '#/components/schemas/SignatureRequest'}}}
+    SigningRequest:
+      type: object
+      required: [signer_email, document_title, field, status, expires_at, sender_name, company_name]
+      properties:
+        signer_email: {type: string}
+        document_title: {type: string}
+        field: {$ref: '#/components/schemas/SignatureField'}
+        status: {$ref: '#/components/schemas/SignatureStatus'}
+        expires_at: {$ref: '#/components/schemas/Timestamp'}
+        sender_name: {type: string}
+        message: {type: string}
+        company_name: {type: string}
+        logo_url: {type: string}
+    SignRequest:
+      type: object
+      required: [signer_name, signature_kind, consent]
+      properties:
+        signer_name: {type: string, maxLength: 120}
+        signature_kind: {type: string, enum: [typed, drawn]}
+        signature_image: {type: string, description: "Required when drawn: a data:image/png;base64 URL with a transparent or white background, at most 512 KiB decoded and 4000x2000 pixels."}
+        consent: {type: boolean, description: "Must be true: the signer agrees that this is their signature."}
+    DeclineSigningRequest:
+      type: object
+      properties: {reason: {type: string, maxLength: 1000}}
+    SigningResult:
+      type: object
+      required: [status, document_title]
+      properties:
+        status: {$ref: '#/components/schemas/SignatureStatus'}
+        document_title: {type: string}
+        signed_at: {$ref: '#/components/schemas/Timestamp'}
     ConvertRequest:
       type: object
       required: [target]

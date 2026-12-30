@@ -44,4 +44,9 @@ export const EVENT_LABEL: Record<string, string> = {
   'file.conversion.requested': 'File conversion requested',
   'file.conversion.completed': 'File converted',
   'file.conversion.failed': 'File conversion failed',
+  'file.signature.requested': 'Signature requested',
+  'file.signature.viewed': 'Signing page opened',
+  'file.signature.signed': 'Document signed',
+  'file.signature.declined': 'Signature declined',
+  'file.signature.canceled': 'Signature request canceled',
 }
