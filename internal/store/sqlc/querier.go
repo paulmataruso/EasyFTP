@@ -342,6 +342,8 @@ type Querier interface {
 	// Serialises team mutations that must keep the one-master invariant.
 	LockClientForTeam(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	LockClientForUpdateAPI(ctx context.Context, id pgtype.UUID) (AppClient, error)
+	// Serialises one creator's inserts so the limits hold (released at commit).
+	LockEncryptedShareQuota(ctx context.Context, createdBy string) error
 	// Serialises mutating file operations of one project (released at commit).
 	LockProjectFiles(ctx context.Context, lockKey string) error
 	LockProjectForUpdateAPI(ctx context.Context, id pgtype.UUID) (AppProject, error)
@@ -448,6 +450,8 @@ type Querier interface {
 	SucceedCADJob(ctx context.Context, id pgtype.UUID) error
 	// Only the runner holding the job (same attempt) may complete it.
 	SucceedConversionJob(ctx context.Context, arg SucceedConversionJobParams) (int64, error)
+	// Ciphertext the creator's live shares hold on disk.
+	SumLiveEncryptedShareBytes(ctx context.Context, arg SumLiveEncryptedShareBytesParams) (int64, error)
 	SumThrottleFailures(ctx context.Context, arg SumThrottleFailuresParams) (int64, error)
 	SupersedeOfficeSession(ctx context.Context, id pgtype.UUID) error
 	// Client suspension or archival: active users become suspended (security stamp rotated).

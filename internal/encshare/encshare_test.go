@@ -4,6 +4,7 @@ package encshare
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"encoding/binary"
 	"errors"
@@ -11,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func seal(t *testing.T, plain []byte, m Meta) ([]byte, []byte) {
@@ -83,6 +86,68 @@ func TestTamper(t *testing.T) {
 	other, _ := NewKey()
 	if _, err := Decrypt(&bytes.Buffer{}, bytes.NewReader(blob), other); !errors.Is(err, ErrFormat) {
 		t.Errorf("wrong key: %v", err)
+	}
+}
+
+// A flag is refused even in a container that authenticates, as in decrypt.ts.
+func TestUnknownFlag(t *testing.T) {
+	key, _ := NewKey()
+	aead, err := newGCM(key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mj := []byte(`{"name":"a","type":"b"}`)
+	header := make([]byte, HeaderLen)
+	copy(header, magic)
+	header[7] = Version
+	binary.BigEndian.PutUint32(header[8:], ChunkSize)
+	binary.BigEndian.PutUint32(header[24:], uint32(len(mj)+tagLen))
+	build := func() []byte {
+		b := aead.Seal(bytes.Clone(header), nonce(header[12:16], metaCounter), mj, metaAAD(header))
+		return aead.Seal(b, nonce(header[12:16], 0), nil, chunkAAD(nil, header, 0, true))
+	}
+	if _, err := Decrypt(&bytes.Buffer{}, bytes.NewReader(build()), key); err != nil {
+		t.Fatalf("control: %v", err)
+	}
+	header[31] = 1
+	if _, err := Decrypt(&bytes.Buffer{}, bytes.NewReader(build()), key); !errors.Is(err, ErrFormat) {
+		t.Errorf("flag accepted: %v", err)
+	}
+}
+
+type sweepRows struct{ dead, marked []pgtype.UUID }
+
+func (s *sweepRows) ExpireEncryptedShares(context.Context, pgtype.Timestamptz) error { return nil }
+func (s *sweepRows) ListDeadEncryptedShares(context.Context, pgtype.Timestamptz) ([]pgtype.UUID, error) {
+	return s.dead, nil
+}
+func (s *sweepRows) MarkEncryptedBlobDeleted(_ context.Context, id pgtype.UUID) error {
+	s.marked = append(s.marked, id)
+	return nil
+}
+func (s *sweepRows) EncryptedShareExists(context.Context, pgtype.UUID) (bool, error) {
+	return true, nil
+}
+
+func TestSweepPassesAnUnremovableBlob(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	stuck, fine := pgtype.UUID{Bytes: [16]byte{1}, Valid: true}, pgtype.UUID{Bytes: [16]byte{2}, Valid: true}
+	// A non-empty directory cannot be removed, even by root.
+	if err := os.MkdirAll(dir+"/"+BlobPath(stuck)+"/x", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dir+"/"+BlobPath(fine), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rows := &sweepRows{dead: []pgtype.UUID{stuck, fine}}
+	removed, err := Sweep(context.Background(), rows, root, time.Now())
+	if err == nil || removed != 1 || len(rows.marked) != 1 || rows.marked[0] != fine {
+		t.Fatalf("removed %d, marked %v, err %v", removed, rows.marked, err)
 	}
 }
 

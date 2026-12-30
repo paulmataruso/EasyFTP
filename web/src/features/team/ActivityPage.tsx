@@ -32,6 +32,7 @@ const CHANNEL_LABEL: Record<Item['channel'], string> = { web: 'Web', sftp: 'SFTP
 
 export function actionIcon(action: string): string {
   const a = action.toLowerCase()
+  if (a.includes('encrypted')) return 'lock'
   // Before the rules below: "signed" and "signing link" are not sign-ins or shares.
   if (a.includes('signature') || a.includes('signing') || a === 'signed' || a.includes('to sign')) return 'pencil'
   if (a.includes('convert')) return 'refresh-cw'

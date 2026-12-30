@@ -49,4 +49,8 @@ export const EVENT_LABEL: Record<string, string> = {
   'file.signature.signed': 'Document signed',
   'file.signature.declined': 'Signature declined',
   'file.signature.canceled': 'Signature request canceled',
+  'file.encrypted_share.requested': 'Encrypted file emailed',
+  'file.encrypted_share.opened': 'Encrypted file opened',
+  'file.encrypted_share.failed': 'Encrypted file code rejected',
+  'file.encrypted_share.revoked': 'Encrypted send revoked',
 }

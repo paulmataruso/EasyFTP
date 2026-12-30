@@ -15,6 +15,9 @@ import { editorNames, fetchOfficeStatus, officeKeys } from '../office/api'
 import { isOfficeName, openFileLink } from '../office/formats'
 import { isPdfName } from '../signing/api'
 import { SignatureRequests } from '../signing/SignatureRequests'
+import { canSendEncrypted } from '../encrypted/api'
+import { EncryptedShares } from '../encrypted/EncryptedShares'
+import { useSession } from '../../session'
 
 function ScanValue({ node }: { node: Node }) {
   switch (scanState(node)) {
@@ -77,6 +80,7 @@ function Activity({ node }: { node: Node }) {
 
 export function NodeDetails({ node, location, onClose }: { node: Node; location: string; onClose: () => void }) {
   const previewState = usePreviewState()
+  const session = useSession()
   const [tab, setTab] = useState('details')
   const ic = iconFor(node)
   const isFile = node.kind === 'file'
@@ -122,6 +126,10 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
     { id: 'details', label: 'Details', content },
     ...(isFile ? [{ id: 'versions', label: 'Versions', count: node.version_count, content: node.permissions.includes('download') ? <VersionsList node={node} /> : <Banner tone="info">You don{'’'}t have access to earlier versions.</Banner> }] : []),
     ...(isFile && isPdfName(node.name) && canDownload(node) ? [{ id: 'signatures', label: 'Signatures', content: <SignatureRequests nodeId={node.id} /> }] : []),
+    // Listed for anyone who may send, so that a send can still be revoked after sharing is switched off.
+    ...(isFile && canDownload(node) && node.permissions.includes('share')
+      ? [{ id: 'encrypted', label: 'Encrypted', content: <EncryptedShares nodeId={node.id} sendable={canSendEncrypted(node, session.features.sharing_enabled) ? node : undefined} /> }]
+      : []),
     { id: 'activity', label: 'Activity', content: <Activity node={node} /> },
   ]
   const active = tabs.some((t) => t.id === tab) ? tab : 'details'

@@ -203,11 +203,11 @@ A user with download and share rights on a file (up to 2 GiB) can send it to one
 
 | Property | Behaviour |
 |---|---|
-| Key | 256 random bits, one per send, in memory only while the file is encrypted and the email is sent. The email is sent directly, not through the outbox, so the link is never queued on disk; if sending fails, the sender gets the link to deliver by hand |
+| Key | 256 random bits, one per send, in memory only while the file is encrypted and the email is sent. The email is sent directly, not through the outbox, so the link is never queued on disk. The sender always gets the link and the code, once, in the response to the send |
 | Code | 40 random bits, hashed with argon2id (the password parameters). 5 wrong codes lock the send for 15 minutes; also limited per address and server-wide. It is not the key and decrypts nothing |
 | Chunks | 1 MiB, each authenticated with its position and the file size, so reordering and truncation are detected. Format: `internal/encshare/format.go` |
-| Access check | Every call re-checks expiry, revocation, opens left, the file, the scan gate and the creator's current permissions and sharing switches, and is refused while the audit kill switch is tripped. Deleting the file closes the link; changing it does not change what was sent |
-| Limits | 7 days by default, at most 30 (or the sharing policy maximum); 5 opens by default, at most 100. A download counts as an open when it starts. The sharing policy's password requirement is met by the code |
+| Access check | Every call re-checks expiry, revocation, opens left, the file, the scan gate and the creator's current permissions and sharing switches, and is refused while the audit kill switch is tripped. Deleting the file closes the link; changing it does not change what was sent. Scan results are kept for current content only, so where unscanned files are held (hold-until-scanned), replacing the file's content also closes the link |
+| Limits | 7 days by default, at most 30 (or the sharing policy maximum); 5 opens by default, at most 100. One sender holds at most 100 live sends and 20 GiB of ciphertext. A download counts as an open when it starts. The sharing policy's password requirement is met by the code |
 | Removal | Revoking deletes the ciphertext at once; expired and used-up ones are deleted by an hourly worker job |
 | Audit | `file.encrypted_share.requested`, `.opened` (recorded before any byte is sent), `.failed`, `.revoked` |
 
@@ -216,6 +216,8 @@ What this protects against, and what it does not:
 - **Someone who gets only the email** (forwarded, or a mailbox read later) has the key but not the code, and cannot download. **Someone who overhears only the code** has no link. Emailing the code too (`email_code`) gives up this separation against anyone who reads that mailbox.
 - **A copy of the database or of `encrypted/`** does not reveal the content of that ciphertext. It does not protect the file itself: the original stays unencrypted under `DATA_ROOT` (see [At rest](#at-rest)), so this is not protection from whoever controls the server.
 - **The server is trusted.** It sees the plaintext, creates the key, sends the email and serves the page that decrypts. A compromised server could capture keys of new sends or serve a page that leaks them. This is not end-to-end encryption.
+- **Someone who gets only the link** cannot download, but can lock the send by entering wrong codes (15 minutes each time). This is inherent in a public code prompt; revoke and send again.
+- **The recipient's browser and computer** keep the link, and so the key, in the address bar and history. Anyone who can read them has the key and still needs the code.
 - **The mail servers** carrying the message see the link, and so the key, but not the code.
 - **HTTPS is required.** Browsers offer Web Crypto only on HTTPS (or localhost), and over plain HTTP the code and the page would be exposed anyway.
 

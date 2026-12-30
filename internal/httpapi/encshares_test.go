@@ -21,8 +21,10 @@ import (
 
 	"github.com/paulmataruso/easyftp/internal/diskfloor"
 	"github.com/paulmataruso/easyftp/internal/encshare"
+	"github.com/paulmataruso/easyftp/internal/files"
 	"github.com/paulmataruso/easyftp/internal/mail"
 	"github.com/paulmataruso/easyftp/internal/platform/ids"
+	"github.com/paulmataruso/easyftp/internal/scan"
 	"github.com/paulmataruso/easyftp/internal/store/sqlc"
 )
 
@@ -32,14 +34,18 @@ type encSent struct {
 }
 
 type encMail struct {
-	mu   sync.Mutex
-	sent []encSent
-	err  error
+	mu     sync.Mutex
+	during func() // runs while an email is being sent
+	sent   []encSent
+	err    error
 }
 
 func (m *encMail) SendNow(_ context.Context, to, template string, data map[string]any) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.during != nil {
+		m.during()
+	}
 	if m.err != nil {
 		return m.err
 	}
@@ -150,6 +156,12 @@ func TestEncryptedShareFlow(t *testing.T) {
 		return "0" + code[1:]
 	}
 
+	// No encryption slot is held while the email goes out.
+	mailer.during = func() {
+		if held := w.e.app.API.encSealing.Load(); held != 0 {
+			t.Errorf("encryption slots held during SendNow: %d", held)
+		}
+	}
 	c, key := create(map[string]any{"max_opens": 2, "email_code": true})
 	if !c.EmailSent || !c.CodeEmailed || len(mailer.sent) != 2 || mailer.sent[0].to != "jane@example.test" ||
 		mailer.sent[0].data["link"] != c.Link || mailer.sent[1].data["code"] != c.Code {
@@ -264,6 +276,49 @@ func TestEncryptedShareFlow(t *testing.T) {
 	if _, err := os.Stat(w.root + "/encrypted/" + c2.ID); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("revoked blob still there: %v", err)
 	}
+
+	// The creator's live ciphertext is capped.
+	c5, _ := create(nil)
+	sql(`UPDATE app.encrypted_shares SET cipher_bytes=$2 WHERE id=$1`, c5.ID, int64(encMaxStoredBytes)-100)
+	w.e.app.API.limits = newLimiter()
+	expect(t, w.cMasterA.do("POST", base, body(nil)), 409, "encrypted_storage_limit")
+	// Under the cap before encrypting, over it with the ciphertext overhead: refused at the insert, blob removed.
+	sql(`UPDATE app.encrypted_shares SET cipher_bytes=$2 WHERE id=$1`, c5.ID, int64(0))
+	held := w.e.count(`SELECT sum(cipher_bytes)::bigint FROM app.encrypted_shares WHERE status IN ('sent','opened') AND blob_deleted_at IS NULL`)
+	sql(`UPDATE app.encrypted_shares SET cipher_bytes=$2 WHERE id=$1`, c5.ID, int64(encMaxStoredBytes)-int64(held)-int64(len(content)))
+	blobs := func() int {
+		e, err := os.ReadDir(w.root + "/encrypted")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(e)
+	}
+	before := blobs()
+	expect(t, w.cMasterA.do("POST", base, body(nil)), 409, "encrypted_storage_limit")
+	if after := blobs(); after != before {
+		t.Errorf("refused send left a blob: %d, was %d", after, before)
+	}
+	// A revoked share no longer counts.
+	expect(t, w.cMasterA.do("POST", "/encrypted-shares/"+c5.ID+"/revoke", nil), 200, "")
+	create(nil)
+
+	// The scan gate answers for the version that was sent. Once the file holds
+	// other content, a clean result for that content says nothing about it.
+	set := files.DefaultSettings(true)
+	gate := w.e.app.API.d.Ext.Scan
+	w.e.app.API.d.Ext.Scan = &scan.Gate{DB: w.e.app.API.d.DB, Settings: files.StaticSettings(set)}
+	sql(`UPDATE app.file_nodes SET scan_status='clean' WHERE id=$1`, doc.ID)
+	c6, _ := create(nil)
+	expect(t, anon("GET", "/enc/"+c6.ID, nil), 200, "")
+	sql(`UPDATE app.file_nodes SET sha256=sha256('other'::bytea), version_no=version_no+1 WHERE id=$1`, doc.ID)
+	expect(t, anon("GET", "/enc/"+c6.ID, nil), 410, "enc_unavailable")
+	expect(t, unlock(c6.ID, c6.Code), 410, "enc_unavailable")
+	sql(`UPDATE app.file_nodes SET sha256=$2, version_no=version_no-1 WHERE id=$1`, doc.ID, doc.Sha256)
+	expect(t, anon("GET", "/enc/"+c6.ID, nil), 200, "")
+	sql(`UPDATE app.file_nodes SET scan_status='pending' WHERE id=$1`, doc.ID)
+	expect(t, anon("GET", "/enc/"+c6.ID, nil), 410, "enc_unavailable")
+	sql(`UPDATE app.file_nodes SET scan_status='clean' WHERE id=$1`, doc.ID)
+	w.e.app.API.d.Ext.Scan = gate
 
 	// A failed email still hands the sender the link and code.
 	mailer.err = errors.New("smtp down")

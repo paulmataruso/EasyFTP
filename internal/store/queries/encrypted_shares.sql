@@ -21,6 +21,15 @@ ORDER BY created_at DESC, id LIMIT 500;
 SELECT count(*) FROM app.encrypted_shares
 WHERE created_by = @created_by AND status IN ('sent','opened') AND expires_at > @now::timestamptz AND open_count < max_opens;
 
+-- Ciphertext the creator's live shares hold on disk.
+-- name: SumLiveEncryptedShareBytes :one
+SELECT COALESCE(sum(cipher_bytes), 0)::bigint FROM app.encrypted_shares
+WHERE created_by = @created_by AND status IN ('sent','opened') AND expires_at > @now::timestamptz AND blob_deleted_at IS NULL;
+
+-- Serialises one creator's inserts so the limits hold (released at commit).
+-- name: LockEncryptedShareQuota :exec
+SELECT pg_advisory_xact_lock(hashtextextended('encshare:' || @created_by::text, 0));
+
 -- name: MarkEncryptedShareEmailed :exec
 UPDATE app.encrypted_shares SET email_sent = true WHERE id = @id;
 
@@ -55,7 +64,7 @@ WHERE status IN ('sent','opened') AND expires_at <= @now::timestamptz;
 -- name: ListDeadEncryptedShares :many
 SELECT id FROM app.encrypted_shares
 WHERE blob_deleted_at IS NULL AND (status IN ('revoked','expired') OR open_count >= max_opens OR expires_at <= @now::timestamptz)
-ORDER BY expires_at LIMIT 200;
+ORDER BY expires_at;
 
 -- name: MarkEncryptedBlobDeleted :exec
 UPDATE app.encrypted_shares SET blob_deleted_at = now() WHERE id = @id;

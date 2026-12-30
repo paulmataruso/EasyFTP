@@ -106,9 +106,11 @@ export function FolderView({ projectId, path, ...rest }: ViewProps & { projectId
         <Skeleton height={240} style={{ marginTop: 16 }} />
       </div>
     )
-  if (folder.isError) {
+  // A failed refresh keeps the folder, and with it any open dialog (such as a link and code shown once).
+  const gone = folder.error instanceof ApiError && folder.error.status === 404
+  if (folder.isError && (gone || !folder.data)) {
     // NotFoundPage brings its own .page.
-    if (folder.error instanceof ApiError && folder.error.status === 404) return <NotFoundPage />
+    if (gone) return <NotFoundPage />
     return (
       <div className="page">
         <QueryError error={folder.error} onRetry={() => void folder.refetch()} />
@@ -330,6 +332,11 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
             {single && actions.canShare(single) && (
               <Button variant="ghost" size="sm" icon="link" onClick={() => actions.share(single)}>
                 Share link
+              </Button>
+            )}
+            {single && actions.canSendEncrypted(single) && (
+              <Button variant="ghost" size="sm" icon="lock" onClick={() => actions.sendEncrypted(single)}>
+                Email Encrypted
               </Button>
             )}
             {allowsAll(selectedNodes, 'rename') && (

@@ -22,6 +22,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -57,6 +58,8 @@ const (
 	encMaxDownloads  = 16
 	// A download is cut off when the reader takes nothing for this long.
 	encStallTimeout = 2 * time.Minute
+	// Ciphertext one creator may keep on disk in live shares.
+	encMaxStoredBytes = 20 << 30
 )
 
 func encPG(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
@@ -187,12 +190,9 @@ func (s *Server) CreateEncryptedShare(ctx context.Context, req gen.CreateEncrypt
 	if ok, retry := s.limits.allow("encmail|"+p.User.ID, encMaxPerHour, time.Hour); !ok {
 		return nil, tooMany("rate_limited", retry)
 	}
-	active, err := s.q.CountActiveEncryptedShares(ctx, sqlc.CountActiveEncryptedSharesParams{CreatedBy: uid, Now: encPG(now)})
-	if err != nil {
+	// Checked here to refuse before encrypting; the insert checks again, under a lock.
+	if err := encQuota(ctx, s.q, uid, now, n.SizeBytes.Int64); err != nil {
 		return nil, mapErr(err)
-	}
-	if active >= encMaxActive {
-		return nil, &ProblemError{Status: http.StatusConflict, Code: "encrypted_share_limit"}
 	}
 	proj, err := svc.GetProject(ctx, n.ProjectID)
 	if err != nil {
@@ -206,7 +206,9 @@ func (s *Server) CreateEncryptedShare(ctx context.Context, req gen.CreateEncrypt
 		s.encSealing.Add(-1)
 		return nil, &ProblemError{Status: http.StatusServiceUnavailable, Code: "encryption_busy", RetryAfterSeconds: 15}
 	}
-	defer s.encSealing.Add(-1)
+	// The slot covers hashing and encrypting only, not the slow email below.
+	releaseSealing := sync.OnceFunc(func() { s.encSealing.Add(-1) })
+	defer releaseSealing()
 
 	code, err := encshare.NewCode()
 	if err != nil {
@@ -229,6 +231,7 @@ func (s *Server) CreateEncryptedShare(ctx context.Context, req gen.CreateEncrypt
 	id := pgtype.UUID{Bytes: uuid.New(), Valid: true} // random: the id is in a public URL
 	root := svc.FS.Root()
 	size, cipherBytes, sum, err := s.encSeal(ctx, svc, n, id, key)
+	releaseSealing()
 	if err != nil {
 		return nil, err
 	}
@@ -241,7 +244,15 @@ func (s *Server) CreateEncryptedShare(ctx context.Context, req gen.CreateEncrypt
 	var row sqlc.AppEncryptedShare
 	expires := now.Add(time.Duration(days) * 24 * time.Hour)
 	err = s.tx(ctx, func(tx pgx.Tx) error {
-		row, err = sqlc.New(tx).InsertEncryptedShare(ctx, sqlc.InsertEncryptedShareParams{
+		q := sqlc.New(tx)
+		// One insert at a time per creator, so parallel sends cannot pass the limits together.
+		if err := q.LockEncryptedShareQuota(ctx, p.User.ID); err != nil {
+			return err
+		}
+		if err := encQuota(ctx, q, uid, now, cipherBytes); err != nil {
+			return err
+		}
+		row, err = q.InsertEncryptedShare(ctx, sqlc.InsertEncryptedShareParams{
 			ID: id, ProjectID: n.ProjectID, NodeID: n.ID, SourceVersionNo: n.VersionNo, SourceSha256: sum, CreatedBy: uid,
 			RecipientEmail: recipient, Message: pgtype.Text{String: message, Valid: message != ""}, CodeHash: codeHash,
 			ExpiresAt: encPG(expires), MaxOpens: int32(opens), SizeBytes: size, CipherBytes: cipherBytes, CreatedAt: encPG(now)})
@@ -287,6 +298,27 @@ func (s *Server) CreateEncryptedShare(ctx context.Context, req gen.CreateEncrypt
 	users.load(ctx, uid)
 	return encCreatedResponse{gen.EncryptedShareCreated{Id: upUUID(id), Link: link, Code: code, EmailSent: sent,
 		CodeEmailed: codeSent, Share: s.encDTO(row, users, p)}}, nil
+}
+
+// encQuota refuses a new share of add bytes when the creator's live shares are
+// too many, or would hold too much ciphertext.
+func encQuota(ctx context.Context, q sqlc.Querier, creator pgtype.UUID, now time.Time, add int64) error {
+	active, err := q.CountActiveEncryptedShares(ctx, sqlc.CountActiveEncryptedSharesParams{CreatedBy: creator, Now: encPG(now)})
+	if err != nil {
+		return err
+	}
+	if active >= encMaxActive {
+		return &ProblemError{Status: http.StatusConflict, Code: "encrypted_share_limit"}
+	}
+	stored, err := q.SumLiveEncryptedShareBytes(ctx, sqlc.SumLiveEncryptedShareBytesParams{CreatedBy: creator, Now: encPG(now)})
+	if err != nil {
+		return err
+	}
+	if stored+add > encMaxStoredBytes {
+		return &ProblemError{Status: http.StatusConflict, Code: "encrypted_storage_limit",
+			Detail: "Your encrypted sends may hold 20 GiB at most. Revoke some first."}
+	}
+	return nil
 }
 
 func encTooLarge() *ProblemError {
@@ -562,7 +594,14 @@ func (s *Server) encAllowed(ctx context.Context, svc *files.Service, r sqlc.AppE
 		return n, false, nil
 	}
 	if s.d.Ext.Scan != nil {
-		dec, err := s.d.Ext.Scan.CheckNode(ctx, n)
+		// What is served is the version that was sent. Scan results are kept for
+		// current content only, so once the file holds other bytes the sent ones
+		// count as unscanned: closed where unscanned files are held.
+		sent := n
+		if !bytes.Equal(n.Sha256, r.SourceSha256) {
+			sent.ScanStatus = "pending"
+		}
+		dec, err := s.d.Ext.Scan.CheckNode(ctx, sent)
 		if err != nil {
 			return n, false, err
 		}

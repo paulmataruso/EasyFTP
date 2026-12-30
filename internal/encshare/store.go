@@ -82,33 +82,32 @@ type SweepStore interface {
 }
 
 // Sweep removes the blobs of expired, revoked and used-up shares, and blobs
-// whose row is gone (a deleted project, or a create that died half way).
+// whose row is gone (a deleted project, or a create that died half way). A blob
+// that cannot be removed does not stop the others: it is reported in err and
+// tried again by the next sweep.
 func Sweep(ctx context.Context, q SweepStore, root *os.Root, now time.Time) (removed int, err error) {
 	ts := pgtype.Timestamptz{Time: now, Valid: true}
 	if err := q.ExpireEncryptedShares(ctx, ts); err != nil {
 		return 0, err
 	}
-	for {
-		dead, err := q.ListDeadEncryptedShares(ctx, ts)
-		if err != nil || len(dead) == 0 {
-			if err != nil {
-				return removed, err
-			}
-			break
+	dead, err := q.ListDeadEncryptedShares(ctx, ts)
+	if err != nil {
+		return 0, err
+	}
+	var failed []error
+	for _, id := range dead {
+		if err := RemoveBlob(root, id); err != nil {
+			failed = append(failed, err)
+			continue
 		}
-		for _, id := range dead {
-			if err := RemoveBlob(root, id); err != nil {
-				return removed, err
-			}
-			if err := q.MarkEncryptedBlobDeleted(ctx, id); err != nil {
-				return removed, err
-			}
-			removed++
+		if err := q.MarkEncryptedBlobDeleted(ctx, id); err != nil {
+			return removed, err
 		}
+		removed++
 	}
 	entries, err := fs.ReadDir(root.FS(), Dir)
 	if errors.Is(err, fs.ErrNotExist) {
-		return removed, nil
+		return removed, errors.Join(failed...)
 	}
 	if err != nil {
 		return removed, err
@@ -133,9 +132,10 @@ func Sweep(ctx context.Context, q SweepStore, root *os.Root, now time.Time) (rem
 			continue // not ours
 		}
 		if err := root.Remove(Dir + "/" + e.Name()); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return removed, err
+			failed = append(failed, err)
+			continue
 		}
 		removed++
 	}
-	return removed, nil
+	return removed, errors.Join(failed...)
 }

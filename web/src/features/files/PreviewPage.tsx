@@ -19,6 +19,9 @@ import { canEditInEditor, canOpenInEditor, editorLink } from '../office/formats'
 import { useSession } from '../../session'
 import { CadStage } from '../cad/CadStage'
 import { isPdfName } from '../signing/api'
+import { canSendEncrypted } from '../encrypted/api'
+import { EncryptedSendDialog } from '../encrypted/EncryptedSendDialog'
+import { EncryptedShares } from '../encrypted/EncryptedShares'
 import { SignatureRequests } from '../signing/SignatureRequests'
 import { SignatureSetup } from '../signing/SignatureSetup'
 
@@ -147,6 +150,7 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
   const openInDesktop = useOpenInApp()
   const session = useSession()
   const [signing, setSigning] = useState(false)
+  const [encrypting, setEncrypting] = useState(false)
   const fromBrowse = useRouterState({ select: (s) => (s.location.state as PreviewOrigin).fromBrowse })
   const q = useQuery({ queryKey: ['file-node', projectId, path], queryFn: () => fetchNodeByPath(projectId, path) })
   if (q.isPending)
@@ -156,8 +160,10 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
         <Skeleton height={320} style={{ marginTop: 16 }} />
       </div>
     )
-  if (q.isError) {
-    if (q.error instanceof ApiError && q.error.status === 404) return <NotFoundPage />
+  // A failed refresh keeps the page, and with it any open dialog (such as a link and code shown once).
+  const gone = q.error instanceof ApiError && q.error.status === 404
+  if (q.isError && (!q.data || (gone && !encrypting))) {
+    if (gone) return <NotFoundPage />
     return (
       <div className="page">
         <QueryError error={q.error} onRetry={() => void q.refetch()} />
@@ -198,6 +204,11 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
               Get Signature
             </Button>
           )}
+          {canSendEncrypted(node, session.features.sharing_enabled) && (
+            <Button icon="lock" onClick={() => setEncrypting(true)}>
+              Email Encrypted
+            </Button>
+          )}
           {canDownload(node) && isDesktopApp() && (
             <Button icon="external-link" onClick={() => void openInDesktop(node)}>
               Open in desktop app
@@ -211,6 +222,7 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
           <IconButton icon="panel-right" aria-label={side ? 'Hide versions' : 'Show versions'} aria-pressed={side} active={side} onClick={() => setSide((v) => !v)} />
         </div>
       </header>
+      {encrypting && <EncryptedSendDialog node={node} onClose={() => setEncrypting(false)} />}
       {signing && canRequestSignature ? (
         <SignatureSetup node={node} onClose={() => setSigning(false)} />
       ) : (
@@ -223,6 +235,7 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
               <h2>Versions</h2>
               {node.permissions.includes('download') ? <VersionsList node={node} /> : <Banner tone="info">You don{'’'}t have access to earlier versions.</Banner>}
               {isPdfName(node.name) && canDownload(node) && <SignatureRequests nodeId={node.id} embedded />}
+              {canDownload(node) && node.permissions.includes('share') && <EncryptedShares nodeId={node.id} embedded />}
             </aside>
           )}
         </div>

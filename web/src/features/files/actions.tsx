@@ -14,10 +14,12 @@ import { DeleteDialog, FolderPickerDialog, RenameDialog } from './NodeDialogs'
 import { useToast } from '../../components/ui'
 import { useSession } from '../../session'
 import { CreateShareDialog } from '../sharing/routes'
+import { canSendEncrypted } from '../encrypted/api'
+import { EncryptedSendDialog } from '../encrypted/EncryptedSendDialog'
 import { isDesktopApp } from '../../desktop/bridge'
 import { useOpenInApp } from '../../desktop/openInApp'
 
-type Dialog = { type: 'rename'; node: Node } | { type: 'move' | 'copy'; nodes: Node[]; projectName: string } | { type: 'delete'; nodes: Node[] } | { type: 'share'; node: Node }
+type Dialog = { type: 'rename'; node: Node } | { type: 'move' | 'copy'; nodes: Node[]; projectName: string } | { type: 'delete'; nodes: Node[] } | { type: 'share'; node: Node } | { type: 'encrypt'; node: Node }
 
 function saveBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
@@ -48,6 +50,9 @@ export interface NodeActions {
   /** True when the node can be shared: the share permission and sharing switched on for the portal. */
   canShare: (n: Node) => boolean
   share: (n: Node) => void
+  /** True for a file that may be sent as an encrypted copy. */
+  canSendEncrypted: (n: Node) => boolean
+  sendEncrypted: (n: Node) => void
   move: (nodes: Node[], projectName: string) => void
   copy: (nodes: Node[], projectName: string) => void
   remove: (nodes: Node[]) => void
@@ -66,6 +71,8 @@ export function useNodeActions(): NodeActions {
   const navigate = useNavigate()
   const previewState = usePreviewState()
   const canShare = (n: Node) => allows(n, 'share') && session.features.sharing_enabled
+
+  const canEncrypt = (n: Node) => canSendEncrypted(n, session.features.sharing_enabled)
 
   const refresh = (projectId?: string) => {
     if (projectId) void qc.invalidateQueries({ queryKey: keys.nodesAll(projectId) })
@@ -117,6 +124,8 @@ export function useNodeActions(): NodeActions {
   const dialogs = dialog ? (
     dialog.type === 'share' ? (
       <CreateShareDialog projectId={dialog.node.project_id} nodeId={dialog.node.id} nodeName={dialog.node.name} open onClose={() => setDialog(null)} />
+    ) : dialog.type === 'encrypt' ? (
+      <EncryptedSendDialog node={dialog.node} onClose={() => setDialog(null)} />
     ) : dialog.type === 'rename' ? (
       <RenameDialog node={dialog.node} onClose={() => setDialog(null)} />
     ) : dialog.type === 'delete' ? (
@@ -167,6 +176,7 @@ export function useNodeActions(): NodeActions {
       })
     if (one && allows(one, 'list')) out.push({ id: 'star', label: one.starred ? 'Remove star' : 'Star', icon: 'star', onSelect: () => star.mutate(one) })
     if (one && canShare(one)) out.push({ id: 'share', label: 'Share link', icon: 'link', onSelect: () => setDialog({ type: 'share', node: one }) })
+    if (one && canEncrypt(one)) out.push({ id: 'encrypt', label: 'Email Encrypted', icon: 'lock', onSelect: () => setDialog({ type: 'encrypt', node: one }) })
     const edit: MenuEntry[] = []
     if (one && allows(one, 'rename')) edit.push({ id: 'rename', label: 'Rename', icon: 'pencil', onSelect: () => setDialog({ type: 'rename', node: one }) })
     if (allowsAll(nodes, 'rename') && opts.projectName)
@@ -188,6 +198,8 @@ export function useNodeActions(): NodeActions {
     rename: (node) => setDialog({ type: 'rename', node }),
     canShare,
     share: (node) => setDialog({ type: 'share', node }),
+    canSendEncrypted: canEncrypt,
+    sendEncrypted: (node) => setDialog({ type: 'encrypt', node }),
     move: (nodes, projectName) => setDialog({ type: 'move', nodes, projectName }),
     copy: (nodes, projectName) => setDialog({ type: 'copy', nodes, projectName }),
     remove: (nodes) => setDialog({ type: 'delete', nodes }),

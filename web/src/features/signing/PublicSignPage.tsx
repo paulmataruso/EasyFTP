@@ -1,47 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '../../api/client'
-import { useBranding } from '../../branding'
-import { BrandLogo } from '../../components/BrandLogo'
-import { Banner, Button, Checkbox, Dialog, EmptyState, Radio, Skeleton, TextField } from '../../components/ui'
+import { PublicFrame, PublicNotice } from '../../components/PublicFrame'
+import { Banner, Button, Checkbox, Dialog, Radio, Skeleton, TextField } from '../../components/ui'
 import { formatDate, formatDateTime } from '../files/format'
 import { declineSigning, fetchSigningRequest, signatureKeys, signDocument, signingDocumentUrl, type SignBody, type SigningRequest } from './api'
 import { fieldMessages, signErrorMessage } from './errors'
 import { boxStyle } from './field'
 import { PdfPage, usePdf } from './PdfPages'
 import { SignaturePad } from './SignaturePad'
-
-function Frame({ company, logo, children }: { company?: string; logo?: string; children: ReactNode }) {
-  const b = useBranding()
-  const name = company || b.companyName
-  return (
-    <div className="public public--sign">
-      <header className="public__head">{logo ? <img className="logo" src={logo} alt={name} /> : <BrandLogo alt={name} />}</header>
-      <main className="public__main">{children}</main>
-      <footer className="public__foot">
-        <span>Sent by {name}</span>
-        <Link to="/about">About and source code</Link>
-      </footer>
-    </div>
-  )
-}
-
-function Notice({ icon, title, children, company, logo }: { icon: string; title: string; children: ReactNode; company?: string; logo?: string }) {
-  return (
-    <Frame company={company} logo={logo}>
-      <section className="public__card panel">
-        <div className="panel__body">
-          <EmptyState icon={icon} title={title}>
-            {children}
-          </EmptyState>
-        </div>
-      </section>
-    </Frame>
-  )
-}
 
 const CLOSED: Record<string, { icon: string; title: string; text: string }> = {
   signature_signed: { icon: 'circle-check', title: 'This document has already been signed', text: 'There is nothing more to do. Ask the sender if you need a copy.' },
@@ -61,9 +30,9 @@ function closedCode(e: unknown): string | null {
 function Closed({ code, company, logo }: { code: string; company?: string; logo?: string }) {
   const c = CLOSED[code] ?? { icon: 'link-2-off', title: 'This signing link isn’t valid', text: 'Check that you opened the whole link from the email, or ask the sender for a new one.' }
   return (
-    <Notice icon={c.icon} title={c.title} company={company} logo={logo}>
+    <PublicNotice icon={c.icon} title={c.title} company={company} logo={logo}>
       {c.text}
-    </Notice>
+    </PublicNotice>
   )
 }
 
@@ -83,21 +52,21 @@ export function PublicSignPage({ token }: { token: string }) {
 
   if (q.isPending)
     return (
-      <Frame>
+      <PublicFrame>
         <section className="public__card" aria-busy="true" aria-label="Loading document">
           <Skeleton height={28} width="60%" />
         </section>
-      </Frame>
+      </PublicFrame>
     )
   if (q.isError) {
     const code = closedCode(q.error)
     if (code) return <Closed code={code} />
     return (
-      <Frame>
+      <PublicFrame>
         <Banner tone={q.error instanceof ApiError && q.error.status === 429 ? 'warning' : 'danger'} actions={<Button size="sm" onClick={() => void q.refetch()}>Try again</Button>}>
           {q.error instanceof ApiError && q.error.status === 429 ? 'Too many requests. Wait a minute and try again.' : 'The link could not be opened.'}
         </Banner>
-      </Frame>
+      </PublicFrame>
     )
   }
 
@@ -106,16 +75,16 @@ export function PublicSignPage({ token }: { token: string }) {
   if (outcome?.kind === 'closed') return <Closed code={outcome.code} {...brand} />
   if (outcome?.kind === 'signed')
     return (
-      <Notice icon="circle-check" title="Thank you, your signature is in" {...brand}>
+      <PublicNotice icon="circle-check" title="Thank you, your signature is in" {...brand}>
         You signed {s.document_title}
         {outcome.at ? ` on ${formatDateTime(outcome.at)}` : ''}. {s.sender_name} now has the signed copy. You can close this page.
-      </Notice>
+      </PublicNotice>
     )
   if (outcome?.kind === 'declined')
     return (
-      <Notice icon="ban" title="You declined to sign" {...brand}>
+      <PublicNotice icon="ban" title="You declined to sign" {...brand}>
         {s.sender_name} can see that you declined. You can close this page.
-      </Notice>
+      </PublicNotice>
     )
   return <Signing token={token} request={s} onOutcome={setOutcome} />
 }
@@ -161,7 +130,7 @@ function Signing({ token, request: s, onOutcome }: { token: string; request: Sig
   const unsupported = fieldMessages(sign.error).signer_name && mustDraw
 
   return (
-    <Frame company={s.company_name} logo={s.logo_url}>
+    <PublicFrame company={s.company_name} logo={s.logo_url}>
       <section className="public__card sign" aria-labelledby="sign-title">
         <p className="muted" style={{ margin: 0 }}>
           {s.sender_name} asked you to sign a document
@@ -228,7 +197,7 @@ function Signing({ token, request: s, onOutcome }: { token: string; request: Sig
         </form>
       </section>
       <DeclineDialog token={token} open={declining} onClose={() => setDeclining(false)} onOutcome={onOutcome} />
-    </Frame>
+    </PublicFrame>
   )
 }
 

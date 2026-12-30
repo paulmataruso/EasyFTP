@@ -4662,7 +4662,7 @@ paths:
     post:
       operationId: createEncryptedShare
       summary: "Encrypt a file and email the recipient a link to it"
-      description: "Encrypts the current content with a new AES-256-GCM key, stores only the ciphertext, and emails `<public_url>/enc/<id>#k=<base64url key>`. The link and the one-time code are in this response only; neither the key nor the code is stored. The email is sent during the request: `email_sent` false means the sender must deliver the link themselves. 409 `email_not_configured`, `sharing_disabled`, `scan_pending`, `encrypted_share_limit` or `version_conflict`; 413 `file_too_large` (over 2 GiB); 503 `encryption_busy` or `audit_unavailable`; 507 `insufficient_storage`."
+      description: "Encrypts the current content with a new AES-256-GCM key, stores only the ciphertext, and emails `<public_url>/enc/<id>#k=<base64url key>`. The link and the one-time code are in this response only; neither the key nor the code is stored. The email is sent during the request: `email_sent` false means the sender must deliver the link themselves. 409 `email_not_configured`, `sharing_disabled`, `scan_pending`, `encrypted_share_limit` (100 live sends), `encrypted_storage_limit` (the sender's live encrypted copies would exceed 20 GiB) or `version_conflict`; 413 `file_too_large` (over 2 GiB); 503 `encryption_busy` or `audit_unavailable`; 507 `insufficient_storage`."
       tags: [encrypted-shares]
       x-phase: 6
       x-authz: "project permissions download and share on the file"

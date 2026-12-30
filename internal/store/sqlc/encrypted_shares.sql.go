@@ -200,7 +200,7 @@ func (q *Queries) InsertEncryptedShare(ctx context.Context, arg InsertEncryptedS
 const listDeadEncryptedShares = `-- name: ListDeadEncryptedShares :many
 SELECT id FROM app.encrypted_shares
 WHERE blob_deleted_at IS NULL AND (status IN ('revoked','expired') OR open_count >= max_opens OR expires_at <= $1::timestamptz)
-ORDER BY expires_at LIMIT 200
+ORDER BY expires_at
 `
 
 func (q *Queries) ListDeadEncryptedShares(ctx context.Context, now pgtype.Timestamptz) ([]pgtype.UUID, error) {
@@ -274,6 +274,16 @@ func (q *Queries) ListEncryptedSharesByNode(ctx context.Context, arg ListEncrypt
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockEncryptedShareQuota = `-- name: LockEncryptedShareQuota :exec
+SELECT pg_advisory_xact_lock(hashtextextended('encshare:' || $1::text, 0))
+`
+
+// Serialises one creator's inserts so the limits hold (released at commit).
+func (q *Queries) LockEncryptedShareQuota(ctx context.Context, createdBy string) error {
+	_, err := q.db.Exec(ctx, lockEncryptedShareQuota, createdBy)
+	return err
 }
 
 const markEncryptedBlobDeleted = `-- name: MarkEncryptedBlobDeleted :exec
@@ -373,4 +383,22 @@ func (q *Queries) RevokeEncryptedShare(ctx context.Context, arg RevokeEncryptedS
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const sumLiveEncryptedShareBytes = `-- name: SumLiveEncryptedShareBytes :one
+SELECT COALESCE(sum(cipher_bytes), 0)::bigint FROM app.encrypted_shares
+WHERE created_by = $1 AND status IN ('sent','opened') AND expires_at > $2::timestamptz AND blob_deleted_at IS NULL
+`
+
+type SumLiveEncryptedShareBytesParams struct {
+	CreatedBy pgtype.UUID
+	Now       pgtype.Timestamptz
+}
+
+// Ciphertext the creator's live shares hold on disk.
+func (q *Queries) SumLiveEncryptedShareBytes(ctx context.Context, arg SumLiveEncryptedShareBytesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, sumLiveEncryptedShareBytes, arg.CreatedBy, arg.Now)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }

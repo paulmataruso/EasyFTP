@@ -210,7 +210,8 @@ func Decrypt(w io.Writer, r io.Reader, key []byte) (Meta, error) {
 	chunk := binary.BigEndian.Uint32(header[8:])
 	size := binary.BigEndian.Uint64(header[16:])
 	metaLen := binary.BigEndian.Uint32(header[24:])
-	if string(header[:7]) != magic || header[7] != Version || chunk != ChunkSize ||
+	flags := binary.BigEndian.Uint32(header[28:]) // none are defined; the browser rejects them too
+	if string(header[:7]) != magic || header[7] != Version || chunk != ChunkSize || flags != 0 ||
 		size > uint64(MaxPlaintext) || metaLen < tagLen || metaLen > maxMetaLen {
 		return m, ErrFormat
 	}
