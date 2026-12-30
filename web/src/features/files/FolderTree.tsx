@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { PANES } from '../../components/panes'
+import { ResizablePane } from '../../components/ResizablePane'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Icon } from '../../components/Icon'
@@ -107,6 +109,7 @@ export function FolderTree({
   }
 
   return (
+    <ResizablePane {...PANES.tree}>
     <aside className="ftree" id={TREE_ID} aria-label="Folder tree">
       <div className="ftree__head">
         <span className="ftree__title">Folders</span>
@@ -125,6 +128,7 @@ export function FolderTree({
         )}
       </div>
     </aside>
+    </ResizablePane>
   )
 }
 

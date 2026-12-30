@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { client, unwrap } from '../../api/client'
+import { PANES } from '../../components/panes'
+import { ResizablePane } from '../../components/ResizablePane'
 import { Avatar, Badge, Banner, DetailsPanel, EmptyState, KeyValue, Skeleton, Button } from '../../components/ui'
 import { keys } from './api'
 import { downloadFile } from './actions'
@@ -134,6 +136,7 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
   ]
   const active = tabs.some((t) => t.id === tab) ? tab : 'details'
   return (
+    <ResizablePane {...PANES.details}>
     <DetailsPanel
       id="details-panel"
       title={node.name}
@@ -163,5 +166,6 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
       activeTab={active}
       onTabChange={setTab}
     />
+    </ResizablePane>
   )
 }

@@ -2,7 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useMemo, useState } from 'react'
+import { useMediaQuery } from '../../components/useMediaQuery'
 import { fetchFolderContext, keys } from './api'
 
 export const useFolderContext = (projectId: string | undefined, path: string) =>
@@ -45,6 +46,8 @@ export function useCurrentFolderRoute(): { projectId: string; path: string } | n
 /** Set on the preview's history entry when it was opened from the explorer, so Back returns there. */
 export interface PreviewOrigin {
   fromBrowse?: { view?: 'grid' }
+  /** Open the preview with the signature setup already engaged (from the file menu). */
+  startSigning?: boolean
 }
 
 export function usePreviewState() {
@@ -58,15 +61,8 @@ export function usePreviewState() {
 
 export const TREE_KEY = 'ef-tree-open'
 
-/** Below this width the tree is an overlay on top of the file list (the same query as files.css). */
+/** Below this width the tree is an overlay on top of the file list (the same query as panes.css). */
 export const TREE_OVERLAY_QUERY = '(max-width: 1100px)'
-
-function subscribeOverlay(onChange: () => void) {
-  const mq = window.matchMedia?.(TREE_OVERLAY_QUERY)
-  mq?.addEventListener('change', onChange)
-  return () => mq?.removeEventListener('change', onChange)
-}
-const isOverlay = () => window.matchMedia?.(TREE_OVERLAY_QUERY).matches ?? false
 
 /**
  * Whether the folder tree is shown. Wide screens: remembered in this browser, like the theme, and
@@ -74,7 +70,7 @@ const isOverlay = () => window.matchMedia?.(TREE_OVERLAY_QUERY).matches ?? false
  * and never written to the remembered choice.
  */
 export function useTreeOpen(): [boolean, (open: boolean) => void] {
-  const overlay = useSyncExternalStore(subscribeOverlay, isOverlay)
+  const overlay = useMediaQuery(TREE_OVERLAY_QUERY)
   const [overlayOpen, setOverlayOpen] = useState(false)
   const [open, setOpen] = useState(() => {
     try {
@@ -92,4 +88,15 @@ export function useTreeOpen(): [boolean, (open: boolean) => void] {
     }
   }
   return overlay ? [overlayOpen, setOverlayOpen] : [open, set]
+}
+
+/**
+ * Whether a right-hand panel (details, versions) is shown. Wide screens: open until closed. Narrow
+ * screens, where it covers the content: closed until asked for.
+ */
+export function usePanelOpen(): [boolean, (open: boolean) => void] {
+  const overlay = useMediaQuery(TREE_OVERLAY_QUERY)
+  const [wideOpen, setWideOpen] = useState(true)
+  const [overlayOpen, setOverlayOpen] = useState(false)
+  return overlay ? [overlayOpen, setOverlayOpen] : [wideOpen, setWideOpen]
 }

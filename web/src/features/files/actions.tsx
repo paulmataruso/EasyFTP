@@ -6,8 +6,9 @@ import { useState, type ReactNode } from 'react'
 import type { MenuEntry } from '../../components/ui'
 import { client } from '../../api/client'
 import { errorMessage, forgetTreeFolders, keys, messageForCode, nodeApi, summarize } from './api'
-import { allows, allowsAll, canDownload, contentUrl, previewLink, type Node } from './format'
+import { allows, allowsAll, canDownload, contentUrl, previewLink, scanState, type Node } from './format'
 import { usePreviewState } from './hooks'
+import { isPdfName } from '../signing/api'
 import { startConversion } from '../office/convertStore'
 import { canEditInEditor, canOpenInEditor, convertTargets, editorLink, opensAsPreview } from '../office/formats'
 import { DeleteDialog, FolderPickerDialog, RenameDialog } from './NodeDialogs'
@@ -73,6 +74,15 @@ export function useNodeActions(): NodeActions {
   const canShare = (n: Node) => allows(n, 'share') && session.features.sharing_enabled
 
   const canEncrypt = (n: Node) => canSendEncrypted(n, session.features.sharing_enabled)
+
+  // Mirrors the preview toolbar: a clean PDF the owner can download, upload and share (the signed copy
+  // is written beside it and the link leaves the company, so the server checks the same three rights).
+  const canSign = (n: Node) =>
+    n.kind === 'file' &&
+    isPdfName(n.name) &&
+    scanState(n) === 'clean' &&
+    session.features.sharing_enabled &&
+    (['download', 'upload', 'share'] as const).every((p) => n.permissions.includes(p))
 
   const refresh = (projectId?: string) => {
     if (projectId) void qc.invalidateQueries({ queryKey: keys.nodesAll(projectId) })
@@ -176,6 +186,13 @@ export function useNodeActions(): NodeActions {
       })
     if (one && allows(one, 'list')) out.push({ id: 'star', label: one.starred ? 'Remove star' : 'Star', icon: 'star', onSelect: () => star.mutate(one) })
     if (one && canShare(one)) out.push({ id: 'share', label: 'Share link', icon: 'link', onSelect: () => setDialog({ type: 'share', node: one }) })
+    if (one && canSign(one))
+      out.push({
+        id: 'sign',
+        label: 'Request signature',
+        icon: 'pencil',
+        onSelect: () => void navigate({ ...previewLink(one.project_id, one.path), state: { ...(previewState as object), startSigning: true } as never }),
+      })
     if (one && canEncrypt(one)) out.push({ id: 'encrypt', label: 'Email Encrypted', icon: 'lock', onSelect: () => setDialog({ type: 'encrypt', node: one }) })
     const edit: MenuEntry[] = []
     if (one && allows(one, 'rename')) edit.push({ id: 'rename', label: 'Rename', icon: 'pencil', onSelect: () => setDialog({ type: 'rename', node: one }) })

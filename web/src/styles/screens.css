@@ -422,6 +422,5 @@
   .preview-col, .subnav { position: static; }
   .subnav { flex-direction: row; flex-wrap: wrap; }
   .status-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .viewer__side { display: none; }
 }
 

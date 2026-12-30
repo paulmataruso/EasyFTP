@@ -26,7 +26,7 @@ import { ApiError } from '../../api/client'
 import { downloadFile, useNodeActions } from './actions'
 import { fetchNodes, fetchUploadConfig, keys, type FolderContext, type SortKey } from './api'
 import { FolderTree } from './FolderTree'
-import { pathFromSplat, useFolderContext, usePreviewState, useTreeOpen } from './hooks'
+import { pathFromSplat, useFolderContext, usePanelOpen, usePreviewState, useTreeOpen } from './hooks'
 import { NodeDetails } from './Details'
 import {
   allows,
@@ -144,7 +144,7 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
   const router = useRouter()
   const actions = useNodeActions()
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [detailsOpen, setDetailsOpen] = useState(true)
+  const [detailsOpen, setDetailsOpen] = usePanelOpen()
   const [dragging, setDragging] = useState<number | null>(null)
   const dragDepth = useRef(0)
   // The same setting startUploads reads; shared cache key, so no extra request in practice.
@@ -289,7 +289,7 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
   return (
     <>
       <section
-        className="content"
+        className="content pane-center"
         aria-label="Files"
         style={{ position: 'relative' }}
         onContextMenu={onContextMenu}
@@ -312,13 +312,19 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
                 { value: 'grid', icon: 'layout-grid', ariaLabel: 'Grid view' },
               ]}
             />
-            <IconButton icon="panel-right" aria-label="Details" aria-controls={detailsNode ? "details-panel" : undefined} aria-expanded={detailsOpen} aria-pressed={detailsOpen} active={detailsOpen} onClick={() => setDetailsOpen((v) => !v)} />
+            <IconButton icon="panel-right" aria-label="Details" aria-controls={detailsNode ? "details-panel" : undefined} aria-expanded={detailsOpen} aria-pressed={detailsOpen} active={detailsOpen} onClick={() => setDetailsOpen(!detailsOpen)} />
           </div>
         </div>
 
         {selectedNodes.length > 0 && (
           <div className="selection-overlay">
           <SelectionBar count={selectedNodes.length} onClear={() => setSelected(new Set())}>
+            {/* Narrow windows start with the panel closed, and this bar covers the header's toggle. */}
+            {single && !detailsOpen && (
+              <Button variant="ghost" size="sm" icon="panel-right" onClick={() => setDetailsOpen(true)}>
+                Show details
+              </Button>
+            )}
             {single && single.kind === 'file' && canDownload(single) && (
               <Button variant="ghost" size="sm" icon="download" onClick={() => downloadFile(single)}>
                 Download

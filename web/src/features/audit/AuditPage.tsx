@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import { PANES } from "../../components/panes";
+import { ResizablePane } from "../../components/ResizablePane";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, client, unwrap } from "../../api/client";
@@ -359,7 +361,7 @@ function AuditContent({
   return (
     <div className="workspace">
       <section
-        className="content"
+        className="content pane-center"
         aria-label="Audit log"
         style={{ minWidth: 0 }}
       >
@@ -918,6 +920,7 @@ function EventDetails({
   const d = q.data;
   const title = label ?? d?.event_type ?? "Event";
   return (
+    <ResizablePane {...PANES.details}>
     <DetailsPanel
       id="audit-details"
       title={title}
@@ -952,6 +955,7 @@ function EventDetails({
       activeTab={tab}
       onTabChange={setTab}
     />
+    </ResizablePane>
   );
 }
 

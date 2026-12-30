@@ -3,7 +3,7 @@
 import { BrandLogo } from './BrandLogo'
 import { CatchBoundary, Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { client, setCsrfToken } from '../api/client'
 import { registerSessionExpiryHandler } from '../sessionExpiry'
 import { uploads } from '../features/files/uploadStore'
@@ -14,11 +14,14 @@ import { can, canTeam, isAdmin, isCompanySide, useSession, type Capability, type
 import { getThemePref, setThemePref, type ThemePref } from '../theme'
 import { RouteError } from '../routes/RouteError'
 import { Icon } from './Icon'
+import { NAV_OVERLAY_QUERY, PANES } from './panes'
+import { ResizablePane } from './ResizablePane'
+import { useMediaQuery } from './useMediaQuery'
 import { isDesktopApp } from '../desktop/bridge'
 import { isEditorPath } from '../features/office/EditorPage'
 import { DesktopDialog, type DesktopDialogKind } from '../desktop/DesktopDialogs'
 import { useInstaller } from '../desktop/installer'
-import { Avatar, DropdownMenu, type MenuEntry } from './ui'
+import { Avatar, DropdownMenu, IconButton, type MenuEntry } from './ui'
 
 interface NavDef {
   to: string
@@ -233,6 +236,21 @@ export function Shell() {
       void endSession()
     })
   }, [endSession])
+  // In a narrow window the navigation is hidden until asked for, and closes again on navigating.
+  const narrow = useMediaQuery(NAV_OVERLAY_QUERY)
+  const pathname = useRouterState({ select: (st) => st.location.pathname })
+  const [navOpenAt, setNavOpenAt] = useState<string | null>(null)
+  if (navOpenAt !== null && (navOpenAt !== pathname || !narrow)) setNavOpenAt(null)
+  const navOpen = narrow && navOpenAt === pathname
+  const navRef = useRef<HTMLElement>(null)
+  const navToggle = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (navOpen) navRef.current?.querySelector<HTMLElement>('nav a')?.focus()
+  }, [navOpen])
+  const closeNav = () => {
+    setNavOpenAt(null)
+    navToggle.current?.querySelector('button')?.focus()
+  }
   const team = clientNav(s)
   const admin = adminNav(s)
   // Until the password is changed the API refuses everything else, so show a bare frame instead of a nav full of failing queries.
@@ -256,7 +274,20 @@ export function Shell() {
   if (editor) return <PageBoundary />
   return (
     <div className="app">
-      <aside className="sidebar" aria-label="Main">
+      {navOpen && <div className="nav-scrim" aria-hidden="true" onClick={closeNav} />}
+      <ResizablePane
+        {...PANES.nav}
+        id="main-nav"
+        className={navOpen ? 'is-open' : undefined}
+        onClick={(e) => {
+          // Also covers a link to the page already shown, which changes no address.
+          if ((e.target as HTMLElement).closest('a')) setNavOpenAt(null)
+        }}
+        onKeyDown={(e) => {
+          if (navOpen && e.key === 'Escape' && !(e.target as HTMLElement).closest('dialog, [role="menu"]')) closeNav()
+        }}
+      >
+      <aside className="sidebar" aria-label="Main" ref={navRef}>
         <div className="sidebar__brand">
           <BrandLogo header />
         </div>
@@ -292,9 +323,15 @@ export function Shell() {
           </div>
         )}
       </aside>
-      <div className="main">
+      </ResizablePane>
+      <div className="main pane-center">
         <InsecureBanner />
         <header className="topbar" aria-label="Top bar">
+          {narrow && (
+            <div ref={navToggle}>
+              <IconButton icon="list" aria-label="Navigation menu" aria-controls="main-nav" aria-expanded={navOpen} onClick={() => setNavOpenAt(navOpen ? null : pathname)} />
+            </div>
+          )}
           <SearchBox />
           <div className="topbar__spacer" />
           <Link to="/about" className="icon-btn" aria-label="Help">

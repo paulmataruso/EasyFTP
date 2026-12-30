@@ -48,10 +48,9 @@ button, input, select, textarea { font: inherit; color: inherit; letter-spacing:
 .ft-cad { color: var(--ft-cad); } .ft-video { color: var(--ft-video); } .ft-text { color: var(--ft-text); }
 
 /* ---------- App shell ---------- */
-.app { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100vh; overflow: hidden; }
-.app--bare { grid-template-columns: minmax(0, 1fr); }
+.app { display: flex; height: 100vh; overflow: hidden; }
 .app--bare .topbar .logo { max-height: 32px; max-width: 200px; }
-.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-canvas); }
+.main { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-canvas); }
 .workspace { flex: 1; display: flex; min-height: 0; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
 .scroll { overflow: auto; flex: 1; min-height: 0; }
@@ -406,11 +405,8 @@ tr:hover .row-actions, .row-actions:has([aria-expanded="true"]), tr.is-selected 
 .auth__foot { font-size: var(--text-sm); color: var(--text-tertiary); display: flex; gap: var(--space-4); }
 
 /* ---------- Window sizes ----------
-   Desktop and laptop only (owner decision 2026-12-06): there is no phone layout.
-   Narrow laptop windows (<=1100px) overlay the details panel; below 1024px the page scrolls sideways. */
-body { min-width: 1024px; }
+   The layout follows the window. Side panes overlay the content when it is narrow (panes.css). */
 @media (max-width: 1100px) {
-  .details { position: fixed; top: var(--topbar-h); right: 0; bottom: 0; z-index: 25; box-shadow: var(--shadow-panel); }
   .page { padding: var(--space-5) var(--space-5) var(--space-10); }
 }
 

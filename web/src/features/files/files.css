@@ -11,7 +11,7 @@
 button.nav-item { width: 100%; background: none; border: 0; text-align: left; }
 
 /* ---------- Folder tree ---------- */
-.ftree { width: 240px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--bg-sidebar); border-right: 1px solid var(--border); }
+.ftree { display: flex; flex-direction: column; min-height: 0; background: var(--bg-sidebar); border-right: 1px solid var(--border); }
 .ftree__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 56px; padding: 0 var(--space-2) 0 var(--space-4); flex: none; }
 .ftree__title { font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: var(--weight-medium); color: var(--text-tertiary); }
 .ftree__close { display: none; }
@@ -27,9 +27,8 @@ button.nav-item { width: 100%; background: none; border: 0; text-align: left; }
 .finder__list li { display: flex; align-items: center; gap: var(--space-2); min-height: var(--row-h); border-bottom: 1px solid var(--border); }
 .finder__list .cell-name { flex: 1; }
 
-/* Narrow windows: the tree slides over the file list, like the details panel on the other side. */
+/* Narrow windows: the tree slides over the file list (panes.css), so it gets a close button. */
 @media (max-width: 1100px) {
-  .ftree { position: fixed; top: var(--topbar-h); left: var(--sidebar-w); bottom: 0; z-index: 25; box-shadow: var(--shadow-panel); animation: ftree-in var(--dur-fast) var(--ease-out); }
   .ftree__close { display: inline-flex; }
 }
 @keyframes ftree-in { from { transform: translateX(-16px); opacity: 0; } }

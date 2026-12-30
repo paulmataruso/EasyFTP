@@ -75,7 +75,7 @@ function ProjectFinder({ scope, treeOpen, onTreeOpen }: { scope: 'mine' | 'all';
   const pinError = pin.error instanceof ApiError && pin.error.code === 'pin_limit' ? 'You can pin up to 8 projects. Unpin one first.' : pin.isError ? errorMessage(pin.error) : null
 
   return (
-    <section className="content" aria-label="All projects">
+    <section className="content pane-center" aria-label="All projects">
       <div className="page-head">
         <TreeToggle open={treeOpen} onChange={onTreeOpen} />
         <h1>All projects</h1>

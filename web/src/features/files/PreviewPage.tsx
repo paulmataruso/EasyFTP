@@ -5,6 +5,8 @@ import { Link, Navigate, useParams, useRouterState } from '@tanstack/react-route
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { Icon } from '../../components/Icon'
+import { PANES } from '../../components/panes'
+import { ResizablePane } from '../../components/ResizablePane'
 import { Banner, Button, EmptyState, IconButton, Skeleton } from '../../components/ui'
 import { NotFoundPage } from '../../routes/NotFound'
 import { downloadFile } from './actions'
@@ -12,7 +14,7 @@ import { isDesktopApp } from '../../desktop/bridge'
 import { useOpenInApp } from '../../desktop/openInApp'
 import { fetchNodeByPath, keys } from './api'
 import { browseLink, canDownload, filesLink, iconFor, parentPath, previewUrl, scanState, type Node } from './format'
-import { pathFromSplat, type PreviewOrigin } from './hooks'
+import { pathFromSplat, usePanelOpen, type PreviewOrigin } from './hooks'
 import { QueryError, ScanBanner } from './parts'
 import { VersionsList } from './Versions'
 import { canEditInEditor, canOpenInEditor, editorLink } from '../office/formats'
@@ -146,12 +148,13 @@ function Stage({ node, projectId }: { node: Node; projectId: string }) {
 const allowsPreview = (n: Node) => n.permissions.includes('download')
 
 function Viewer({ projectId, path }: { projectId: string; path: string }) {
-  const [side, setSide] = useState(true)
+  const [side, setSide] = usePanelOpen()
   const openInDesktop = useOpenInApp()
   const session = useSession()
-  const [signing, setSigning] = useState(false)
-  const [encrypting, setEncrypting] = useState(false)
   const fromBrowse = useRouterState({ select: (s) => (s.location.state as PreviewOrigin).fromBrowse })
+  const startSigning = useRouterState({ select: (s) => (s.location.state as PreviewOrigin).startSigning })
+  const [signing, setSigning] = useState(!!startSigning)
+  const [encrypting, setEncrypting] = useState(false)
   const q = useQuery({ queryKey: ['file-node', projectId, path], queryFn: () => fetchNodeByPath(projectId, path) })
   if (q.isPending)
     return (
@@ -219,7 +222,7 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
               Download
             </Button>
           )}
-          <IconButton icon="panel-right" aria-label={side ? 'Hide versions' : 'Show versions'} aria-pressed={side} active={side} onClick={() => setSide((v) => !v)} />
+          <IconButton icon="panel-right" aria-label={side ? 'Hide versions' : 'Show versions'} aria-pressed={side} active={side} onClick={() => setSide(!side)} />
         </div>
       </header>
       {encrypting && <EncryptedSendDialog node={node} onClose={() => setEncrypting(false)} />}
@@ -227,16 +230,18 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
         <SignatureSetup node={node} onClose={() => setSigning(false)} />
       ) : (
         <div className="viewer__body">
-          <main className="viewer__stage" aria-label="Document">
+          <main className="viewer__stage pane-center" aria-label="Document">
             <Stage node={node} projectId={projectId} />
           </main>
           {side && (
+            <ResizablePane {...PANES.versions}>
             <aside className="viewer__side" aria-label="Versions">
               <h2>Versions</h2>
               {node.permissions.includes('download') ? <VersionsList node={node} /> : <Banner tone="info">You don{'’'}t have access to earlier versions.</Banner>}
               {isPdfName(node.name) && canDownload(node) && <SignatureRequests nodeId={node.id} embedded />}
               {canDownload(node) && node.permissions.includes('share') && <EncryptedShares nodeId={node.id} embedded />}
             </aside>
+            </ResizablePane>
           )}
         </div>
       )}
