@@ -11,20 +11,27 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/paulmataruso/easyftp/internal/audit"
 	"github.com/paulmataruso/easyftp/internal/audit/killswitch"
 	"github.com/paulmataruso/easyftp/internal/audit/verifier"
 	"github.com/paulmataruso/easyftp/internal/audit/writer"
+	"github.com/paulmataruso/easyftp/internal/authz"
+	"github.com/paulmataruso/easyftp/internal/diskfloor"
 	"github.com/paulmataruso/easyftp/internal/files"
 	"github.com/paulmataruso/easyftp/internal/files/reconcile"
 	"github.com/paulmataruso/easyftp/internal/notify"
+	"github.com/paulmataruso/easyftp/internal/office"
 	"github.com/paulmataruso/easyftp/internal/platform/config"
 	"github.com/paulmataruso/easyftp/internal/preview"
 	"github.com/paulmataruso/easyftp/internal/scan"
 	"github.com/paulmataruso/easyftp/internal/sftpgo/client"
 	"github.com/paulmataruso/easyftp/internal/sftpgo/provision"
 	"github.com/paulmataruso/easyftp/internal/store"
+	"github.com/paulmataruso/easyftp/internal/store/authzstore"
+	"github.com/paulmataruso/easyftp/internal/store/sqlc"
 	"github.com/paulmataruso/easyftp/internal/worker"
 )
 
@@ -71,6 +78,16 @@ func extraJobs(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, au *
 	fj.Scanner = &scan.Scanner{Files: fsvc, Engine: &scan.Client{Addr: cfg.ClamAVAddr}, Log: log}
 	jobs = append(jobs, fj.Jobs()...)
 
+	officeSecret, err := cfg.Secret(config.SecretOfficeJWT)
+	if err != nil {
+		return nil, err
+	}
+	linkKey, err := cfg.Secret(config.SecretSessionKey)
+	if err != nil {
+		return nil, err
+	}
+	jobs = append(jobs, officeJobs(cfg, pool, au, fsvc, []byte(officeSecret), []byte(linkKey), log)...)
+
 	// The tus abandoned-upload purge runs in serve (it needs the API wiring).
 
 	// Admin email notifications. The kill switch callback runs inside Evaluate,
@@ -96,6 +113,50 @@ func extraJobs(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, au *
 		return notifyMismatch(ctx, pool, log)
 	}})
 	return jobs, nil
+}
+
+// officeJobs runs file conversions and releases stale "being edited" locks.
+func officeJobs(cfg *config.Config, pool *pgxpool.Pool, au *worker.Audit, fsvc *files.Service, secret, linkKey []byte, log *slog.Logger) []worker.Job {
+	q := sqlc.New(pool)
+	ds := &office.Client{BaseURL: cfg.OfficeURL, Secret: secret}
+	gate := &scan.Gate{DB: pool, Settings: fsvc.Settings}
+	floor := &diskfloor.Floor{Dir: cfg.DataRoot, Load: diskfloor.FromDB(pool)}
+	runner := &office.Runner{
+		Jobs: q, Files: fsvc, Open: fsvc.OpenFile, DS: ds, LinkKey: linkKey, AppURL: cfg.OfficeAppURL,
+		Perms: office.DBPerms(pool, authz.Authorizer{Store: authzstore.New(pool)}),
+		Scan: func(ctx context.Context, n files.Node) (string, error) {
+			d, err := gate.CheckNode(ctx, n)
+			if err != nil || d.Allowed {
+				return "", err
+			}
+			return d.Reason, nil
+		},
+		Floor: floor.Check,
+		Quota: func(ctx context.Context, projectID pgtype.UUID, size int64) (bool, error) {
+			qt, err := q.UploadsProjectQuota(ctx, projectID)
+			if err != nil {
+				return false, err
+			}
+			return !qt.QuotaBytes.Valid || qt.UsedBytes+qt.ReservedBytes+size <= qt.QuotaBytes.Int64, nil
+		},
+		Writable:   func() bool { return killswitch.Ready(au.Monitor) == nil },
+		Tx:         office.PGTx,
+		Record:     func(ctx context.Context, ev *audit.Event) error { return writer.Record(ctx, pool, ev) },
+		StagingDir: officeStaging(cfg), Log: log,
+	}
+	return []worker.Job{
+		{Name: "file_convert", Interval: 2 * time.Second, Immediate: true, Run: func(ctx context.Context) error {
+			for { // drain the queue
+				ran, err := runner.RunOnce(ctx)
+				if err != nil || !ran || ctx.Err() != nil {
+					return err
+				}
+			}
+		}},
+		{Name: "office_session_reap", Interval: 5 * time.Minute, Run: func(ctx context.Context) error {
+			return office.Reap(ctx, q, ds, time.Now())
+		}},
+	}
 }
 
 func notifyKillSwitch(ctx context.Context, pool *pgxpool.Pool, st killswitch.State, log *slog.Logger) {

@@ -38,7 +38,7 @@ func newWorker() *cobra.Command {
 				return err
 			}
 			log := logging.New(os.Stdout, logging.ParseLevel(cfg.LogLevel), secretValues(cfg,
-				config.SecretDBWorker, config.SecretAuditSignature, config.SecretSFTPGoAPIKey, config.SecretSessionKey)...)
+				config.SecretDBWorker, config.SecretOfficeJWT, config.SecretAuditSignature, config.SecretSFTPGoAPIKey, config.SecretSessionKey)...)
 			pool, err := db.NewPool(cmd.Context(), cfg, db.RoleWorker)
 			if err != nil {
 				return err

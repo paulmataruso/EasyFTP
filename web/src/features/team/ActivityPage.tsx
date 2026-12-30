@@ -32,6 +32,8 @@ const CHANNEL_LABEL: Record<Item['channel'], string> = { web: 'Web', sftp: 'SFTP
 
 export function actionIcon(action: string): string {
   const a = action.toLowerCase()
+  if (a.includes('convert')) return 'refresh-cw'
+  if (a.includes('editor') || a.includes('saved changes') || a.includes('save changes')) return 'pencil'
   if (a.includes('upload')) return 'upload'
   if (a.includes('download')) return 'download'
   if (a.includes('delet') || a.includes('trash')) return 'trash-2'

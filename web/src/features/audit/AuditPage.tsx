@@ -41,6 +41,7 @@ import {
 import {
   breakable,
   CHANNEL_LABEL,
+  EVENT_LABEL,
   dayOf,
   fullLocal,
   shortHash,
@@ -169,7 +170,7 @@ function AuditContent({
       new Map(
         (types.data?.items ?? []).map((t) => [
           t.event_type,
-          t.description || t.event_type,
+          EVENT_LABEL[t.event_type] ?? (t.description || t.event_type),
         ]),
       ),
     [types.data],
@@ -234,7 +235,7 @@ function AuditContent({
     },
     ...(types.data?.items ?? []).map((t) => ({
       id: t.event_type,
-      label: t.description || t.event_type,
+      label: EVENT_LABEL[t.event_type] ?? (t.description || t.event_type),
       onSelect: () => patch({ eventType: t.event_type }),
     })),
   ];

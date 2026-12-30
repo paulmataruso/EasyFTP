@@ -5,7 +5,8 @@ import { useState, type ReactNode } from 'react'
 import { Icon } from '../../components/Icon'
 import { Badge, Banner, Button } from '../../components/ui'
 import { errorMessage } from './api'
-import { filesLink, iconFor, previewLink, scanState, type Node } from './format'
+import { filesLink, iconFor, scanState, type Node } from './format'
+import { openFileLink } from '../office/formats'
 
 /** Scan outcome as a badge or a plain note, per the D9 hold-until-scanned states. */
 export function ScanBadge({ node }: { node: Pick<Node, 'scan_status' | 'download_blocked_reason' | 'kind'> }) {
@@ -44,7 +45,9 @@ export function ScanBanner({ node }: { node: Pick<Node, 'scan_status' | 'downloa
   return null
 }
 
-export function NameCell({ node, to }: { node: Pick<Node, 'kind' | 'name' | 'mime_type' | 'version_count' | 'starred' | 'scan_status' | 'download_blocked_reason'>; to?: ReactNode }) {
+type NameNode = Pick<Node, 'kind' | 'name' | 'mime_type' | 'version_count' | 'starred' | 'scan_status' | 'download_blocked_reason'>
+
+export function NameCell({ node, to, note }: { node: NameNode; to?: ReactNode; note?: ReactNode }) {
   const ic = iconFor(node)
   return (
     <div className="cell-name">
@@ -53,6 +56,7 @@ export function NameCell({ node, to }: { node: Pick<Node, 'kind' | 'name' | 'mim
       {node.kind === 'file' && (node.version_count ?? 0) > 1 && <span className="badge badge--outline tag">v{node.version_count}</span>}
       {node.starred && <Icon name="star" size="sm" aria-label="Starred" />}
       <ScanBadge node={node} />
+      {note}
     </div>
   )
 }
@@ -70,8 +74,8 @@ export function TileThumb({ src, icon, className }: { src: string; icon: ReturnT
 }
 
 /** NameCell whose name is a link: a folder opens in the file browser, a file in the preview. For lists outside a folder (search, recent, starred, home). */
-export function LinkedNameCell({ projectId, node }: { projectId: string; node: Parameters<typeof NameCell>[0]['node'] & { path: string } }) {
-  const link = node.kind === 'dir' ? filesLink(projectId, node.path) : previewLink(projectId, node.path)
+export function LinkedNameCell({ projectId, node }: { projectId: string; node: NameNode & { path: string; permissions?: Node['permissions'] } }) {
+  const link = node.kind === 'dir' ? filesLink(projectId, node.path) : openFileLink(projectId, node)
   return (
     <NameCell
       node={node}

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { client, setCsrfToken } from '../api/client'
 import { registerSessionExpiryHandler } from '../sessionExpiry'
 import { uploads } from '../features/files/uploadStore'
+import { claimConversions, resetConversions } from '../features/office/convertStore'
 import { SidebarProjects } from '../features/files/SidebarProjects'
 import { NewMenu } from '../features/files/NewMenu'
 import { can, canTeam, isAdmin, isCompanySide, useSession, type Capability, type SessionInfo } from '../session'
@@ -14,6 +15,7 @@ import { getThemePref, setThemePref, type ThemePref } from '../theme'
 import { RouteError } from '../routes/RouteError'
 import { Icon } from './Icon'
 import { isDesktopApp } from '../desktop/bridge'
+import { isEditorPath } from '../features/office/EditorPage'
 import { DesktopDialog, type DesktopDialogKind } from '../desktop/DesktopDialogs'
 import { useInstaller } from '../desktop/installer'
 import { Avatar, DropdownMenu, type MenuEntry } from './ui'
@@ -121,6 +123,7 @@ function useEndSession() {
   return useCallback(async () => {
     setCsrfToken(null)
     uploads.clear()
+    resetConversions()
     // Leave the shell before dropping the cached session, or its components render without one and throw.
     await navigate({ to: '/login' })
     qc.clear()
@@ -218,6 +221,9 @@ function SearchBox() {
 export function Shell() {
   const s = useSession()
   const endSession = useEndSession()
+  // Covers a change of account that did not go through sign-out.
+  useEffect(() => claimConversions(s.user.id), [s.user.id])
+  const editor = useRouterState({ select: (st) => isEditorPath(st.location.pathname) })
   // A data request answered "unauthenticated" means the session expired: back to sign-in with a clean slate.
   useEffect(() => {
     let done = false
@@ -246,6 +252,8 @@ export function Shell() {
       </div>
     )
   }
+  // The editor takes the whole window: no sidebar or top bar behind it to tab into.
+  if (editor) return <PageBoundary />
   return (
     <div className="app">
       <aside className="sidebar" aria-label="Main">

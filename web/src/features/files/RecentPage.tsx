@@ -6,7 +6,8 @@ import { useNavigate } from '@tanstack/react-router'
 import { client, unwrap } from '../../api/client'
 import { Button, EmptyState, Skeleton } from '../../components/ui'
 import { keys } from './api'
-import { dayLabel, filesLink, formatDateTime, previewLink } from './format'
+import { dayLabel, filesLink, formatDateTime } from './format'
+import { openFileLink } from '../office/formats'
 import { LinkedNameCell, LocationCell, QueryError } from './parts'
 
 export function RecentPage() {
@@ -68,7 +69,7 @@ export function RecentPage() {
                         </th>
                       </tr>
                       {g.rows.map((r) => (
-                        <tr key={`${r.node.id}-${r.at}`} onDoubleClick={() => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : previewLink(r.project.id, r.node.path))}>
+                        <tr key={`${r.node.id}-${r.at}`} onDoubleClick={() => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : openFileLink(r.project.id, r.node))}>
                           <td>
                             <LinkedNameCell projectId={r.project.id} node={r.node} />
                           </td>

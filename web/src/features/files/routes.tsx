@@ -13,6 +13,8 @@ import { RecentPage } from './RecentPage'
 import { SearchPage } from './SearchPage'
 import { StarredPage } from './StarredPage'
 import { TrashPage } from './TrashPage'
+import '../office/office.css'
+import { EditorRoute } from '../office/EditorPage'
 
 // Home, project file browser, recent, starred, trash, previews, uploads.
 // publicRoutes: children of rootRoute (no sign-in). shellRoutes: children of shellRoute (signed in).
@@ -46,5 +48,6 @@ const browseRoute = createRoute({
   }),
 })
 const previewRoute = createRoute({ getParentRoute: () => shellRoute, path: '/p/$projectId/preview/$', component: PreviewRoute })
+const editorRoute = createRoute({ getParentRoute: () => shellRoute, path: '/p/$projectId/edit/$', component: EditorRoute })
 
-export const shellRoutes: AnyRoute[] = [homeRoute, recentRoute, starredRoute, searchRoute, trashRoute, filesRoute, browseRoute, previewRoute]
+export const shellRoutes: AnyRoute[] = [homeRoute, recentRoute, starredRoute, searchRoute, trashRoute, filesRoute, browseRoute, previewRoute, editorRoute]

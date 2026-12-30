@@ -393,3 +393,25 @@ func TestEnvClamAV(t *testing.T) {
 		}
 	}
 }
+
+// An install made before a secret existed gets it on the next run; nothing else changes.
+func TestRerunCreatesMissingSecret(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Run(opts(dir)); err != nil {
+		t.Fatal(err)
+	}
+	before := read(t, dir, "config/secrets/session_key")
+	p := filepath.Join(dir, "config/secrets", config.SecretOfficeJWT)
+	if err := os.Rename(p, p+".gone"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Run(opts(dir)); err != nil {
+		t.Fatal(err)
+	}
+	if v := read(t, p); len(v) != 43 {
+		t.Errorf("secret not recreated: %d bytes", len(v))
+	}
+	if read(t, dir, "config/secrets/session_key") != before {
+		t.Error("session_key changed on re-run")
+	}
+}

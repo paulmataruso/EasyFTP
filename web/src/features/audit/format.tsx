@@ -35,3 +35,13 @@ export const CHANNEL_LABEL: Record<string, string> = {
   share: 'Share link',
   system: 'System',
 }
+
+/** Wording for event types whose generated description reads badly. */
+export const EVENT_LABEL: Record<string, string> = {
+  'file.office.opened': 'File opened in the editor',
+  'file.office.saved': 'File saved from the editor',
+  'file.office.save_failed': 'Editor save failed',
+  'file.conversion.requested': 'File conversion requested',
+  'file.conversion.completed': 'File converted',
+  'file.conversion.failed': 'File conversion failed',
+}

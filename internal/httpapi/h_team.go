@@ -1198,6 +1198,18 @@ func teamActivityAction(typ string) string {
 		return "deleted"
 	case "file.restored", "folder.restored":
 		return "restored"
+	case "file.office.opened":
+		return "opened in the editor"
+	case "file.office.saved":
+		return "saved changes to"
+	case "file.office.save_failed":
+		return "could not save changes to"
+	case "file.conversion.requested":
+		return "asked to convert"
+	case "file.conversion.completed":
+		return "converted"
+	case "file.conversion.failed":
+		return "could not convert"
 	case "file.purged":
 		return "permanently deleted"
 	case "file.renamed", "folder.renamed":

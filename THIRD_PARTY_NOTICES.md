@@ -6,6 +6,10 @@ EasyFTP is licensed under AGPL-3.0-only (see `LICENSE`). It includes, or runs al
 
 AGPL-3.0-only with additional terms under sections 7.3(b) and 13.1, by Nicola Murino and contributors. SFTPGo is a trademark of Nicola Murino; EasyFTP is not affiliated with, endorsed by or sponsored by the SFTPGo project. Corresponding Source: https://github.com/drakkan/sftpgo/tree/v2.7.6
 
+## OnlyOffice Document Server 10.0.0.1 (separate container, unmodified)
+
+GNU AGPL v3, by Ascensio System SIA. Runs as the `documentserver` service for in-browser Office editing and file conversion; EasyFTP talks to it only over its HTTP API and loads its editor script in the browser from that server. ONLYOFFICE is a trademark of Ascensio System SIA; EasyFTP is not affiliated with, endorsed by or sponsored by it. The image bundles further third-party components under their own licences (see the image). Corresponding Source: https://github.com/ONLYOFFICE/DocumentServer
+
 ## Container images
 
 | Component | Licence | Notes |
@@ -31,7 +35,10 @@ AGPL-3.0-only with additional terms under sections 7.3(b) and 13.1, by Nicola Mu
 | github.com/jackc/pgpassfile, pgservicefile, pgx/v5, puddle/v2 | MIT |
 | github.com/mfridman/interpolate | MIT |
 | github.com/oapi-codegen/runtime | Apache-2.0 |
+| github.com/phpdave11/gofpdi | MIT |
+| github.com/pkg/errors | BSD-2-Clause |
 | github.com/pressly/goose/v3 | MIT |
+| github.com/signintech/gopdf | MIT |
 | github.com/spf13/cobra | Apache-2.0 |
 | github.com/spf13/pflag | BSD-3-Clause |
 | go.uber.org/multierr | MIT |

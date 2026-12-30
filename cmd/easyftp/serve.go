@@ -64,8 +64,17 @@ func newServe() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			officeSecret, err := cfg.Secret(config.SecretOfficeJWT)
+			if err != nil {
+				return err
+			}
+			// Signs office content and callback links; the Document Server never sees it.
+			officeLinkKey, err := cfg.Secret(config.SecretSessionKey)
+			if err != nil {
+				return err
+			}
 			log := logging.New(os.Stdout, logging.ParseLevel(cfg.LogLevel), secretValues(cfg,
-				config.SecretHook, config.SecretDBApp, config.SecretSessionKey, config.SecretCSRFKey, config.SecretSFTPGoAPIKey)...)
+				config.SecretOfficeJWT, config.SecretHook, config.SecretDBApp, config.SecretSessionKey, config.SecretCSRFKey, config.SecretSFTPGoAPIKey)...)
 			ctx := cmd.Context()
 			pool, err := db.NewPool(ctx, cfg, db.RoleApp)
 			if err != nil {
@@ -119,6 +128,7 @@ func newServe() *cobra.Command {
 				Propagator: prop, SFTPGo: sgc, Kill: wire.Monitor,
 				Ext: httpapi.Extensions{
 					Mail: wire.Mail, Files: wire.Files, Scan: wire.Gate,
+					Office:           officeDeps(cfg, pool, wire, []byte(officeSecret), []byte(officeLinkKey), log),
 					UploadStagingDir: filepath.Join(cfg.DataRoot, "staging", "tus"),
 				},
 				DB: pool, TLSMode: cfg.TLSMode, PublicURL: cfg.PublicURL, TrustedProxies: proxies,

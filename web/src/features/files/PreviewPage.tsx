@@ -15,6 +15,7 @@ import { browseLink, canDownload, filesLink, iconFor, parentPath, previewUrl, sc
 import { pathFromSplat, type PreviewOrigin } from './hooks'
 import { QueryError, ScanBanner } from './parts'
 import { VersionsList } from './Versions'
+import { canEditInEditor, canOpenInEditor, editorLink } from '../office/formats'
 
 /** Changes whenever the shown content may have: the node's modified time plus a counter bumped by a version restore. */
 function usePreviewRev(node: Node): string {
@@ -150,6 +151,12 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
           {(node.version_count ?? 0) > 1 && <span className="badge badge--outline tag">v{node.version_count}</span>}
         </div>
         <div className="viewer__actions" style={{ marginLeft: 'auto' }}>
+          {canOpenInEditor(node) && (
+            <Link className="btn" {...editorLink(projectId, node.path)} state={(s: object) => s as never}>
+              <Icon name={canEditInEditor(node) ? 'pencil' : 'eye'} />
+              {canEditInEditor(node) ? 'Edit' : 'Open in editor'}
+            </Link>
+          )}
           {canDownload(node) && isDesktopApp() && (
             <Button icon="external-link" onClick={() => void openInDesktop(node)}>
               Open in desktop app

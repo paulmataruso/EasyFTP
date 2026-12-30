@@ -2854,6 +2854,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/files/{node_id}/office-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Office editing and conversion options of a file, and who is editing it
+         * @description Drives the context menu and the "being edited by" marker. Never fails for unsupported types (`supported` is false).
+         */
+        get: operations["getOfficeStatus"];
+        put?: never;
+        /**
+         * Open a file in the Office editor
+         * @description Returns the signed DocsAPI.DocEditor config. Edit mode needs upload and overwrite; otherwise the file opens view only. A new edit session is refused with 409 `quota_exceeded` in a project at or over its storage quota (request view mode instead). 415 `office_unsupported`, 409 `scan_pending`/`scan_error`/`quarantined`.
+         */
+        post: operations["openOfficeSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/office-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Files of a project that are open for editing */
+        get: operations["listOfficeSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/files/{node_id}/convert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convert a file (to PDF or another office format)
+         * @description Queues a job for the worker; the result appears as a new file next to the source. Repeating a request that is still pending returns the same job. 415 `convert_unsupported`, 409 `quota_exceeded`, 429 `conversion_queue_full`, 507 `insufficient_storage`.
+         */
+        post: operations["convertFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/files/{node_id}/conversions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recent conversion jobs of a file */
+        get: operations["listFileConversions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversions/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status of a conversion job */
+        get: operations["getConversionJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/office/content/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document Server only: download a file through a short-lived link
+         * @description No session. Needs the single-use link token and the Document Server's signed Authorization header.
+         */
+        get: operations["getOfficeContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/office/callback/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Document Server only: edit session status and save-back
+         * @description No session, CSRF or Origin check: the body is authenticated by the Document Server's JWT. Answers {error: 0}; {error: 1} when the content can never be stored (final, audited); 503 when storing failed for now (disk floor, audit unavailable, database, timeout), which the Document Server retries.
+         */
+        post: operations["officeCallback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2895,6 +3030,74 @@ export interface components {
             metadata?: {
                 [key: string]: unknown;
             };
+        };
+        OpenOfficeRequest: {
+            /**
+             * @description `view` opens read only even with write access.
+             * @enum {string}
+             */
+            mode?: "edit" | "view";
+            /** @description Editor UI language, e.g. en or de. */
+            lang?: string;
+        };
+        OfficeSession: {
+            /** @enum {string} */
+            mode: "edit" | "view";
+            /** @description Pass unchanged to DocsAPI.DocEditor (add width, height, events). Includes the signed token. */
+            config: {
+                [key: string]: unknown;
+            };
+            api_script_url: string;
+        };
+        OfficeStatus: {
+            /** @description The editor can open this file. */
+            supported: boolean;
+            /** @description The format can be edited. */
+            editable: boolean;
+            /** @description The caller may edit it. */
+            can_edit: boolean;
+            /** @enum {string} */
+            document_type?: "word" | "cell" | "slide";
+            editing: boolean;
+            /** Format: date-time */
+            editing_since?: string;
+            users: components["schemas"]["UserRef"][];
+            /** @description Targets the caller may convert to (empty without permission). */
+            convert_targets: string[];
+        };
+        OfficeSessionSummary: {
+            node_id: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            opened_at: string;
+            users: components["schemas"]["UserRef"][];
+        };
+        OfficeSessionList: {
+            items: components["schemas"]["OfficeSessionSummary"][];
+        };
+        OfficeCallbackResult: {
+            error: number;
+        };
+        ConvertRequest: {
+            /** @description One of the file's convert_targets: pdf, docx, odt, rtf, txt, xlsx, ods, csv, pptx or odp. */
+            target: string;
+        };
+        ConversionJob: {
+            id: components["schemas"]["Uuid"];
+            node_id: components["schemas"]["Uuid"];
+            source_name: string;
+            target: string;
+            /** @enum {string} */
+            status: "queued" | "running" | "succeeded" | "failed";
+            /** @description When failed: conversion_failed, invalid_image, too_large, not_permitted, quota_exceeded, source_missing, quarantined, scan_pending, convert_unsupported, name_invalid or disk_full. */
+            error_code?: string;
+            result_node_id?: components["schemas"]["Uuid"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at?: string;
+        };
+        ConversionJobList: {
+            items: components["schemas"]["ConversionJob"][];
         };
         UserRef: {
             id: components["schemas"]["Uuid"];
@@ -10273,6 +10476,229 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getOfficeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    openOfficeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OpenOfficeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeSession"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listOfficeSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Project ID. */
+                project_id: components["parameters"]["ProjectId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeSessionList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    convertFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvertRequest"];
+            };
+        };
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversionJob"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listFileConversions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversionJobList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getConversionJob: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: components["schemas"]["Uuid"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversionJob"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getOfficeContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description File bytes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    officeCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Processed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeCallbackResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
 }

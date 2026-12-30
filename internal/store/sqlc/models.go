@@ -83,6 +83,23 @@ type AppClientMemberAccess struct {
 	RevokedAt   pgtype.Timestamptz
 }
 
+type AppConversionJob struct {
+	ID            pgtype.UUID
+	ProjectID     pgtype.UUID
+	SourceNodeID  pgtype.UUID
+	SourceName    string
+	Target        string
+	Status        string
+	ErrorCode     pgtype.Text
+	ResultNodeID  pgtype.UUID
+	RequestedBy   pgtype.UUID
+	Attempts      int32
+	NextAttemptAt pgtype.Timestamptz
+	LeaseUntil    pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+	FinishedAt    pgtype.Timestamptz
+}
+
 type AppEmailOutbox struct {
 	ID            pgtype.UUID
 	ToAddress     string
@@ -223,6 +240,24 @@ type AppNotificationPreference struct {
 	EmailOnAuditMismatch         bool
 	CreatedAt                    pgtype.Timestamptz
 	UpdatedAt                    pgtype.Timestamptz
+}
+
+type AppOfficeEditSession struct {
+	ID             pgtype.UUID
+	ProjectID      pgtype.UUID
+	NodeID         pgtype.UUID
+	DocKey         string
+	VersionNo      int32
+	ContentSha256  []byte
+	OpenedBy       pgtype.UUID
+	Participants   []pgtype.UUID
+	Connected      []pgtype.UUID
+	OutputNodeID   pgtype.UUID
+	Status         string
+	OpenedAt       pgtype.Timestamptz
+	LastCallbackAt pgtype.Timestamptz
+	CheckedAt      pgtype.Timestamptz
+	ClosedAt       pgtype.Timestamptz
 }
 
 type AppOneTimeToken struct {

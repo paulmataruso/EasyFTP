@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { useState, type ReactNode } from 'react'
 import type { MenuEntry } from '../../components/ui'
 import { client } from '../../api/client'
 import { errorMessage, forgetTreeFolders, keys, messageForCode, nodeApi, summarize } from './api'
-import { allows, allowsAll, canDownload, contentUrl, type Node } from './format'
+import { allows, allowsAll, canDownload, contentUrl, previewLink, type Node } from './format'
+import { usePreviewState } from './hooks'
+import { startConversion } from '../office/convertStore'
+import { canEditInEditor, canOpenInEditor, convertTargets, editorLink, opensAsPreview } from '../office/formats'
 import { DeleteDialog, FolderPickerDialog, RenameDialog } from './NodeDialogs'
 import { useToast } from '../../components/ui'
 import { useSession } from '../../session'
@@ -59,6 +63,8 @@ export function useNodeActions(): NodeActions {
   const qc = useQueryClient()
   const session = useSession()
   const openInDesktop = useOpenInApp()
+  const navigate = useNavigate()
+  const previewState = usePreviewState()
   const canShare = (n: Node) => allows(n, 'share') && session.features.sharing_enabled
 
   const refresh = (projectId?: string) => {
@@ -132,13 +138,33 @@ export function useNodeActions(): NodeActions {
   function menuFor(nodes: Node[], opts: { projectName?: string; onOpen?: (n: Node) => void; onShowInFolder?: (n: Node) => void } = {}): MenuEntry[] {
     const one = nodes.length === 1 ? nodes[0]! : null
     const out: MenuEntry[] = []
-    if (one && opts.onOpen) out.push({ id: 'open', label: one.kind === 'dir' ? 'Open folder' : 'Open', icon: one.kind === 'dir' ? 'folder-open' : 'eye', onSelect: () => opts.onOpen!(one) })
+    if (one && opts.onOpen && canOpenInEditor(one)) {
+      const edit = canEditInEditor(one)
+      const openEditor = () => void navigate({ ...editorLink(one.project_id, one.path), state: previewState })
+      if (opensAsPreview(one.name)) {
+        // Preview is what opening the file does, so it leads; the editor is only offered to people who can save.
+        out.push({ id: 'preview', label: 'Preview', icon: 'eye', onSelect: () => opts.onOpen!(one) })
+        if (edit) out.push({ id: 'editor', label: 'Edit', icon: 'pencil', onSelect: openEditor })
+      } else {
+        out.push({ id: 'editor', label: edit ? 'Edit' : 'Open', icon: edit ? 'pencil' : 'eye', onSelect: openEditor })
+        if (one.preview_kind && one.preview_kind !== 'none')
+          out.push({ id: 'preview', label: 'Preview', icon: 'eye', onSelect: () => void navigate({ ...previewLink(one.project_id, one.path), state: previewState }) })
+      }
+    } else if (one && opts.onOpen) out.push({ id: 'open', label: one.kind === 'dir' ? 'Open folder' : 'Open', icon: one.kind === 'dir' ? 'folder-open' : 'eye', onSelect: () => opts.onOpen!(one) })
     if (one && opts.onShowInFolder) out.push({ id: 'show', label: 'Show in folder', icon: 'folder-open', onSelect: () => opts.onShowInFolder!(one) })
     if (one && one.kind === 'file' && canDownload(one)) out.push({ id: 'download', label: 'Download', icon: 'download', onSelect: () => downloadFile(one) })
     else if (nodes.length > 0 && allowsAll(nodes, 'download') && (nodes.length > 1 || one?.kind === 'dir'))
       out.push({ id: 'zip', label: 'Download as zip', icon: 'file-down', disabled: zipping, onSelect: () => void zip(nodes) })
     if (one && one.kind === 'file' && canDownload(one) && isDesktopApp())
       out.push({ id: 'open-in-app', label: 'Open in desktop app', icon: 'external-link', onSelect: () => void openInDesktop(one) })
+    const targets = one && one.kind === 'file' ? convertTargets(one) : []
+    if (one && targets.length > 0)
+      out.push({
+        id: 'convert',
+        label: 'Convert to…',
+        icon: 'refresh-cw',
+        children: targets.map((t) => ({ id: `convert-${t}`, label: t.toUpperCase(), onSelect: () => void startConversion(one, t, { notify, qc }) })),
+      })
     if (one && allows(one, 'list')) out.push({ id: 'star', label: one.starred ? 'Remove star' : 'Star', icon: 'star', onSelect: () => star.mutate(one) })
     if (one && canShare(one)) out.push({ id: 'share', label: 'Share link', icon: 'link', onSelect: () => setDialog({ type: 'share', node: one }) })
     const edit: MenuEntry[] = []

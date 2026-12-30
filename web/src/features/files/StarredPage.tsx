@@ -7,7 +7,8 @@ import { useSession } from '../../session'
 import { Button, DataTable, DropdownMenu, EmptyState, IconButton, Skeleton } from '../../components/ui'
 import { useNodeActions } from './actions'
 import { keys } from './api'
-import { filesLink, formatDate, previewLink } from './format'
+import { filesLink, formatDate } from './format'
+import { openFileLink } from '../office/formats'
 import { LinkedNameCell, LocationCell, QueryError } from './parts'
 
 function StarredInner() {
@@ -23,7 +24,7 @@ function StarredInner() {
   const items = q.data?.pages.flatMap((p) => p.items) ?? []
   const folders = items.filter((i) => i.node.kind === 'dir').length
   const company = s.user.client?.name ?? 'your company'
-  const open = (n: (typeof items)[number]) => void navigate(n.node.kind === 'dir' ? filesLink(n.project.id, n.node.path) : previewLink(n.project.id, n.node.path))
+  const open = (n: (typeof items)[number]) => void navigate(n.node.kind === 'dir' ? filesLink(n.project.id, n.node.path) : openFileLink(n.project.id, n.node))
   return (
     <div className="page page--wide">
       <div className="page-title">

@@ -21,6 +21,7 @@ sql:
       - internal/migrations/sql/00020_email_outbox_delivery.sql
       - internal/migrations/sql/00025_access_revision.sql
       - internal/migrations/sql/00026_branding_wordmark.sql
+      - internal/migrations/sql/00027_office.sql
     queries: internal/store/queries
     gen:
       go:

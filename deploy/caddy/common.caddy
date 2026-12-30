@@ -66,6 +66,34 @@
 		}
 	}
 
+	# OnlyOffice Document Server under /onlyoffice/ (prefix stripped). It builds its URLs
+	# from X-Forwarded-Host, which carries the prefix, and X-Forwarded-Proto (set by
+	# Caddy, trusted_proxies aware). WebSocket upgrades pass through as they are.
+	redir /onlyoffice /onlyoffice/ 308
+	handle_path /onlyoffice/* {
+		# Allowlist: only what the browser editor loads, optionally under the
+		# Document Server's "<version>-<cache tag>" prefix. Everything else (converter,
+		# command, info, internal, welcome, example, "/" which clears the whole
+		# origin's browser cache) is server-to-server or admin and answers 404.
+		# handle_path normalises the URI (dot segments, %2e, double slashes) before
+		# it is matched and forwarded, so both see the same path.
+		# Check a running stack with scripts/check-office-proxy.sh.
+		@ds_public path_regexp ^/([0-9]+\.[0-9]+\.[0-9]+[.-][0-9A-Za-z_]+/)?((web-apps|sdkjs|sdkjs-plugins|fonts|dictionaries|cache/files|doc|downloadas|downloadfile|savefile|upload|printfile)/.*|(themes|plugins)\.json|document_editor_service_worker\.js|healthcheck)$
+		handle @ds_public {
+			reverse_proxy documentserver:80 {
+				header_up X-Forwarded-Host ^([^,]+).*$ "$1/onlyoffice"
+				# The editor runs in a same-origin iframe: replace the app's DENY and CSP
+				# defaults (import security_headers) on these responses only.
+				header_down X-Frame-Options SAMEORIGIN
+				header_down Content-Security-Policy "frame-ancestors 'self'"
+				flush_interval -1
+			}
+		}
+		handle {
+			respond 404
+		}
+	}
+
 	# Windows' WebDAV client (Map network drive) first asks the site root whether
 	# it speaks WebDAV, with OPTIONS (and sometimes PROPFIND) on "/", and gives up
 	# with "The network name cannot be found" unless the answer carries a DAV
@@ -73,7 +101,7 @@
 	# ever served under /dav, by SFTPGo, after authentication.
 	@dav_discovery_options {
 		method OPTIONS
-		not path /dav /dav/* /api/* /uploads /uploads/*
+		not path /dav /dav/* /api/* /uploads /uploads/* /onlyoffice /onlyoffice/*
 	}
 	handle @dav_discovery_options {
 		header DAV "1, 2"

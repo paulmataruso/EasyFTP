@@ -56,6 +56,12 @@ networks:
         - subnet: ${EASYFTP_BACKEND_SUBNET:-172.30.77.0/24}
   db:
     internal: true
+  # The Document Server parses untrusted documents, so it shares no network with
+  # sftpgo, clamav or postgres. office: app and worker <-> documentserver.
+  # office_web: Caddy -> documentserver. Caddy and app must not share either one,
+  # or Caddy's requests could arrive from outside EASYFTP_TRUSTED_PROXIES.
+  office: {}
+  office_web: {}
 
 # Postgres first-boot secrets (db_* files only). Copied to a tmpfs owned by the postgres user
 # by the entrypoint wrapper below, because the image reads them as an unprivileged user.
@@ -72,11 +78,18 @@ secrets:
     file: ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_readonly_password
   db_sftpgo_password:
     file: ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/db_sftpgo_password
+  # Shared JWT secret between the app and the OnlyOffice Document Server.
+  office_jwt_secret:
+    file: ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/office_jwt_secret
 
 volumes:
   caddy_data: {}
   caddy_config: {}
   clamav_db: {}
+  documentserver_data: {}
+  documentserver_lib: {}
+  documentserver_logs: {}
+  documentserver_fonts: {}
 
 services:
   postgres:
@@ -169,6 +182,7 @@ services:
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/hook_shared_secret:/config/secrets/hook_shared_secret:ro
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/session_key:/config/secrets/session_key:ro
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/csrf_key:/config/secrets/csrf_key:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/office_jwt_secret:/config/secrets/office_jwt_secret:ro
     tmpfs: [/tmp]
     depends_on:
       postgres:
@@ -182,7 +196,7 @@ services:
       timeout: 5s
       retries: 6
       start_period: 15s
-    networks: [backend, db]
+    networks: [backend, db, office]
 
   worker:
     <<: *hardening
@@ -190,10 +204,11 @@ services:
     pull_policy: never
     command: ["worker"]
     user: "${EASYFTP_UID:-1000}:${EASYFTP_GID:-1000}"
-    mem_limit: 512m
+    # Image to PDF holds two or three decoded bitmaps of up to 25 MP.
+    mem_limit: 1g
     environment:
       <<: *easyftp-env
-      GOMEMLIMIT: 380MiB
+      GOMEMLIMIT: 800MiB
     volumes:
       - ${EASYFTP_DATA_ROOT:-/srv/easyftp/data}:/data
       - ${EASYFTP_LOG_DIR:-/srv/easyftp/logs}/sftpgo:/srv/logs:ro
@@ -204,6 +219,7 @@ services:
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/sftpgo_api_key:/config/secrets/sftpgo_api_key:ro
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/audit_signing_key:/config/secrets/audit_signing_key:ro
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/session_key:/config/secrets/session_key:ro
+      - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/office_jwt_secret:/config/secrets/office_jwt_secret:ro
     tmpfs: [/tmp]
     depends_on:
       postgres:
@@ -218,7 +234,7 @@ services:
       timeout: 5s
       retries: 4
       start_period: 20s
-    networks: [backend, db]
+    networks: [backend, db, office]
 
   sftpgo:
     <<: *hardening
@@ -300,7 +316,52 @@ services:
       timeout: 5s
       retries: 4
       start_period: 10s
-    networks: [edge, backend]
+    networks: [edge, backend, office_web]
+
+  # OnlyOffice Document Server: in-browser Office editing and file conversion.
+  # No published port: browsers reach it through Caddy under /onlyoffice/, and the app at
+  # http://documentserver. It reaches the app at http://app:8080.
+  # Resources: allow about 2 GB RAM (more with many concurrent editors) and 3 GB of image.
+  # First boot takes a while (font generation). Not read_only and keeps default capabilities:
+  # the image writes its own config and switches users at start.
+  documentserver:
+    image: onlyoffice/documentserver:10.0.0.1@sha256:ca17889f10b11141cc6441836aebdd2835cf3e1b49681b2fd6e155c94b7850b3
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 4g
+    stop_grace_period: 60s
+    # The image only takes the JWT secret as an env var, so read the secret file and export it
+    # for the stock entrypoint: it never appears in the compose config or `docker inspect`.
+    # ALLOW_PRIVATE_IP_ADDRESS stays off: URLs inside a JWT-signed request (document.url,
+    # callbackUrl, convert url) are fetched directly; unsigned ones cannot reach private hosts.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        JWT_SECRET="$$(cat /run/secrets/office_jwt_secret)"
+        [ -n "$$JWT_SECRET" ] || { echo "office_jwt_secret is empty" >&2; exit 1; }
+        export JWT_SECRET
+        exec /app/ds/run-document-server.sh
+    environment:
+      JWT_ENABLED: "true"
+      JWT_HEADER: Authorization
+      # No plugin-list download from the internet at start.
+      PLUGINS_ENABLED: "false"
+    secrets:
+      - office_jwt_secret
+    volumes:
+      - documentserver_data:/var/www/onlyoffice/Data
+      - documentserver_lib:/var/lib/onlyoffice
+      - documentserver_logs:/var/log/onlyoffice
+      - documentserver_fonts:/usr/share/fonts/truetype/custom
+    healthcheck:
+      test: ["CMD-SHELL", "[ \"$$(curl -fs http://127.0.0.1/healthcheck)\" = true ]"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 5m
+    networks: [office, office_web]
 
   clamav:
     image: clamav/clamav:1.5@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56

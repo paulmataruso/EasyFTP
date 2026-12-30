@@ -64,7 +64,7 @@ type filesSettingsRef struct{ s *files.Settings }
 
 func (r filesSettingsRef) Load(context.Context) (files.Settings, error) { return *r.s, nil }
 
-var filesTables = []string{"quarantine_items", "file_versions", "trash_items", "recent_items", "stars", "file_nodes", "project_usage", "jobs", "transfers"}
+var filesTables = []string{"office_edit_sessions", "conversion_jobs", "quarantine_items", "file_versions", "trash_items", "recent_items", "stars", "file_nodes", "project_usage", "jobs", "transfers"}
 
 func filesClean(ctx context.Context, p *pgxpool.Pool) {
 	for _, t := range filesTables {

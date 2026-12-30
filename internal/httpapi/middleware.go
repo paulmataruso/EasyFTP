@@ -24,6 +24,7 @@ const (
 	keyDecision ctxKey = iota
 	keyClientIP
 	keySubject
+	keyOfficeAuth // Authorization header of Document Server requests (h_office.go)
 )
 
 // ---------------------------------------------------------------- op meta
@@ -143,6 +144,8 @@ func (c *core) bodyLimit(next http.Handler) http.Handler {
 		limit := c.d.MaxBodyBytes
 		if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
 			limit = multipartLimit
+		} else if strings.HasPrefix(r.URL.Path, officeCallbackPrefix) {
+			limit = officeCallbackLimit // carries the edit history of a session
 		}
 		if r.ContentLength > limit {
 			WriteProblem(w, r, &ProblemError{Status: http.StatusRequestEntityTooLarge, Code: "payload_too_large"})
@@ -202,6 +205,12 @@ func truncate(s string, n int) string {
 func (c *core) originAndCSRF(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if authn.SafeMethod(r.Method) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		// The Document Server is not a browser: it sends no Origin and has no session.
+		// Its callback is authenticated by its JWT and a signed link instead.
+		if m, ok := opOf(r); ok && m.OperationID == "officeCallback" {
 			next.ServeHTTP(w, r)
 			return
 		}

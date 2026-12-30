@@ -4,7 +4,8 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { client, unwrap } from '../../api/client'
 import { Button, EmptyState, Skeleton } from '../../components/ui'
-import { filesLink, formatDateTime, previewLink } from './format'
+import { filesLink, formatDateTime } from './format'
+import { openFileLink } from '../office/formats'
 import { LinkedNameCell, LocationCell, QueryError } from './parts'
 
 export function SearchPage() {
@@ -56,7 +57,7 @@ export function SearchPage() {
               </thead>
               <tbody>
                 {items.map((r) => (
-                  <tr key={r.node.id} onDoubleClick={() => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : previewLink(r.project.id, r.node.path))}>
+                  <tr key={r.node.id} onDoubleClick={() => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : openFileLink(r.project.id, r.node))}>
                     <td>
                       <LinkedNameCell projectId={r.project.id} node={r.node} />
                     </td>

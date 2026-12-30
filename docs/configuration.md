@@ -85,8 +85,23 @@ Secrets are files under `DIR/config/secrets/`, mode 0440, never environment vari
 | `db_sftpgo_password` | SFTPGo's database; also in the rendered `sftpgo.json` |
 | `sftpgo_api_key` | `app`, `worker` talking to SFTPGo |
 | `hook_shared_secret` | SFTPGo to `app` hook authentication |
-| `session_key`, `csrf_key` | `app` session cookies and CSRF tokens |
+| `session_key`, `csrf_key` | `app` session cookies and CSRF tokens; `session_key` also signs the office content and callback links (`app`, `worker`) |
 | `audit_signing_key` | `worker`: signs audit checkpoints |
+| `office_jwt_secret` | JWT signing between `app` and the OnlyOffice `documentserver` |
+
+`EASYFTP_OFFICE_URL` (default `http://documentserver`) is where the app and worker reach the Document Server, and `EASYFTP_OFFICE_APP_URL` (default `http://app:8080`) is where it reaches the app. The defaults match the Compose stack.
+
+### Office editing and project quotas
+
+- **Conversions** are checked against the size of the result, inside the transaction that would store it: a result that takes the project over its quota fails the job with `quota_exceeded`, is audited and writes nothing. The free-disk floor applies too.
+- **Editor saves are never refused for quota**, so edits are not lost; a project can end up somewhat over its quota that way. Instead, no new edit session starts in a project at or over its quota (`409 quota_exceeded`; the file still opens for viewing). Joining a session that is already open stays possible.
+- The free-disk floor applies to saves. A save that hits it, or any other temporary failure, is answered with `503` and the Document Server posts it again (by default three retries within a few seconds).
+
+### Office networks
+
+The Document Server shares no Docker network with SFTPGo, ClamAV or PostgreSQL: it is on `office` (with `app` and `worker`) and `office_web` (with `web`). Through Caddy, `/onlyoffice/` serves only the paths the browser editor loads; check a running stack with `scripts/check-office-proxy.sh https://your.host`.
+
+Upgrading an existing install: run `easyftp init` again (same flags, without `--force`) before `make up`. It creates only the secrets that are missing.
 
 Back these up (they are part of `easyftp backup`) and keep the backup encrypted. Losing `audit_signing_key` means checkpoints can no longer be verified; losing the database passwords means you cannot connect to an existing database.
 

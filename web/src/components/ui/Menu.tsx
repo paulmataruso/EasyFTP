@@ -26,6 +26,8 @@ export interface MenuItemDef {
   danger?: boolean;
   disabled?: boolean;
   onSelect?: () => void;
+  /** Makes this a submenu: choosing it (or Right arrow) shows these in its place. */
+  children?: MenuEntry[];
 }
 export type MenuEntry =
   | MenuItemDef
@@ -47,6 +49,7 @@ export interface MenuProps {
   ref?: Ref<HTMLDivElement>;
 }
 
+const BACK = "menu-back";
 const ITEM_SELECTOR = '[role="menuitem"]:not([aria-disabled="true"])';
 
 /** A menu panel with roving focus, typeahead, Escape and Tab handling. Mount it only while open. */
@@ -71,6 +74,12 @@ export function Menu({
     [extRef],
   );
   const buffer = useRef({ text: "", timer: 0 });
+  // The open submenu, by item id.
+  const [subId, setSubId] = useState<string | null>(null);
+  const sub = items.find(
+    (e): e is MenuItemDef => "id" in e && e.id === subId && "children" in e,
+  );
+  const lastSub = useRef<string | null>(null);
 
   const focusables = useCallback(
     () =>
@@ -84,6 +93,17 @@ export function Menu({
     const list = focusables();
     (initialFocus === "last" ? list[list.length - 1] : list[0])?.focus();
   }, [focusables, initialFocus]);
+
+  // Entering a submenu focuses its first choice; leaving it returns to the item that opened it.
+  useEffect(() => {
+    const from = lastSub.current;
+    lastSub.current = subId;
+    if (subId) focusables()[1]?.focus();
+    else if (from)
+      focusables()
+        .find((el) => el.dataset.menuId === from)
+        ?.focus();
+  }, [subId, focusables]);
 
   useEffect(() => {
     const b = buffer.current;
@@ -149,8 +169,25 @@ export function Menu({
       case "Escape":
         e.preventDefault();
         e.stopPropagation();
-        onClose("escape");
+        if (sub) setSubId(null);
+        else onClose("escape");
         return;
+      case "ArrowLeft":
+        if (sub) {
+          e.preventDefault();
+          setSubId(null);
+        }
+        return;
+      case "ArrowRight": {
+        const id = (document.activeElement as HTMLElement | null)?.dataset
+          .menuId;
+        const item = items.find((x) => "id" in x && x.id === id);
+        if (!sub && item && "children" in item && item.children) {
+          e.preventDefault();
+          setSubId(id!);
+        }
+        return;
+      }
       case "Tab":
         onClose("tab");
         return;
@@ -167,6 +204,8 @@ export function Menu({
 
   function select(item: MenuItemDef) {
     if (item.disabled) return;
+    if (item.children) return setSubId(item.id);
+    if (item.id === BACK) return setSubId(null);
     item.onSelect?.();
     onClose("select");
   }
@@ -176,12 +215,19 @@ export function Menu({
       ref={setRef}
       id={id}
       role="menu"
-      aria-label={label}
+      aria-label={sub ? sub.label : label}
       className={cx("menu", "popover-anim", className)}
       style={style}
       onKeyDown={onKeyDown}
     >
-      {items.map((entry, i) => {
+      {(sub
+        ? [
+            { id: BACK, label: "Back", icon: "chevron-left" },
+            { type: "separator" as const, id: "back-sep" },
+            ...sub.children!,
+          ]
+        : items
+      ).map((entry, i) => {
         if (entry.type === "separator")
           return (
             <div
@@ -201,6 +247,8 @@ export function Menu({
             key={entry.id}
             role="menuitem"
             tabIndex={-1}
+            data-menu-id={entry.id}
+            aria-haspopup={entry.children ? "menu" : undefined}
             aria-disabled={entry.disabled ? true : undefined}
             className={cx("menu__item", entry.danger && "menu__item--danger")}
             onClick={() => select(entry)}
@@ -218,6 +266,11 @@ export function Menu({
             {entry.icon && <Icon name={entry.icon} />}
             <span>{entry.label}</span>
             {entry.hint && <span className="hint">{entry.hint}</span>}
+            {entry.children && (
+              <span className="hint">
+                <Icon name="chevron-right" />
+              </span>
+            )}
           </div>
         );
       })}

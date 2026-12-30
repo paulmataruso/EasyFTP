@@ -22,6 +22,7 @@ type Querier interface {
 	// file_nodes_list_* from migration 00024).
 	ChildTotals(ctx context.Context, arg ChildTotalsParams) (ChildTotalsRow, error)
 	ChildTotalsRoot(ctx context.Context, projectID pgtype.UUID) (ChildTotalsRootRow, error)
+	ClaimConversionJob(ctx context.Context, leaseSecs int32) (AppConversionJob, error)
 	// Takes a lease on due rows; concurrent workers skip rows locked by each other and rows under lease.
 	ClaimEmails(ctx context.Context, arg ClaimEmailsParams) ([]ClaimEmailsRow, error)
 	// Atomic counter: fails (no row) when the link was revoked or the cap is reached.
@@ -41,6 +42,7 @@ type Querier interface {
 	CountLiveClientProjectsAPI(ctx context.Context, clientID pgtype.UUID) (int64, error)
 	CountLiveClientUsersAPI(ctx context.Context, clientID pgtype.UUID) (int64, error)
 	CountNodeVersions(ctx context.Context, nodeID pgtype.UUID) (int64, error)
+	CountPendingConversionJobs(ctx context.Context, requestedBy pgtype.UUID) (int64, error)
 	CountPinnedProjects(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CountProjectNodesForPurge(ctx context.Context, projectID pgtype.UUID) (int64, error)
 	CountProjects(ctx context.Context, arg CountProjectsParams) (int64, error)
@@ -76,9 +78,12 @@ type Querier interface {
 	// Hard delete; only valid for users that never did anything (FKs guard the rest).
 	DeleteUser(ctx context.Context, id pgtype.UUID) (int64, error)
 	EmailOutboxStats(ctx context.Context) (EmailOutboxStatsRow, error)
+	EndOfficeSession(ctx context.Context, arg EndOfficeSessionParams) error
 	// Email outbox and notification recipients.
 	// Idempotent on dedupe_key: a repeated key inserts nothing (0 rows).
 	EnqueueEmail(ctx context.Context, arg EnqueueEmailParams) (int64, error)
+	ExpireOfficeSession(ctx context.Context, id pgtype.UUID) error
+	FailConversionJob(ctx context.Context, arg FailConversionJobParams) error
 	FailEmail(ctx context.Context, arg FailEmailParams) error
 	// A queued job is cancelled at once; a running one is flagged for its worker.
 	FilesCancelJob(ctx context.Context, arg FilesCancelJobParams) (AppJob, error)
@@ -95,12 +100,14 @@ type Querier interface {
 	// Name search scoped to the given projects, keyset-paginated on (name_fold, id).
 	FilesSearchNodes(ctx context.Context, arg FilesSearchNodesParams) ([]AppFileNode, error)
 	FilesUserRefs(ctx context.Context, ids []pgtype.UUID) ([]FilesUserRefsRow, error)
+	FindPendingConversionJob(ctx context.Context, arg FindPendingConversionJobParams) (AppConversionJob, error)
 	// Case-collision lookup inside one folder.
 	FindSiblingsByFold(ctx context.Context, arg FindSiblingsByFoldParams) ([]AppFileNode, error)
 	// The access revision (migration 00025): moves whenever a user, client, role, project, grant,
 	// member access, folder rule, ip rule or setting changes. Read it BEFORE loading what it keys.
 	GetAccessRev(ctx context.Context) (int64, error)
 	GetActiveBrandingAsset(ctx context.Context, arg GetActiveBrandingAssetParams) (AppBrandingAsset, error)
+	GetActiveOfficeSession(ctx context.Context, nodeID pgtype.UUID) (AppOfficeEditSession, error)
 	GetBrandingAsset(ctx context.Context, id pgtype.UUID) (AppBrandingAsset, error)
 	// A variant of an upload shares kind and sha256 (of the sanitised original) with its original row.
 	GetBrandingAssetVariant(ctx context.Context, arg GetBrandingAssetVariantParams) (AppBrandingAsset, error)
@@ -110,12 +117,14 @@ type Querier interface {
 	GetClientByCode(ctx context.Context, code string) (AppClient, error)
 	GetClientMaster(ctx context.Context, clientID pgtype.UUID) (AppUser, error)
 	GetClientSummary(ctx context.Context, id pgtype.UUID) (GetClientSummaryRow, error)
+	GetConversionJob(ctx context.Context, id pgtype.UUID) (AppConversionJob, error)
 	GetEmailOutboxStatus(ctx context.Context, id pgtype.UUID) (string, error)
 	GetEmailSettings(ctx context.Context) ([]byte, error)
 	GetFolderRule(ctx context.Context, arg GetFolderRuleParams) (AppFolderRule, error)
 	// The invited user plus the client name and the inviter's display name.
 	GetInvitationUserView(ctx context.Context, id pgtype.UUID) (GetInvitationUserViewRow, error)
 	GetIpRuleAdmin(ctx context.Context, id pgtype.UUID) (GetIpRuleAdminRow, error)
+	GetLastOfficeSession(ctx context.Context, nodeID pgtype.UUID) (AppOfficeEditSession, error)
 	// Account, team, activity and notification handlers (internal/httpapi h_account, h_team, h_notifications).
 	// The newest invitation token of a user, expired or not (team member invitation state).
 	GetLatestInviteToken(ctx context.Context, userID pgtype.UUID) (AppOneTimeToken, error)
@@ -126,6 +135,8 @@ type Querier interface {
 	GetNodeByPath(ctx context.Context, arg GetNodeByPathParams) (AppFileNode, error)
 	// Notification preferences ---------------------------------------------------
 	GetNotificationPreferences(ctx context.Context, userID pgtype.UUID) (AppNotificationPreference, error)
+	// SPDX-License-Identifier: AGPL-3.0-only
+	GetOfficeSession(ctx context.Context, id pgtype.UUID) (AppOfficeEditSession, error)
 	// Returns only a usable token (unused, unexpired) of the given purpose.
 	GetOneTimeTokenByHash(ctx context.Context, arg GetOneTimeTokenByHashParams) (AppOneTimeToken, error)
 	GetPendingInvitationForUser(ctx context.Context, userID pgtype.UUID) (AppOneTimeToken, error)
@@ -174,10 +185,12 @@ type Querier interface {
 	GrantsAPIRevokeWebSession(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	GrantsAPIUserByUsername(ctx context.Context, username string) (GrantsAPIUserByUsernameRow, error)
 	InsertBrandingAsset(ctx context.Context, arg InsertBrandingAssetParams) (AppBrandingAsset, error)
+	InsertConversionJob(ctx context.Context, arg InsertConversionJobParams) (AppConversionJob, error)
 	InsertEmailOutbox(ctx context.Context, arg InsertEmailOutboxParams) error
 	InsertIpRule(ctx context.Context, arg InsertIpRuleParams) (AppIpRule, error)
 	InsertNode(ctx context.Context, arg InsertNodeParams) (AppFileNode, error)
 	InsertNotification(ctx context.Context, arg InsertNotificationParams) error
+	InsertOfficeSession(ctx context.Context, arg InsertOfficeSessionParams) (int64, error)
 	// Quarantine -----------------------------------------------------------------------------
 	InsertQuarantine(ctx context.Context, arg InsertQuarantineParams) (AppQuarantineItem, error)
 	// First write of a section (version 1). Fails with a unique violation if it already exists.
@@ -192,7 +205,9 @@ type Querier interface {
 	InsertVersion(ctx context.Context, arg InsertVersionParams) (AppFileVersion, error)
 	// Replaces an earlier invitation / reset by expiring all still-open tokens of that purpose.
 	InvalidateUserTokens(ctx context.Context, arg InvalidateUserTokensParams) (int64, error)
+	JoinOfficeSession(ctx context.Context, arg JoinOfficeSessionParams) error
 	ListActiveBrandingAssets(ctx context.Context) ([]AppBrandingAsset, error)
+	ListActiveOfficeSessionsByProject(ctx context.Context, projectID pgtype.UUID) ([]AppOfficeEditSession, error)
 	// Active portal admins with an email address and their preferences (defaults apply when no row exists).
 	ListAdminRecipients(ctx context.Context) ([]ListAdminRecipientsRow, error)
 	ListAllNodesForProject(ctx context.Context, projectID pgtype.UUID) ([]AppFileNode, error)
@@ -213,12 +228,14 @@ type Querier interface {
 	// means an active client whose master has not accepted yet. ids restricts to specific clients
 	// (single get); keyset on id.
 	ListClientsAPI(ctx context.Context, arg ListClientsAPIParams) ([]ListClientsAPIRow, error)
+	ListConversionJobsByNode(ctx context.Context, sourceNodeID pgtype.UUID) ([]AppConversionJob, error)
 	// Delivery status only: the payload is never selected.
 	ListEmailOutboxPage(ctx context.Context, arg ListEmailOutboxPageParams) ([]ListEmailOutboxPageRow, error)
 	ListExpiredQuarantine(ctx context.Context, lim int32) ([]AppQuarantineItem, error)
 	ListExpiredTrash(ctx context.Context, lim int32) ([]AppTrashItem, error)
 	ListFolderRules(ctx context.Context, projectID pgtype.UUID) ([]AppFolderRule, error)
 	ListGrantsForPrincipal(ctx context.Context, arg ListGrantsForPrincipalParams) ([]ListGrantsForPrincipalRow, error)
+	ListIdleOfficeSessions(ctx context.Context, idleBefore pgtype.Timestamptz) ([]AppOfficeEditSession, error)
 	// Newest invitation token per user, for a page of team members.
 	ListInviteTokensForUsers(ctx context.Context, userIds []pgtype.UUID) ([]ListInviteTokensForUsersRow, error)
 	// Settings API: IP rules, email outbox listing, branding asset variants.
@@ -308,6 +325,7 @@ type Querier interface {
 	MarkAllUserNotificationsRead(ctx context.Context, arg MarkAllUserNotificationsReadParams) (int64, error)
 	// The payload (which may hold tokens) is dropped once delivered.
 	MarkEmailSent(ctx context.Context, id pgtype.UUID) error
+	MarkOfficeSessionChecked(ctx context.Context, id pgtype.UUID) error
 	MarkProjectDeleted(ctx context.Context, id pgtype.UUID) (AppProject, error)
 	MarkQuarantinePurged(ctx context.Context, id pgtype.UUID) error
 	MarkQuarantineReleased(ctx context.Context, arg MarkQuarantineReleasedParams) error
@@ -322,7 +340,9 @@ type Querier interface {
 	ProjectCountsForClient(ctx context.Context, clientID pgtype.UUID) (ProjectCountsForClientRow, error)
 	// Copies the draft over the published row and bumps the published version.
 	PublishBranding(ctx context.Context, updatedBy pgtype.UUID) (AppBrandingState, error)
+	PurgeConversionJobs(ctx context.Context) error
 	PurgeEmailOutbox(ctx context.Context, olderThan pgtype.Timestamptz) (int64, error)
+	PurgeOfficeSessions(ctx context.Context) error
 	PurgeThrottle(ctx context.Context, before pgtype.Timestamptz) (int64, error)
 	ReactivateClientUsersAPI(ctx context.Context, clientID pgtype.UUID) ([]pgtype.UUID, error)
 	RecomputeUsage(ctx context.Context, projectID pgtype.UUID) error
@@ -337,6 +357,7 @@ type Querier interface {
 	RegisterSharePasswordFailure(ctx context.Context, arg RegisterSharePasswordFailureParams) (RegisterSharePasswordFailureRow, error)
 	// Rename or move (also across projects). Descendants are rewritten by RewriteSubtree.
 	RelocateNode(ctx context.Context, arg RelocateNodeParams) (AppFileNode, error)
+	RequeueConversionJob(ctx context.Context, arg RequeueConversionJobParams) error
 	RequeueScan(ctx context.Context, id pgtype.UUID) error
 	RescheduleEmail(ctx context.Context, arg RescheduleEmailParams) error
 	ResetSharePasswordFailures(ctx context.Context, id pgtype.UUID) error
@@ -360,6 +381,7 @@ type Querier interface {
 	SetClientUsersProtocols(ctx context.Context, arg SetClientUsersProtocolsParams) error
 	SetNodeNameIssue(ctx context.Context, arg SetNodeNameIssueParams) error
 	SetNodeSHA256(ctx context.Context, arg SetNodeSHA256Params) error
+	SetOfficeSessionContent(ctx context.Context, arg SetOfficeSessionContentParams) error
 	SetProjectQuota(ctx context.Context, arg SetProjectQuotaParams) (AppProject, error)
 	SetProjectSharingAPI(ctx context.Context, arg SetProjectSharingAPIParams) (AppProject, error)
 	// Scan queue -------------------------------------------------------------------------------
@@ -384,11 +406,16 @@ type Querier interface {
 	// Stars and recents ----------------------------------------------------------
 	StarNode(ctx context.Context, arg StarNodeParams) error
 	StarredAmong(ctx context.Context, arg StarredAmongParams) ([]pgtype.UUID, error)
+	// Only the runner holding the job (same attempt) may complete it.
+	SucceedConversionJob(ctx context.Context, arg SucceedConversionJobParams) (int64, error)
 	SumThrottleFailures(ctx context.Context, arg SumThrottleFailuresParams) (int64, error)
+	SupersedeOfficeSession(ctx context.Context, id pgtype.UUID) error
 	// Client suspension or archival: active users become suspended (security stamp rotated).
 	SuspendClientUsersAPI(ctx context.Context, clientID pgtype.UUID) ([]pgtype.UUID, error)
 	ThrottleFailuresSince(ctx context.Context, arg ThrottleFailuresSinceParams) (ThrottleFailuresSinceRow, error)
 	TouchNodeFS(ctx context.Context, arg TouchNodeFSParams) error
+	// An expired session that turns out to be alive becomes active again, unless a newer one exists.
+	TouchOfficeSession(ctx context.Context, arg TouchOfficeSessionParams) error
 	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	TouchShareAccess(ctx context.Context, id pgtype.UUID) error
 	TryLockJob(ctx context.Context, lockKey string) (bool, error)

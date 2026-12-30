@@ -3,6 +3,7 @@
 package files
 
 import (
+	"bytes"
 	"context"
 	"errors"
 
@@ -23,6 +24,9 @@ type IngestParams struct {
 	Actor       Actor
 	Conflict    Conflict // fail (default), replace, keep_both, skip
 	TransferID  string   // required: file.upload.completed carries the transfer id
+	// OnIngested, when set, runs inside the operation's transaction after the index and
+	// audit writes, with the result. Its error aborts the operation.
+	OnIngested func(ctx context.Context, tx pgx.Tx, r IngestResult) error
 }
 
 // IngestResult describes what happened to the upload.
@@ -31,6 +35,7 @@ type IngestResult struct {
 	Created   bool
 	Replaced  bool // the previous content became a version
 	VersionID pgtype.UUID
+	Unchanged bool // ReplaceFromStaging: the staged bytes equal the current content
 }
 
 func (s *Service) uploadEvent(c *txc, p Project, n Node, info FileInfo, transfer string) *audit.Event {
@@ -135,6 +140,75 @@ func (s *Service) IngestFromStaging(ctx context.Context, p IngestParams) (Ingest
 		}
 		if u := c.a.uuid(); u.Valid {
 			_ = c.q.UpsertRecent(c.ctx, sqlc.UpsertRecentParams{UserID: u, NodeID: res.Node.ID, Action: txt("upload")})
+		}
+		if p.OnIngested != nil {
+			return p.OnIngested(c.ctx, c.tx, res)
+		}
+		return nil
+	})
+	return res, err
+}
+
+// ReplaceFromStaging replaces the content of one file, identified by node id (so a
+// concurrent rename or move is followed), with a staged file: the previous content
+// becomes a version, exactly like an upload with conflict replace. Staged bytes equal
+// to the current content change nothing (Unchanged), which makes replays harmless.
+// p.ProjectID, p.Path and p.Conflict are ignored.
+func (s *Service) ReplaceFromStaging(ctx context.Context, nodeID pgtype.UUID, p IngestParams) (IngestResult, error) {
+	var res IngestResult
+	if p.TransferID == "" || !ids.Valid(p.TransferID) {
+		return res, errf(CodeInvalidRequest, "transfer_id is required")
+	}
+	srel, err := s.FS.StagingRel(p.StagingFile)
+	if err != nil {
+		return res, err
+	}
+	info, err := s.FS.Inspect(srel)
+	if err != nil {
+		return res, err
+	}
+	err = s.run(ctx, p.Actor, func(c *txc) error {
+		n0, err := c.q.GetNode(c.ctx, nodeID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err // not a missing file: the caller may retry
+		}
+		if err != nil || n0.Kind != "file" {
+			return &Error{Code: CodeNotFound, Msg: "file"}
+		}
+		pr, err := c.project(n0.ProjectID)
+		if err != nil {
+			return err
+		}
+		if err := c.lockProjects(pr.Key); err != nil {
+			return err
+		}
+		n, err := c.q.GetNode(c.ctx, nodeID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if err != nil || n.ProjectID != n0.ProjectID {
+			return &Error{Code: CodeNotFound, Msg: "file"}
+		}
+		if bytes.Equal(n.Sha256, info.SHA256) {
+			res = IngestResult{Node: n, Unchanged: true}
+		} else {
+			m, ver, err := c.replaceContent(replaceArgs{P: pr, Node: n, SrcRel: srel, Move: true, Info: *info, EmitCreated: true})
+			if err != nil {
+				return err
+			}
+			res = IngestResult{Node: m, Replaced: ver != nil}
+			if ver != nil {
+				res.VersionID = ver.ID
+			}
+			if err := c.emit(s.uploadEvent(c, pr, m, *info, p.TransferID)); err != nil {
+				return err
+			}
+			if u := c.a.uuid(); u.Valid {
+				_ = c.q.UpsertRecent(c.ctx, sqlc.UpsertRecentParams{UserID: u, NodeID: m.ID, Action: txt("upload")})
+			}
+		}
+		if p.OnIngested != nil {
+			return p.OnIngested(c.ctx, c.tx, res)
 		}
 		return nil
 	})

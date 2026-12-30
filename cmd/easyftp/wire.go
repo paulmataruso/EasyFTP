@@ -13,12 +13,15 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/paulmataruso/easyftp/internal/audit"
 	"github.com/paulmataruso/easyftp/internal/audit/auditcfg"
 	"github.com/paulmataruso/easyftp/internal/audit/killswitch"
+	"github.com/paulmataruso/easyftp/internal/audit/writer"
 	"github.com/paulmataruso/easyftp/internal/authz"
 	"github.com/paulmataruso/easyftp/internal/files"
 	"github.com/paulmataruso/easyftp/internal/httpapi"
 	"github.com/paulmataruso/easyftp/internal/mail"
+	"github.com/paulmataruso/easyftp/internal/office"
 	"github.com/paulmataruso/easyftp/internal/platform/config"
 	"github.com/paulmataruso/easyftp/internal/platform/ids"
 	"github.com/paulmataruso/easyftp/internal/scan"
@@ -26,6 +29,7 @@ import (
 	"github.com/paulmataruso/easyftp/internal/sftpgo/hooks"
 	"github.com/paulmataruso/easyftp/internal/sftpgo/provision"
 	"github.com/paulmataruso/easyftp/internal/store/authzstore"
+	"github.com/paulmataruso/easyftp/internal/store/sqlc"
 )
 
 // mailerFor builds the outbox mailer used by both processes. The SMTP settings
@@ -141,6 +145,22 @@ func wireServe(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, buil
 	}
 	httpapi.ConfigureSettings(httpapi.SettingsConfig{BrandingDir: filepath.Join(cfg.DataRoot, "branding")})
 	return w, nil
+}
+
+// officeDeps wires the OnlyOffice endpoints and the save-back.
+func officeDeps(cfg *config.Config, pool *pgxpool.Pool, w *serveWiring, secret, linkKey []byte, log *slog.Logger) *httpapi.OfficeDeps {
+	return &httpapi.OfficeDeps{Secret: secret, LinkKey: linkKey, AppURL: cfg.OfficeAppURL, Saver: &office.Saver{
+		Sessions: sqlc.New(pool), Files: w.Files, DS: &office.Client{BaseURL: cfg.OfficeURL, Secret: secret},
+		Perms: office.DBPerms(pool, w.Authz), Floor: w.Floor.Check,
+		Writable:   func() bool { return killswitch.Ready(w.Monitor) == nil },
+		Tx:         office.PGTx,
+		Record:     func(ctx context.Context, ev *audit.Event) error { return writer.Record(ctx, pool, ev) },
+		StagingDir: officeStaging(cfg), Log: log,
+	}}
+}
+
+func officeStaging(cfg *config.Config) string {
+	return filepath.Join(cfg.DataRoot, "staging", "office")
 }
 
 // hookDeps fills the capture, kill switch, authorization and scan fields.

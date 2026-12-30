@@ -9,8 +9,10 @@ import { keys } from './api'
 import { downloadFile } from './actions'
 import { VersionsList } from './Versions'
 import { QueryError, ScanBanner } from './parts'
-import { canDownload, filesLink, hasThumbnail, formatBytes, formatDate, formatDateTime, iconFor, parentPath, previewLink, scanState, thumbnailUrl, typeLabel, type Node } from './format'
+import { canDownload, filesLink, hasThumbnail, formatBytes, formatDate, formatDateTime, iconFor, parentPath, scanState, thumbnailUrl, typeLabel, type Node } from './format'
 import { usePreviewState } from './hooks'
+import { editorNames, fetchOfficeStatus, officeKeys } from '../office/api'
+import { isOfficeName, openFileLink } from '../office/formats'
 
 function ScanValue({ node }: { node: Node }) {
   switch (scanState(node)) {
@@ -77,6 +79,13 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
   const ic = iconFor(node)
   const isFile = node.kind === 'file'
   const showThumb = hasThumbnail(node)
+  const office = useQuery({
+    queryKey: officeKeys.status(node.id),
+    queryFn: () => fetchOfficeStatus(node.id),
+    enabled: isFile && isOfficeName(node.name),
+    refetchInterval: 15_000,
+    retry: false,
+  })
   const content = (
     <>
       <ScanBanner node={node} />
@@ -98,6 +107,9 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
               </>
             ),
           },
+          ...(office.data?.editing
+            ? [{ key: 'Being edited by', value: <>{editorNames(office.data.users)}{office.data.editing_since && (<><br /><span className="meta">since {formatDateTime(office.data.editing_since)}</span></>)}</> }]
+            : []),
           { key: 'Created', value: formatDate(node.created_at) },
           ...(isFile ? [{ key: 'Version', value: `${node.version_count ?? 1} of ${node.version_count ?? 1}` }, { key: 'Virus scan', value: <ScanValue node={node} /> }] : []),
         ]}
@@ -121,7 +133,7 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
       actions={
         <>
           {isFile ? (
-            <Link className="btn btn--sm" {...previewLink(node.project_id, node.path)} state={previewState}>
+            <Link className="btn btn--sm" {...openFileLink(node.project_id, node)} state={previewState}>
               Open
             </Link>
           ) : (

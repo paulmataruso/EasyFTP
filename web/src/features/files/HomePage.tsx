@@ -8,7 +8,8 @@ import { Icon } from '../../components/Icon'
 import { Badge, Button, DataTable, EmptyState, Skeleton, type Column } from '../../components/ui'
 import { can, useSession } from '../../session'
 import { fetchAllProjects, keys, type Project } from './api'
-import { filesLink, formatBytes, formatDate, previewLink, type Permission } from './format'
+import { filesLink, formatBytes, formatDate, type Permission } from './format'
+import { openFileLink } from '../office/formats'
 import { NewProjectDialog, useCanCreateProject } from './NewProjectDialog'
 import { LinkedNameCell, LocationCell, QueryError } from './parts'
 
@@ -140,7 +141,7 @@ export function RecentSection() {
             rows={q.data.items}
             getRowId={(r) => r.node.id}
             getRowLabel={(r) => r.node.name}
-            onRowActivate={(r) => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : previewLink(r.project.id, r.node.path))}
+            onRowActivate={(r) => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : openFileLink(r.project.id, r.node))}
             columns={[
               { id: 'name', header: 'Name', cell: (r) => <LinkedNameCell projectId={r.project.id} node={r.node} /> },
               { id: 'loc', header: 'Location', cell: (r) => <LocationCell projectId={r.project.id} project={r.project.name} location={r.location} path={r.node.path} /> },

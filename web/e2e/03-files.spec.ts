@@ -171,3 +171,36 @@ test('browse all projects, each as a folder', async ({ page }) => {
   await expect(rowOf(page, 'meeting-notes.txt')).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/browse-all.png` })
 })
+
+test('open a document in the editor; convert an image to PDF', async ({ page }) => {
+  // The Document Server's script is replaced so the test does not depend on it being deployed.
+  await page.route('**/office-session', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ json: { mode: 'edit', api_script_url: '/onlyoffice/web-apps/apps/api/documents/api.js', config: { documentType: 'word' } } })
+      : route.fallback(),
+  )
+  await page.route('**/onlyoffice/web-apps/apps/api/documents/api.js', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: 'window.DocsAPI={DocEditor:function(id,c){var f=document.createElement("iframe");f.title="Document editor";document.getElementById(id).replaceWith(f);c.events.onDocumentReady();this.destroyEditor=function(){f.remove()}}}',
+    }),
+  )
+  const dir = 'test-results/fixtures'
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(`${dir}/minutes.docx`, Buffer.from('PK placeholder'))
+  await page.locator('input[type=file][aria-label="Upload files"]').setInputFiles(`${dir}/minutes.docx`)
+  await expect(rowOf(page, 'minutes.docx')).toBeVisible()
+  await expect(rowOf(page, 'minutes.docx').getByText('Checking for viruses')).toHaveCount(0, { timeout: 60_000 })
+
+  const session = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/office-session'))
+  await menuOf(page, 'minutes.docx', 'Edit')
+  await session
+  await expect(page.getByRole('region', { name: 'Editor for minutes.docx' }).locator('iframe[title="Document editor"]')).toBeVisible()
+  await page.getByRole('link', { name: /^Back to/ }).click()
+
+  // Images are converted by EasyFTP's own worker, without the Document Server.
+  await page.getByRole('button', { name: 'More actions for photo.png' }).click()
+  await page.getByRole('menuitem', { name: 'Convert to…' }).click()
+  await page.getByRole('menuitem', { name: 'PDF', exact: true }).click()
+  await expect(rowOf(page, 'photo.pdf')).toBeVisible({ timeout: 60_000 })
+})

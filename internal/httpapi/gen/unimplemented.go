@@ -56,6 +56,11 @@ func (Unimplemented) CheckPassword(context.Context, CheckPasswordRequestObject) 
 	return nil, ErrNotImplemented
 }
 
+// ConvertFile is not implemented yet (POST /files/{node_id}/convert).
+func (Unimplemented) ConvertFile(context.Context, ConvertFileRequestObject) (ConvertFileResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // CopyNodes is not implemented yet (POST /node-operations/copy).
 func (Unimplemented) CopyNodes(context.Context, CopyNodesRequestObject) (CopyNodesResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -256,6 +261,11 @@ func (Unimplemented) GetConnectionInfo(context.Context, GetConnectionInfoRequest
 	return nil, ErrNotImplemented
 }
 
+// GetConversionJob is not implemented yet (GET /conversions/{job_id}).
+func (Unimplemented) GetConversionJob(context.Context, GetConversionJobRequestObject) (GetConversionJobResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // GetDashboard is not implemented yet (GET /admin/dashboard).
 func (Unimplemented) GetDashboard(context.Context, GetDashboardRequestObject) (GetDashboardResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -308,6 +318,16 @@ func (Unimplemented) GetNodeByPath(context.Context, GetNodeByPathRequestObject) 
 
 // GetNotificationPreferences is not implemented yet (GET /account/notification-preferences).
 func (Unimplemented) GetNotificationPreferences(context.Context, GetNotificationPreferencesRequestObject) (GetNotificationPreferencesResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetOfficeContent is not implemented yet (GET /office/content/{token}).
+func (Unimplemented) GetOfficeContent(context.Context, GetOfficeContentRequestObject) (GetOfficeContentResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetOfficeStatus is not implemented yet (GET /files/{node_id}/office-session).
+func (Unimplemented) GetOfficeStatus(context.Context, GetOfficeStatusRequestObject) (GetOfficeStatusResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -436,6 +456,11 @@ func (Unimplemented) ListEmailOutbox(context.Context, ListEmailOutboxRequestObje
 	return nil, ErrNotImplemented
 }
 
+// ListFileConversions is not implemented yet (GET /files/{node_id}/conversions).
+func (Unimplemented) ListFileConversions(context.Context, ListFileConversionsRequestObject) (ListFileConversionsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // ListFileVersions is not implemented yet (GET /files/{node_id}/versions).
 func (Unimplemented) ListFileVersions(context.Context, ListFileVersionsRequestObject) (ListFileVersionsResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -473,6 +498,11 @@ func (Unimplemented) ListNodes(context.Context, ListNodesRequestObject) (ListNod
 
 // ListNotifications is not implemented yet (GET /notifications).
 func (Unimplemented) ListNotifications(context.Context, ListNotificationsRequestObject) (ListNotificationsResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ListOfficeSessions is not implemented yet (GET /projects/{project_id}/office-sessions).
+func (Unimplemented) ListOfficeSessions(context.Context, ListOfficeSessionsRequestObject) (ListOfficeSessionsResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -578,6 +608,16 @@ func (Unimplemented) MarkNotificationRead(context.Context, MarkNotificationReadR
 
 // MoveNodes is not implemented yet (POST /node-operations/move).
 func (Unimplemented) MoveNodes(context.Context, MoveNodesRequestObject) (MoveNodesResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// OfficeCallback is not implemented yet (POST /office/callback/{token}).
+func (Unimplemented) OfficeCallback(context.Context, OfficeCallbackRequestObject) (OfficeCallbackResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// OpenOfficeSession is not implemented yet (POST /files/{node_id}/office-session).
+func (Unimplemented) OpenOfficeSession(context.Context, OpenOfficeSessionRequestObject) (OpenOfficeSessionResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

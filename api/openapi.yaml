@@ -4203,6 +4203,192 @@ paths:
         "400": {$ref: '#/components/responses/BadRequest'}
         "401": {$ref: '#/components/responses/Unauthenticated'}
         "404": {$ref: '#/components/responses/NotFound'}
+  /files/{node_id}/office-session:
+    get:
+      operationId: getOfficeStatus
+      summary: "Office editing and conversion options of a file, and who is editing it"
+      description: "Drives the context menu and the \"being edited by\" marker. Never fails for unsupported types (`supported` is false)."
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission list"
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OfficeStatus'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: openOfficeSession
+      summary: "Open a file in the Office editor"
+      description: "Returns the signed DocsAPI.DocEditor config. Edit mode needs upload and overwrite; otherwise the file opens view only. A new edit session is refused with 409 `quota_exceeded` in a project at or over its storage quota (request view mode instead). 415 `office_unsupported`, 409 `scan_pending`/`scan_error`/`quarantined`."
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission download (edit mode: upload and overwrite)"
+      x-audit-event: file.office.opened
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OpenOfficeRequest'}
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OfficeSession'}
+        "400": {$ref: '#/components/responses/BadRequest'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+  /projects/{project_id}/office-sessions:
+    get:
+      operationId: listOfficeSessions
+      summary: "Files of a project that are open for editing"
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission list (rows hidden by folder rules are omitted)"
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OfficeSessionList'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+  /files/{node_id}/convert:
+    post:
+      operationId: convertFile
+      summary: "Convert a file (to PDF or another office format)"
+      description: "Queues a job for the worker; the result appears as a new file next to the source. Repeating a request that is still pending returns the same job. 415 `convert_unsupported`, 409 `quota_exceeded`, 429 `conversion_queue_full`, 507 `insufficient_storage`."
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission download on the file and upload on its folder"
+      x-audit-event: file.conversion.requested
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ConvertRequest'}
+      responses:
+        "202":
+          description: "Queued"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConversionJob'}
+        "400": {$ref: '#/components/responses/BadRequest'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+  /files/{node_id}/conversions:
+    get:
+      operationId: listFileConversions
+      summary: "Recent conversion jobs of a file"
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission download"
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConversionJobList'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+  /conversions/{job_id}:
+    get:
+      operationId: getConversionJob
+      summary: "Status of a conversion job"
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission download on the source file"
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Uuid'}
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ConversionJob'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+  /office/content/{token}:
+    get:
+      operationId: getOfficeContent
+      summary: "Document Server only: download a file through a short-lived link"
+      description: "No session. Needs the single-use link token and the Document Server's signed Authorization header."
+      tags: [files]
+      x-phase: 6
+      x-authz: "public (signed link plus Document Server JWT)"
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        "200":
+          description: File bytes.
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+  /office/callback/{token}:
+    post:
+      operationId: officeCallback
+      summary: "Document Server only: edit session status and save-back"
+      description: "No session, CSRF or Origin check: the body is authenticated by the Document Server's JWT. Answers {error: 0}; {error: 1} when the content can never be stored (final, audited); 503 when storing failed for now (disk floor, audit unavailable, database, timeout), which the Document Server retries."
+      tags: [files]
+      x-phase: 6
+      x-authz: "public (signed link plus Document Server JWT)"
+      x-audit-event: [file.office.saved, file.office.save_failed]
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: true}
+      responses:
+        "200":
+          description: "Processed"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OfficeCallbackResult'}
+        "400": {$ref: '#/components/responses/BadRequest'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
 components:
   securitySchemes:
     sessionCookie:
@@ -4648,6 +4834,70 @@ components:
         retry_after_seconds: {type: integer, description: "Mirrors the Retry-After header on 429 and 503."}
         errors: {type: array, items: {$ref: '#/components/schemas/FieldError'}, description: "Per-field validation errors (code `validation_failed`)."}
         metadata: {type: object, additionalProperties: true, description: "Code-specific extras, for example `{rule: windows_reserved}` for `name_invalid`."}
+    OpenOfficeRequest:
+      type: object
+      properties:
+        mode: {type: string, enum: [edit, view], description: "`view` opens read only even with write access."}
+        lang: {type: string, maxLength: 10, description: "Editor UI language, e.g. en or de."}
+    OfficeSession:
+      type: object
+      required: [mode, config, api_script_url]
+      properties:
+        mode: {type: string, enum: [edit, view]}
+        config: {type: object, additionalProperties: true, description: "Pass unchanged to DocsAPI.DocEditor (add width, height, events). Includes the signed token."}
+        api_script_url: {type: string}
+    OfficeStatus:
+      type: object
+      required: [supported, editable, can_edit, editing, users, convert_targets]
+      properties:
+        supported: {type: boolean, description: "The editor can open this file."}
+        editable: {type: boolean, description: "The format can be edited."}
+        can_edit: {type: boolean, description: "The caller may edit it."}
+        document_type: {type: string, enum: [word, cell, slide]}
+        editing: {type: boolean}
+        editing_since: {type: string, format: date-time}
+        users: {type: array, items: {$ref: '#/components/schemas/UserRef'}}
+        convert_targets: {type: array, items: {type: string}, description: "Targets the caller may convert to (empty without permission)."}
+    OfficeSessionSummary:
+      type: object
+      required: [node_id, opened_at, users]
+      properties:
+        node_id: {$ref: '#/components/schemas/Uuid'}
+        opened_at: {type: string, format: date-time}
+        users: {type: array, items: {$ref: '#/components/schemas/UserRef'}}
+    OfficeSessionList:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/OfficeSessionSummary'}}
+    OfficeCallbackResult:
+      type: object
+      required: [error]
+      properties:
+        error: {type: integer}
+    ConvertRequest:
+      type: object
+      required: [target]
+      properties:
+        target: {type: string, maxLength: 8, description: "One of the file's convert_targets: pdf, docx, odt, rtf, txt, xlsx, ods, csv, pptx or odp."}
+    ConversionJob:
+      type: object
+      required: [id, node_id, source_name, target, status, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        node_id: {$ref: '#/components/schemas/Uuid'}
+        source_name: {type: string}
+        target: {type: string}
+        status: {type: string, enum: [queued, running, succeeded, failed]}
+        error_code: {type: string, description: "When failed: conversion_failed, invalid_image, too_large, not_permitted, quota_exceeded, source_missing, quarantined, scan_pending, convert_unsupported, name_invalid or disk_full."}
+        result_node_id: {$ref: '#/components/schemas/Uuid'}
+        created_at: {type: string, format: date-time}
+        finished_at: {type: string, format: date-time}
+    ConversionJobList:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ConversionJob'}}
     UserRef: {type: object, required: [id, display_name], properties: {id: {$ref: '#/components/schemas/Uuid'}, display_name: {type: string}, username: {type: string}}}
     ClientRef: {type: object, required: [id, name], properties: {id: {$ref: '#/components/schemas/Uuid'}, name: {type: string}}}
     ProjectRef: {type: object, required: [id, name], properties: {id: {$ref: '#/components/schemas/Uuid'}, code: {type: string}, name: {type: string}}}

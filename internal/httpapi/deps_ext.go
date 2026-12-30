@@ -33,6 +33,8 @@ type Extensions struct {
 	// Files is the storage core (index, trash, versions, quarantine, ingest).
 	// It does no authorization: handlers authorize first.
 	Files *files.Service
+	// Office is the OnlyOffice integration (declared in h_office_deps.go).
+	Office *OfficeDeps
 	// Scan answers whether a file may be downloaded (D9 hold until scanned).
 	Scan *scan.Gate
 	// UploadStagingDir is where tus uploads are assembled before ingest.

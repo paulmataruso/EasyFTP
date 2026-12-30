@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import {
@@ -37,13 +37,16 @@ import {
   formatBytes,
   formatDate,
   iconFor,
-  previewLink,
   hasThumbnail,
   thumbnailUrl,
   type Node,
 } from './format'
 import { NameCell, TileThumb, QueryError } from './parts'
 import { TreeToggle } from './TreeToggle'
+import { editorNames, fetchOfficeSessions, officeKeys } from '../office/api'
+import { usePendingConversions } from '../office/convertStore'
+import { isOfficeName, openFileLink } from '../office/formats'
+import { Icon } from '../../components/Icon'
 import { collectDropped, startUploads } from './startUploads'
 
 const SORT_COLUMNS: Record<string, SortKey> = { name: 'name', modified: 'modified', size: 'size' }
@@ -159,6 +162,30 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
   })
   const nodes = useMemo(() => q.data?.pages.flatMap((p) => p.items) ?? [], [q.data])
   const totals = q.data?.pages[0]?.totals
+  // Who has which file open in the editor; asked only while the folder holds office files.
+  const sessions = useQuery({
+    queryKey: officeKeys.sessions(ctx.projectId),
+    queryFn: () => fetchOfficeSessions(ctx.projectId),
+    enabled: nodes.some((n) => n.kind === 'file' && isOfficeName(n.name)),
+    refetchInterval: 10_000,
+    retry: false,
+  })
+  const editing = useMemo(() => new Map((sessions.data?.items ?? []).map((s) => [s.node_id, editorNames(s.users)])), [sessions.data])
+  // A session that ends has usually just saved: show the new version (or the new file).
+  const qc = useQueryClient()
+  const openBefore = useRef<string[]>([])
+  useEffect(() => {
+    if (openBefore.current.some((id) => !editing.has(id))) void qc.invalidateQueries({ queryKey: keys.nodesAll(ctx.projectId) })
+    openBefore.current = [...editing.keys()]
+  }, [editing, qc, ctx.projectId])
+  const converting = usePendingConversions()
+  const noteFor = (n: Node) => {
+    const who = editing.get(n.id)
+    const targets = converting[n.id]
+    if (who) return `Editing: ${who}`
+    if (targets) return `Converting to ${targets.map((t) => t.toUpperCase()).join(', ')}…`
+    return null
+  }
   const selectedNodes = nodes.filter((n) => selected.has(n.id))
   const canUpload = ctx.permissions.includes('upload')
   const destination = [...ctx.crumbs.map((c) => c.name), ...(ctx.folderId ? [ctx.name] : [])].join(' › ')
@@ -166,7 +193,7 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
 
   const previewState = usePreviewState()
   const open = useCallback(
-    (n: Node) => void navigate(n.kind === 'dir' ? folderLink(n.path) : { ...previewLink(ctx.projectId, n.path), state: previewState }),
+    (n: Node) => void navigate(n.kind === 'dir' ? folderLink(n.path) : { ...openFileLink(ctx.projectId, n), state: previewState }),
     [navigate, folderLink, ctx.projectId, previewState],
   )
 
@@ -187,7 +214,7 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
       header: 'Name',
       headerLabel: 'name',
       sortable: true,
-      cell: (n) => <NameCell node={n} to={<a href="#open" onClick={(e) => { e.preventDefault(); open(n) }} style={{ color: 'inherit' }}>{n.name}</a>} />,
+      cell: (n) => <NameCell node={n} note={noteFor(n) && (<span className="meta office-note"><Icon name={editing.has(n.id) ? 'pencil' : 'loader'} size="sm" />{noteFor(n)}</span>)} to={<a href="#open" onClick={(e) => { e.preventDefault(); open(n) }} style={{ color: 'inherit' }}>{n.name}</a>} />,
     },
     { id: 'modified', header: 'Modified', headerLabel: 'modified date', sortable: true, width: '180px', cell: (n) => formatDate(n.modified_at) },
     { id: 'by', header: 'Modified by', width: '170px', cell: (n) => n.modified_by?.display_name ?? '—' },
@@ -244,7 +271,7 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
     return {
       id: n.id,
       name: n.name,
-      sub: n.kind === 'dir' ? `${n.child_count ?? 0} items` : n.scan_status === 'pending' ? 'Checking for viruses…' : n.scan_status === 'infected' ? 'Quarantined' : formatBytes(n.size_bytes),
+      sub: noteFor(n) ?? (n.kind === 'dir' ? `${n.child_count ?? 0} items` : n.scan_status === 'pending' ? 'Checking for viruses…' : n.scan_status === 'infected' ? 'Quarantined' : formatBytes(n.size_bytes)),
       icon: ic.icon,
       iconClassName: ic.className,
       tag: n.kind === 'file' && (n.version_count ?? 0) > 1 ? `v${n.version_count}` : undefined,
@@ -411,6 +438,7 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
         )}
         {menu && (
           <Menu
+            key={`${menu.x}:${menu.y}`}
             label="Actions"
             items={menuFor(menu.nodes)}
             onClose={() => setMenu(null)}

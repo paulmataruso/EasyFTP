@@ -292,6 +292,7 @@ If you need encryption at rest, use full-disk or volume encryption (LUKS, BitLoc
 |---|---|
 | `db_app_password`, `session_key`, `csrf_key`, `hook_shared_secret`, `sftpgo_api_key` | `app` (read-only) |
 | `db_worker_password`, `audit_signing_key`, `sftpgo_api_key`, `session_key` | `worker` (read-only) |
+| `office_jwt_secret` | `app`, `worker`, `documentserver` (read-only) |
 | `db_owner_password` | `migrate` only |
 | `db_postgres_password`, `db_owner_password`, `db_app_password`, `db_worker_password`, `db_readonly_password`, `db_sftpgo_password` | `postgres`, as Compose secrets copied to a tmpfs |
 | Database password and hook secret for SFTPGo | In the rendered `config/sftpgo/sftpgo.json` (mode 0440), mounted read-only into SFTPGo; the SFTPGo service key is stored there only as a bcrypt hash |
@@ -393,3 +394,7 @@ Before you put real client data on it:
 ## Reporting vulnerabilities
 
 Do not open a public issue. Report privately through GitHub (Security, then Report a vulnerability) as described in [SECURITY.md](../SECURITY.md). Vulnerabilities in SFTPGo itself should also go to the SFTPGo project.
+
+## Office editing and conversion
+
+The app and the OnlyOffice Document Server authenticate each other with `office_jwt_secret`: every request between them and every editor configuration is signed. The Document Server has no session. It downloads files through links that are short lived, work once and are bound to one file content, and it saves through a callback link bound to one edit session; both also require its signature, and the links are signed with a key only the app holds (`session_key`), so the Document Server cannot make its own. A save is stored as a new version only if a user the Document Server names as having made the changes was given an edit session and may still replace that file; if it names nobody, every user of the session must still be allowed. Otherwise the content is discarded and audited as denied. The Document Server is isolated on its own networks, and Caddy exposes only the editor's paths, not its conversion or command APIs. Users without upload and overwrite permission get a view-only editor that takes no part in any edit session. An open editor marks the file as being edited but does not block other uploads; content replaced that way stays available as a version.

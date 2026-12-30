@@ -749,6 +749,30 @@ func (e ContrastCheckLevel) Valid() bool {
 	}
 }
 
+// Defines values for ConversionJobStatus.
+const (
+	ConversionJobStatusFailed    ConversionJobStatus = "failed"
+	ConversionJobStatusQueued    ConversionJobStatus = "queued"
+	ConversionJobStatusRunning   ConversionJobStatus = "running"
+	ConversionJobStatusSucceeded ConversionJobStatus = "succeeded"
+)
+
+// Valid indicates whether the value is a known member of the ConversionJobStatus enum.
+func (e ConversionJobStatus) Valid() bool {
+	switch e {
+	case ConversionJobStatusFailed:
+		return true
+	case ConversionJobStatusQueued:
+		return true
+	case ConversionJobStatusRunning:
+		return true
+	case ConversionJobStatusSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EffectiveAccessSourcesType.
 const (
 	EffectiveAccessSourcesTypeClientGrant    EffectiveAccessSourcesType = "client_grant"
@@ -1214,6 +1238,63 @@ func (e NodeKind) Valid() bool {
 	case NodeKindDir:
 		return true
 	case NodeKindFile:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OfficeSessionMode.
+const (
+	OfficeSessionModeEdit OfficeSessionMode = "edit"
+	OfficeSessionModeView OfficeSessionMode = "view"
+)
+
+// Valid indicates whether the value is a known member of the OfficeSessionMode enum.
+func (e OfficeSessionMode) Valid() bool {
+	switch e {
+	case OfficeSessionModeEdit:
+		return true
+	case OfficeSessionModeView:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OfficeStatusDocumentType.
+const (
+	Cell  OfficeStatusDocumentType = "cell"
+	Slide OfficeStatusDocumentType = "slide"
+	Word  OfficeStatusDocumentType = "word"
+)
+
+// Valid indicates whether the value is a known member of the OfficeStatusDocumentType enum.
+func (e OfficeStatusDocumentType) Valid() bool {
+	switch e {
+	case Cell:
+		return true
+	case Slide:
+		return true
+	case Word:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for OpenOfficeRequestMode.
+const (
+	OpenOfficeRequestModeEdit OpenOfficeRequestMode = "edit"
+	OpenOfficeRequestModeView OpenOfficeRequestMode = "view"
+)
+
+// Valid indicates whether the value is a known member of the OpenOfficeRequestMode enum.
+func (e OpenOfficeRequestMode) Valid() bool {
+	switch e {
+	case OpenOfficeRequestModeEdit:
+		return true
+	case OpenOfficeRequestModeView:
 		return true
 	default:
 		return false
@@ -2980,6 +3061,41 @@ type ContrastCheck struct {
 // ContrastCheckLevel defines model for ContrastCheck.Level.
 type ContrastCheckLevel string
 
+// ConversionJob defines model for ConversionJob.
+type ConversionJob struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// ErrorCode When failed: conversion_failed, invalid_image, too_large, not_permitted, quota_exceeded, source_missing, quarantined, scan_pending, convert_unsupported, name_invalid or disk_full.
+	ErrorCode  *string    `json:"error_code,omitempty"`
+	FinishedAt *time.Time `json:"finished_at,omitempty"`
+
+	// Id UUIDv7 identifier. Possessing an ID never grants access (I3).
+	Id Uuid `json:"id"`
+
+	// NodeId UUIDv7 identifier. Possessing an ID never grants access (I3).
+	NodeId Uuid `json:"node_id"`
+
+	// ResultNodeId UUIDv7 identifier. Possessing an ID never grants access (I3).
+	ResultNodeId *Uuid               `json:"result_node_id,omitempty"`
+	SourceName   string              `json:"source_name"`
+	Status       ConversionJobStatus `json:"status"`
+	Target       string              `json:"target"`
+}
+
+// ConversionJobStatus defines model for ConversionJob.Status.
+type ConversionJobStatus string
+
+// ConversionJobList defines model for ConversionJobList.
+type ConversionJobList struct {
+	Items []ConversionJob `json:"items"`
+}
+
+// ConvertRequest defines model for ConvertRequest.
+type ConvertRequest struct {
+	// Target One of the file's convert_targets: pdf, docx, odt, rtf, txt, xlsx, ods, csv, pptx or odp.
+	Target string `json:"target"`
+}
+
 // CreateClientRequest defines model for CreateClientRequest.
 type CreateClientRequest struct {
 	Address          *string     `json:"address,omitempty"`
@@ -3813,6 +3929,70 @@ type NotificationPreferences struct {
 	EmailOnShareDownload         *bool `json:"email_on_share_download,omitempty"`
 	EmailOnUploadRequestReceived *bool `json:"email_on_upload_request_received,omitempty"`
 }
+
+// OfficeCallbackResult defines model for OfficeCallbackResult.
+type OfficeCallbackResult struct {
+	Error int `json:"error"`
+}
+
+// OfficeSession defines model for OfficeSession.
+type OfficeSession struct {
+	ApiScriptUrl string `json:"api_script_url"`
+
+	// Config Pass unchanged to DocsAPI.DocEditor (add width, height, events). Includes the signed token.
+	Config map[string]any    `json:"config"`
+	Mode   OfficeSessionMode `json:"mode"`
+}
+
+// OfficeSessionMode defines model for OfficeSession.Mode.
+type OfficeSessionMode string
+
+// OfficeSessionList defines model for OfficeSessionList.
+type OfficeSessionList struct {
+	Items []OfficeSessionSummary `json:"items"`
+}
+
+// OfficeSessionSummary defines model for OfficeSessionSummary.
+type OfficeSessionSummary struct {
+	// NodeId UUIDv7 identifier. Possessing an ID never grants access (I3).
+	NodeId   Uuid      `json:"node_id"`
+	OpenedAt time.Time `json:"opened_at"`
+	Users    []UserRef `json:"users"`
+}
+
+// OfficeStatus defines model for OfficeStatus.
+type OfficeStatus struct {
+	// CanEdit The caller may edit it.
+	CanEdit bool `json:"can_edit"`
+
+	// ConvertTargets Targets the caller may convert to (empty without permission).
+	ConvertTargets []string                  `json:"convert_targets"`
+	DocumentType   *OfficeStatusDocumentType `json:"document_type,omitempty"`
+
+	// Editable The format can be edited.
+	Editable     bool       `json:"editable"`
+	Editing      bool       `json:"editing"`
+	EditingSince *time.Time `json:"editing_since,omitempty"`
+
+	// Supported The editor can open this file.
+	Supported bool      `json:"supported"`
+	Users     []UserRef `json:"users"`
+}
+
+// OfficeStatusDocumentType defines model for OfficeStatus.DocumentType.
+type OfficeStatusDocumentType string
+
+// OpenOfficeRequest defines model for OpenOfficeRequest.
+type OpenOfficeRequest struct {
+	// Lang Editor UI language, e.g. en or de.
+	Lang *string `json:"lang,omitempty"`
+
+	// Mode `view` opens read only even with write access.
+	Mode *OpenOfficeRequestMode `json:"mode,omitempty"`
+}
+
+// OpenOfficeRequestMode `view` opens read only even with write access.
+type OpenOfficeRequestMode string
 
 // Outcome defines model for Outcome.
 type Outcome string
@@ -5660,6 +5840,9 @@ type ListNotificationsParams struct {
 	UnreadOnly *UnreadOnly `form:"unread_only,omitempty" json:"unread_only,omitempty"`
 }
 
+// OfficeCallbackJSONBody defines body for OfficeCallback for application/json ContentType.
+type OfficeCallbackJSONBody map[string]any
+
 // ListMyProjectsParams defines parameters for ListMyProjects.
 type ListMyProjectsParams struct {
 	// Cursor Opaque cursor from a previous response `next_cursor`.
@@ -5951,6 +6134,12 @@ type ResetPasswordJSONRequestBody = ResetPasswordRequest
 // ReauthenticateJSONRequestBody defines body for Reauthenticate for application/json ContentType.
 type ReauthenticateJSONRequestBody = ReauthRequest
 
+// ConvertFileJSONRequestBody defines body for ConvertFile for application/json ContentType.
+type ConvertFileJSONRequestBody = ConvertRequest
+
+// OpenOfficeSessionJSONRequestBody defines body for OpenOfficeSession for application/json ContentType.
+type OpenOfficeSessionJSONRequestBody = OpenOfficeRequest
+
 // CopyNodesJSONRequestBody defines body for CopyNodes for application/json ContentType.
 type CopyNodesJSONRequestBody = NodeOperationRequest
 
@@ -5965,6 +6154,9 @@ type RenameNodeJSONRequestBody = RenameRequest
 
 // MarkAllNotificationsReadJSONRequestBody defines body for MarkAllNotificationsRead for application/json ContentType.
 type MarkAllNotificationsReadJSONRequestBody = MarkAllReadRequest
+
+// OfficeCallbackJSONRequestBody defines body for OfficeCallback for application/json ContentType.
+type OfficeCallbackJSONRequestBody OfficeCallbackJSONBody
 
 // DownloadZipJSONRequestBody defines body for DownloadZip for application/json ContentType.
 type DownloadZipJSONRequestBody = ZipRequest
@@ -6946,9 +7138,24 @@ type ServerInterface interface {
 	// GetBrandingAsset Download a published branding image
 	// (GET /branding/assets/{kind})
 	GetBrandingAsset(w http.ResponseWriter, r *http.Request, kind BrandingKindParam, params GetBrandingAssetParams)
+	// GetConversionJob Status of a conversion job
+	// (GET /conversions/{job_id})
+	GetConversionJob(w http.ResponseWriter, r *http.Request, jobId Uuid)
 	// DownloadFile Download a file
 	// (GET /files/{node_id}/content)
 	DownloadFile(w http.ResponseWriter, r *http.Request, nodeId NodeId, params DownloadFileParams)
+	// ListFileConversions Recent conversion jobs of a file
+	// (GET /files/{node_id}/conversions)
+	ListFileConversions(w http.ResponseWriter, r *http.Request, nodeId NodeId)
+	// ConvertFile Convert a file (to PDF or another office format)
+	// (POST /files/{node_id}/convert)
+	ConvertFile(w http.ResponseWriter, r *http.Request, nodeId NodeId)
+	// GetOfficeStatus Office editing and conversion options of a file, and who is editing it
+	// (GET /files/{node_id}/office-session)
+	GetOfficeStatus(w http.ResponseWriter, r *http.Request, nodeId NodeId)
+	// OpenOfficeSession Open a file in the Office editor
+	// (POST /files/{node_id}/office-session)
+	OpenOfficeSession(w http.ResponseWriter, r *http.Request, nodeId NodeId)
 	// PreviewFile Inline preview of a PDF, image or text file
 	// (GET /files/{node_id}/preview)
 	PreviewFile(w http.ResponseWriter, r *http.Request, nodeId NodeId, params PreviewFileParams)
@@ -7009,6 +7216,12 @@ type ServerInterface interface {
 	// MarkNotificationRead Mark one notification read
 	// (POST /notifications/{notification_id}/read)
 	MarkNotificationRead(w http.ResponseWriter, r *http.Request, notificationId NotificationId)
+	// OfficeCallback Document Server only: edit session status and save-back
+	// (POST /office/callback/{token})
+	OfficeCallback(w http.ResponseWriter, r *http.Request, token string)
+	// GetOfficeContent Document Server only: download a file through a short-lived link
+	// (GET /office/content/{token})
+	GetOfficeContent(w http.ResponseWriter, r *http.Request, token string)
 	// ListMyProjects List the projects the signed-in user can use
 	// (GET /projects)
 	ListMyProjects(w http.ResponseWriter, r *http.Request, params ListMyProjectsParams)
@@ -7030,6 +7243,9 @@ type ServerInterface interface {
 	// CheckNames Pre-check names before uploading
 	// (POST /projects/{project_id}/nodes/check-names)
 	CheckNames(w http.ResponseWriter, r *http.Request, projectId ProjectId)
+	// ListOfficeSessions Files of a project that are open for editing
+	// (GET /projects/{project_id}/office-sessions)
+	ListOfficeSessions(w http.ResponseWriter, r *http.Request, projectId ProjectId)
 	// UnpinProject Unpin a project
 	// (DELETE /projects/{project_id}/pin)
 	UnpinProject(w http.ResponseWriter, r *http.Request, projectId ProjectId)
@@ -10531,6 +10747,32 @@ func (siw *ServerInterfaceWrapper) GetBrandingAsset(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetConversionJob operation middleware
+func (siw *ServerInterfaceWrapper) GetConversionJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "job_id" -------------
+	var jobId Uuid
+
+	err = runtime.BindStyledParameterWithOptions("simple", "job_id", r.PathValue("job_id"), &jobId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "job_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetConversionJob(w, r, jobId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DownloadFile operation middleware
 func (siw *ServerInterfaceWrapper) DownloadFile(w http.ResponseWriter, r *http.Request) {
 
@@ -10617,6 +10859,110 @@ func (siw *ServerInterfaceWrapper) DownloadFile(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DownloadFile(w, r, nodeId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListFileConversions operation middleware
+func (siw *ServerInterfaceWrapper) ListFileConversions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListFileConversions(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConvertFile operation middleware
+func (siw *ServerInterfaceWrapper) ConvertFile(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConvertFile(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOfficeStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetOfficeStatus(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOfficeStatus(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// OpenOfficeSession operation middleware
+func (siw *ServerInterfaceWrapper) OpenOfficeSession(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OpenOfficeSession(w, r, nodeId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -11279,6 +11625,58 @@ func (siw *ServerInterfaceWrapper) MarkNotificationRead(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// OfficeCallback operation middleware
+func (siw *ServerInterfaceWrapper) OfficeCallback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.OfficeCallback(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetOfficeContent operation middleware
+func (siw *ServerInterfaceWrapper) GetOfficeContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "token" -------------
+	var token string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "token", r.PathValue("token"), &token, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "token", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetOfficeContent(w, r, token)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListMyProjects operation middleware
 func (siw *ServerInterfaceWrapper) ListMyProjects(w http.ResponseWriter, r *http.Request) {
 
@@ -11582,6 +11980,32 @@ func (siw *ServerInterfaceWrapper) CheckNames(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CheckNames(w, r, projectId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListOfficeSessions operation middleware
+func (siw *ServerInterfaceWrapper) ListOfficeSessions(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "project_id" -------------
+	var projectId ProjectId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "project_id", r.PathValue("project_id"), &projectId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "project_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListOfficeSessions(w, r, projectId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13096,6 +13520,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/audit/archives", wrapper.ListAuditArchives)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/activity", wrapper.ListActivity)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/nodes/{node_id}/activity", wrapper.ListNodeActivity)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/office-session", wrapper.GetOfficeStatus)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/files/{node_id}/office-session", wrapper.OpenOfficeSession)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/projects/{project_id}/office-sessions", wrapper.ListOfficeSessions)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/files/{node_id}/convert", wrapper.ConvertFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/conversions", wrapper.ListFileConversions)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/conversions/{job_id}", wrapper.GetConversionJob)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/office/content/{token}", wrapper.GetOfficeContent)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/office/callback/{token}", wrapper.OfficeCallback)
 
 	return m
 }
@@ -23441,6 +23873,60 @@ func (response GetBrandingAsset404ApplicationProblemPlusJSONResponse) VisitGetBr
 	return err
 }
 
+type GetConversionJobRequestObject struct {
+	JobId Uuid `json:"job_id"`
+}
+
+type GetConversionJobResponseObject interface {
+	VisitGetConversionJobResponse(w http.ResponseWriter) error
+}
+
+type GetConversionJob200JSONResponse ConversionJob
+
+func (response GetConversionJob200JSONResponse) VisitGetConversionJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConversionJob401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetConversionJob401ApplicationProblemPlusJSONResponse) VisitGetConversionJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConversionJob404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetConversionJob404ApplicationProblemPlusJSONResponse) VisitGetConversionJobResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DownloadFileRequestObject struct {
 	NodeId NodeId `json:"node_id"`
 	Params DownloadFileParams
@@ -23566,6 +24052,427 @@ func (response DownloadFile416ApplicationProblemPlusJSONResponse) VisitDownloadF
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(416)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFileConversionsRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+}
+
+type ListFileConversionsResponseObject interface {
+	VisitListFileConversionsResponse(w http.ResponseWriter) error
+}
+
+type ListFileConversions200JSONResponse ConversionJobList
+
+func (response ListFileConversions200JSONResponse) VisitListFileConversionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFileConversions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListFileConversions401ApplicationProblemPlusJSONResponse) VisitListFileConversionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListFileConversions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListFileConversions404ApplicationProblemPlusJSONResponse) VisitListFileConversionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertFileRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+	Body   *ConvertFileJSONRequestBody
+}
+
+type ConvertFileResponseObject interface {
+	VisitConvertFileResponse(w http.ResponseWriter) error
+}
+
+type ConvertFile202JSONResponse ConversionJob
+
+func (response ConvertFile202JSONResponse) VisitConvertFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertFile400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ConvertFile400ApplicationProblemPlusJSONResponse) VisitConvertFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertFile401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ConvertFile401ApplicationProblemPlusJSONResponse) VisitConvertFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertFile403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ConvertFile403ApplicationProblemPlusJSONResponse) VisitConvertFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertFile404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ConvertFile404ApplicationProblemPlusJSONResponse) VisitConvertFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertFile409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ConvertFile409ApplicationProblemPlusJSONResponse) VisitConvertFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertFile415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response ConvertFile415ApplicationProblemPlusJSONResponse) VisitConvertFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnsupportedMediaTypeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertFile429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ConvertFile429ApplicationProblemPlusJSONResponse) VisitConvertFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConvertFile503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response ConvertFile503ApplicationProblemPlusJSONResponse) VisitConvertFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOfficeStatusRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+}
+
+type GetOfficeStatusResponseObject interface {
+	VisitGetOfficeStatusResponse(w http.ResponseWriter) error
+}
+
+type GetOfficeStatus200JSONResponse OfficeStatus
+
+func (response GetOfficeStatus200JSONResponse) VisitGetOfficeStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOfficeStatus401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetOfficeStatus401ApplicationProblemPlusJSONResponse) VisitGetOfficeStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOfficeStatus404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetOfficeStatus404ApplicationProblemPlusJSONResponse) VisitGetOfficeStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenOfficeSessionRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+	Body   *OpenOfficeSessionJSONRequestBody
+}
+
+type OpenOfficeSessionResponseObject interface {
+	VisitOpenOfficeSessionResponse(w http.ResponseWriter) error
+}
+
+type OpenOfficeSession200JSONResponse OfficeSession
+
+func (response OpenOfficeSession200JSONResponse) VisitOpenOfficeSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenOfficeSession400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response OpenOfficeSession400ApplicationProblemPlusJSONResponse) VisitOpenOfficeSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenOfficeSession401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response OpenOfficeSession401ApplicationProblemPlusJSONResponse) VisitOpenOfficeSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenOfficeSession403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response OpenOfficeSession403ApplicationProblemPlusJSONResponse) VisitOpenOfficeSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenOfficeSession404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response OpenOfficeSession404ApplicationProblemPlusJSONResponse) VisitOpenOfficeSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenOfficeSession409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response OpenOfficeSession409ApplicationProblemPlusJSONResponse) VisitOpenOfficeSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenOfficeSession415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response OpenOfficeSession415ApplicationProblemPlusJSONResponse) VisitOpenOfficeSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnsupportedMediaTypeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OpenOfficeSession503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response OpenOfficeSession503ApplicationProblemPlusJSONResponse) VisitOpenOfficeSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -25428,6 +26335,146 @@ func (response MarkNotificationRead503ApplicationProblemPlusJSONResponse) VisitM
 	return err
 }
 
+type OfficeCallbackRequestObject struct {
+	Token string `json:"token"`
+	Body  *OfficeCallbackJSONRequestBody
+}
+
+type OfficeCallbackResponseObject interface {
+	VisitOfficeCallbackResponse(w http.ResponseWriter) error
+}
+
+type OfficeCallback200JSONResponse OfficeCallbackResult
+
+func (response OfficeCallback200JSONResponse) VisitOfficeCallbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OfficeCallback400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response OfficeCallback400ApplicationProblemPlusJSONResponse) VisitOfficeCallbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OfficeCallback403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response OfficeCallback403ApplicationProblemPlusJSONResponse) VisitOfficeCallbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type OfficeCallback503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response OfficeCallback503ApplicationProblemPlusJSONResponse) VisitOfficeCallbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOfficeContentRequestObject struct {
+	Token string `json:"token"`
+}
+
+type GetOfficeContentResponseObject interface {
+	VisitGetOfficeContentResponse(w http.ResponseWriter) error
+}
+
+type GetOfficeContent200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetOfficeContent200ApplicationoctetStreamResponse) VisitGetOfficeContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetOfficeContent403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetOfficeContent403ApplicationProblemPlusJSONResponse) VisitGetOfficeContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOfficeContent404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetOfficeContent404ApplicationProblemPlusJSONResponse) VisitGetOfficeContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListMyProjectsRequestObject struct {
 	Params ListMyProjectsParams
 }
@@ -26062,6 +27109,60 @@ func (response CheckNames503ApplicationProblemPlusJSONResponse) VisitCheckNamesR
 		}
 	}
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOfficeSessionsRequestObject struct {
+	ProjectId ProjectId `json:"project_id"`
+}
+
+type ListOfficeSessionsResponseObject interface {
+	VisitListOfficeSessionsResponse(w http.ResponseWriter) error
+}
+
+type ListOfficeSessions200JSONResponse OfficeSessionList
+
+func (response ListOfficeSessions200JSONResponse) VisitListOfficeSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOfficeSessions401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListOfficeSessions401ApplicationProblemPlusJSONResponse) VisitListOfficeSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListOfficeSessions404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListOfficeSessions404ApplicationProblemPlusJSONResponse) VisitListOfficeSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29547,9 +30648,24 @@ type StrictServerInterface interface {
 	// GetBrandingAsset Download a published branding image
 	// (GET /branding/assets/{kind})
 	GetBrandingAsset(ctx context.Context, request GetBrandingAssetRequestObject) (GetBrandingAssetResponseObject, error)
+	// GetConversionJob Status of a conversion job
+	// (GET /conversions/{job_id})
+	GetConversionJob(ctx context.Context, request GetConversionJobRequestObject) (GetConversionJobResponseObject, error)
 	// DownloadFile Download a file
 	// (GET /files/{node_id}/content)
 	DownloadFile(ctx context.Context, request DownloadFileRequestObject) (DownloadFileResponseObject, error)
+	// ListFileConversions Recent conversion jobs of a file
+	// (GET /files/{node_id}/conversions)
+	ListFileConversions(ctx context.Context, request ListFileConversionsRequestObject) (ListFileConversionsResponseObject, error)
+	// ConvertFile Convert a file (to PDF or another office format)
+	// (POST /files/{node_id}/convert)
+	ConvertFile(ctx context.Context, request ConvertFileRequestObject) (ConvertFileResponseObject, error)
+	// GetOfficeStatus Office editing and conversion options of a file, and who is editing it
+	// (GET /files/{node_id}/office-session)
+	GetOfficeStatus(ctx context.Context, request GetOfficeStatusRequestObject) (GetOfficeStatusResponseObject, error)
+	// OpenOfficeSession Open a file in the Office editor
+	// (POST /files/{node_id}/office-session)
+	OpenOfficeSession(ctx context.Context, request OpenOfficeSessionRequestObject) (OpenOfficeSessionResponseObject, error)
 	// PreviewFile Inline preview of a PDF, image or text file
 	// (GET /files/{node_id}/preview)
 	PreviewFile(ctx context.Context, request PreviewFileRequestObject) (PreviewFileResponseObject, error)
@@ -29610,6 +30726,12 @@ type StrictServerInterface interface {
 	// MarkNotificationRead Mark one notification read
 	// (POST /notifications/{notification_id}/read)
 	MarkNotificationRead(ctx context.Context, request MarkNotificationReadRequestObject) (MarkNotificationReadResponseObject, error)
+	// OfficeCallback Document Server only: edit session status and save-back
+	// (POST /office/callback/{token})
+	OfficeCallback(ctx context.Context, request OfficeCallbackRequestObject) (OfficeCallbackResponseObject, error)
+	// GetOfficeContent Document Server only: download a file through a short-lived link
+	// (GET /office/content/{token})
+	GetOfficeContent(ctx context.Context, request GetOfficeContentRequestObject) (GetOfficeContentResponseObject, error)
 	// ListMyProjects List the projects the signed-in user can use
 	// (GET /projects)
 	ListMyProjects(ctx context.Context, request ListMyProjectsRequestObject) (ListMyProjectsResponseObject, error)
@@ -29631,6 +30753,9 @@ type StrictServerInterface interface {
 	// CheckNames Pre-check names before uploading
 	// (POST /projects/{project_id}/nodes/check-names)
 	CheckNames(ctx context.Context, request CheckNamesRequestObject) (CheckNamesResponseObject, error)
+	// ListOfficeSessions Files of a project that are open for editing
+	// (GET /projects/{project_id}/office-sessions)
+	ListOfficeSessions(ctx context.Context, request ListOfficeSessionsRequestObject) (ListOfficeSessionsResponseObject, error)
 	// UnpinProject Unpin a project
 	// (DELETE /projects/{project_id}/pin)
 	UnpinProject(ctx context.Context, request UnpinProjectRequestObject) (UnpinProjectResponseObject, error)
@@ -33008,6 +34133,32 @@ func (sh *strictHandler) GetBrandingAsset(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// GetConversionJob operation middleware
+func (sh *strictHandler) GetConversionJob(w http.ResponseWriter, r *http.Request, jobId Uuid) {
+	var request GetConversionJobRequestObject
+
+	request.JobId = jobId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetConversionJob(ctx, request.(GetConversionJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetConversionJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetConversionJobResponseObject); ok {
+		if err := validResponse.VisitGetConversionJobResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DownloadFile operation middleware
 func (sh *strictHandler) DownloadFile(w http.ResponseWriter, r *http.Request, nodeId NodeId, params DownloadFileParams) {
 	var request DownloadFileRequestObject
@@ -33028,6 +34179,127 @@ func (sh *strictHandler) DownloadFile(w http.ResponseWriter, r *http.Request, no
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(DownloadFileResponseObject); ok {
 		if err := validResponse.VisitDownloadFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListFileConversions operation middleware
+func (sh *strictHandler) ListFileConversions(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request ListFileConversionsRequestObject
+
+	request.NodeId = nodeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListFileConversions(ctx, request.(ListFileConversionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListFileConversions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListFileConversionsResponseObject); ok {
+		if err := validResponse.VisitListFileConversionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConvertFile operation middleware
+func (sh *strictHandler) ConvertFile(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request ConvertFileRequestObject
+
+	request.NodeId = nodeId
+
+	var body ConvertFileJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConvertFile(ctx, request.(ConvertFileRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConvertFile")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConvertFileResponseObject); ok {
+		if err := validResponse.VisitConvertFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOfficeStatus operation middleware
+func (sh *strictHandler) GetOfficeStatus(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request GetOfficeStatusRequestObject
+
+	request.NodeId = nodeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetOfficeStatus(ctx, request.(GetOfficeStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOfficeStatus")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOfficeStatusResponseObject); ok {
+		if err := validResponse.VisitGetOfficeStatusResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// OpenOfficeSession operation middleware
+func (sh *strictHandler) OpenOfficeSession(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request OpenOfficeSessionRequestObject
+
+	request.NodeId = nodeId
+
+	var body OpenOfficeSessionJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.OpenOfficeSession(ctx, request.(OpenOfficeSessionRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OpenOfficeSession")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OpenOfficeSessionResponseObject); ok {
+		if err := validResponse.VisitOpenOfficeSessionResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -33587,6 +34859,65 @@ func (sh *strictHandler) MarkNotificationRead(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// OfficeCallback operation middleware
+func (sh *strictHandler) OfficeCallback(w http.ResponseWriter, r *http.Request, token string) {
+	var request OfficeCallbackRequestObject
+
+	request.Token = token
+
+	var body OfficeCallbackJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.OfficeCallback(ctx, request.(OfficeCallbackRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "OfficeCallback")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(OfficeCallbackResponseObject); ok {
+		if err := validResponse.VisitOfficeCallbackResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetOfficeContent operation middleware
+func (sh *strictHandler) GetOfficeContent(w http.ResponseWriter, r *http.Request, token string) {
+	var request GetOfficeContentRequestObject
+
+	request.Token = token
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetOfficeContent(ctx, request.(GetOfficeContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetOfficeContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetOfficeContentResponseObject); ok {
+		if err := validResponse.VisitGetOfficeContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListMyProjects operation middleware
 func (sh *strictHandler) ListMyProjects(w http.ResponseWriter, r *http.Request, params ListMyProjectsParams) {
 	var request ListMyProjectsRequestObject
@@ -33785,6 +35116,32 @@ func (sh *strictHandler) CheckNames(w http.ResponseWriter, r *http.Request, proj
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CheckNamesResponseObject); ok {
 		if err := validResponse.VisitCheckNamesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListOfficeSessions operation middleware
+func (sh *strictHandler) ListOfficeSessions(w http.ResponseWriter, r *http.Request, projectId ProjectId) {
+	var request ListOfficeSessionsRequestObject
+
+	request.ProjectId = projectId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListOfficeSessions(ctx, request.(ListOfficeSessionsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListOfficeSessions")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListOfficeSessionsResponseObject); ok {
+		if err := validResponse.VisitListOfficeSessionsResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

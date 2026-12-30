@@ -21,6 +21,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/team/, 'Team'],
   [/^\/activity/, 'Activity'],
   [/^\/p\/[^/]+\/preview/, 'Preview'],
+  [/^\/p\/[^/]+\/edit\//, 'Editor'],
   [/^\/p\//, 'Files'],
   [/^\/account\/connect/, 'Connect a drive'],
   [/^\/account\/password-required/, 'Change your password'],
