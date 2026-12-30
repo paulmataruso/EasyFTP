@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path"
 	"strconv"
 	"strings"
 	"sync"
@@ -359,6 +360,11 @@ func (r filesPreviewResponse) VisitPreviewFileResponse(w http.ResponseWriter) er
 }
 
 // PreviewFile implements GET /files/{node_id}/preview.
+//
+// The CAD viewers read their bytes here too: looking at a drawing is a preview
+// (file.previewed, no transfer row), not a download. Those bytes, and the .mtl
+// material file an OBJ viewer reads from the same folder, are served opaque
+// (application/octet-stream, nosniff, sandboxed).
 func (s *Server) PreviewFile(ctx context.Context, req gen.PreviewFileRequestObject) (gen.PreviewFileResponseObject, error) {
 	if s.core == nil {
 		return nil, gen.ErrNotImplemented
@@ -370,8 +376,15 @@ func (s *Server) PreviewFile(ctx context.Context, req gen.PreviewFileRequestObje
 	if n.Kind != "file" {
 		return nil, errNotFound()
 	}
+	kind := preview.Kind(n.MimeType.String, n.Name)
+	// .mtl is not a preview kind of its own (and is often sniffed as text/plain).
+	if strings.EqualFold(path.Ext(n.Name), ".mtl") {
+		kind = "material"
+	}
 	ctype := ""
-	switch preview.Kind(n.MimeType.String, n.Name) {
+	switch kind {
+	case "cad2d", "model3d", "bim", "dwf", "material":
+		ctype = "application/octet-stream"
 	case "pdf":
 		ctype = "application/pdf"
 	case "image":

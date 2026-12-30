@@ -10,7 +10,7 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		Cross-Origin-Opener-Policy same-origin
-		?Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		?Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
 }
@@ -133,6 +133,22 @@
 		}
 		@dl_hidden path /downloads/.*
 		respond @dl_hidden 404
+		file_server
+	}
+
+	# CAD viewer workers and their .wasm. Real files only: after an upgrade a stale
+	# worker name must 404, never get the SPA's index.html.
+	handle /assets/cad-wasm/* {
+		root * /srv/www
+		# A dedicated worker takes its CSP from its own response, so only these
+		# workers may compile WebAssembly; the page CSP stays strict. Set here, it
+		# wins over the "?" default in security_headers.
+		@present file
+		header @present {
+			Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+			Cache-Control "public, max-age=31536000, immutable"
+		}
+		encode zstd gzip
 		file_server
 	}
 

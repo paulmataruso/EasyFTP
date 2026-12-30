@@ -56,7 +56,10 @@ type Previewer struct {
 	MaxPixels int
 }
 
-// Kind is the API preview_kind of a file: pdf, image, text or none.
+// Kind is the API preview_kind of a file: pdf, image, cad2d, model3d, bim, dwf,
+// text or none. CAD kinds are chosen by extension, ahead of the text MIME rule:
+// their MIME types are unreliable and ASCII DXF, STEP or IFC files are often
+// sniffed as text/plain.
 func Kind(mimeType, name string) string {
 	m := strings.ToLower(mimeType)
 	switch {
@@ -64,10 +67,23 @@ func Kind(mimeType, name string) string {
 		return "pdf"
 	case m == "image/jpeg" || m == "image/png":
 		return "image"
+	}
+	ext := strings.ToLower(path.Ext(name))
+	switch ext {
+	case ".dxf":
+		return "cad2d"
+	case ".stl", ".obj", ".step", ".stp", ".iges", ".igs":
+		return "model3d"
+	case ".ifc":
+		return "bim"
+	case ".dwf", ".dwfx":
+		return "dwf"
+	}
+	switch {
 	case strings.HasPrefix(m, "text/") || m == "application/json" || m == "application/xml" || m == "application/x-yaml":
 		return "text"
 	}
-	switch strings.ToLower(path.Ext(name)) {
+	switch ext {
 	case ".txt", ".md", ".csv", ".log", ".json", ".xml", ".yaml", ".yml", ".ini", ".conf":
 		return "text"
 	}

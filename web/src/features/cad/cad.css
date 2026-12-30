@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+.viewer__stage:has(> .cad) { padding: 0; display: flex; overflow: hidden; }
+.cad { flex: 1; align-self: stretch; display: flex; flex-direction: column; min-width: 0; min-height: 320px; }
+.cad__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); background: var(--bg-canvas); }
+.cad__hint { color: var(--text-secondary); font-size: var(--text-xs); line-height: var(--lh-xs); }
+.cad__split { flex: 1; display: flex; min-height: 0; }
+.cad__layers { display: flex; flex-direction: column; gap: var(--space-2); width: 200px; max-width: 45%; flex: none; overflow: auto; padding: var(--space-3); border-right: 1px solid var(--border); background: var(--bg-canvas); overflow-wrap: anywhere; }
+.cad__view { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg-canvas); }
+.cad__view:focus-visible, .cad__host:focus-visible { outline: 2px solid var(--brand-fg); outline-offset: -2px; }
+.cad__canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+/* dxf-viewer sets position and display on its container inline, so it is sized rather than inset. */
+.cad__host { width: 100%; height: 100%; }
+.cad__loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-4); color: var(--text-secondary); text-align: center; }
+.cad__loading .progress { width: min(240px, 100%); }
+.viewer__stage > .cad__loading { position: static; }
+.cad__problems { margin: var(--space-2) 0 0; padding-left: var(--space-4); max-height: 120px; overflow: auto; }
+
+.cad-card__file { display: block; font-weight: var(--weight-semibold); color: var(--text); overflow-wrap: anywhere; }
+.cad-card__meta { display: block; }
+.cad-card__detail { font-size: var(--text-xs); overflow-wrap: anywhere; }
+
+/* dwf-viewer ships a light-only stylesheet; its chrome follows the app theme here. The page itself stays white, like paper. */
+.cad__dwf .dwfv-root { font-family: var(--font-sans); color: var(--text); }
+.cad__dwf .dwfv-toolbar { flex-wrap: wrap; background: var(--bg-canvas); border-bottom-color: var(--border); }
+.cad__dwf .dwfv-toolbar button, .cad__dwf .dwfv-toolbar select { min-height: var(--control-h); min-width: var(--control-h); padding: 0 var(--space-2); background: var(--bg-canvas); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.cad__dwf .dwfv-status, .cad__dwf .dwfv-tree-meta, .cad__dwf .dwfv-tree-stats { color: var(--text-secondary); }
+.cad__dwf .dwfv-tree { background: var(--bg-canvas); border-right-color: var(--border); }
+.cad__dwf .dwfv-stage { background: var(--bg-subtle); }
+
+@media (max-width: 640px) {
+  .cad__hint { display: none; }
+  .cad__dwf .dwfv-workspace { grid-template-columns: 1fr; }
+  .cad__dwf .dwfv-tree { display: none !important; }
+}

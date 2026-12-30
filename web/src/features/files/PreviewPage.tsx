@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useParams, useRouterState } from '@tanstack/react-router'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { lazy, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { Icon } from '../../components/Icon'
 import { Banner, Button, EmptyState, IconButton, Skeleton } from '../../components/ui'
@@ -17,9 +17,16 @@ import { QueryError, ScanBanner } from './parts'
 import { VersionsList } from './Versions'
 import { canEditInEditor, canOpenInEditor, editorLink } from '../office/formats'
 import { useSession } from '../../session'
+import { CadStage } from '../cad/CadStage'
 import { isPdfName } from '../signing/api'
 import { SignatureRequests } from '../signing/SignatureRequests'
 import { SignatureSetup } from '../signing/SignatureSetup'
+
+// Each viewer is its own chunk, so three.js and the WASM libraries load only when such a file is opened.
+const DxfView = lazy(() => import('../cad/DxfView'))
+const MeshView = lazy(() => import('../cad/MeshView'))
+const IfcView = lazy(() => import('../cad/IfcView'))
+const DwfView = lazy(() => import('../cad/DwfView'))
 
 /** Changes whenever the shown content may have: the node's modified time plus a counter bumped by a version restore. */
 function usePreviewRev(node: Node): string {
@@ -78,11 +85,19 @@ function PdfFrame({ title, src }: { title: string; src: string }) {
   )
 }
 
-function Stage({ node }: { node: Node }) {
+function Stage({ node, projectId }: { node: Node; projectId: string }) {
   const rev = usePreviewRev(node)
   const blocked = scanState(node) !== 'clean' || !allowsPreview(node)
   if (blocked && scanState(node) !== 'clean') return <ScanBanner node={node} />
   switch (node.preview_kind) {
+    case 'cad2d':
+      return <CadStage node={node} projectId={projectId} rev={rev} view={DxfView} />
+    case 'model3d':
+      return <CadStage node={node} projectId={projectId} rev={rev} view={MeshView} />
+    case 'bim':
+      return <CadStage node={node} projectId={projectId} rev={rev} view={IfcView} />
+    case 'dwf':
+      return <CadStage node={node} projectId={projectId} rev={rev} view={DwfView} />
     case 'pdf':
       // Open parameters for the browser's PDF viewer: no thumbnail pane (it
       // crowds the preview pane), page fitted to the width.
@@ -190,7 +205,7 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
       ) : (
         <div className="viewer__body">
           <main className="viewer__stage" aria-label="Document">
-            <Stage node={node} />
+            <Stage node={node} projectId={projectId} />
           </main>
           {side && (
             <aside className="viewer__side" aria-label="Versions">

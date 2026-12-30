@@ -26,6 +26,7 @@ GNU AGPL v3, by Ascensio System SIA. Runs as the `documentserver` service for in
 | Inter | SIL Open Font License 1.1 | `web/public/OFL-Inter.txt` |
 | Lucide icons | ISC | `web/public/icons-LICENSE-lucide.txt` |
 | Great Vibes (typed-signature preview on the signing page) | SIL Open Font License 1.1 | `web/src/assets/fonts/OFL-GreatVibes.txt` |
+| Liberation Sans 2 (text in DXF previews) | SIL Open Font License 1.1 | `web/src/assets/fonts/OFL-LiberationSans.txt` (served at `/licenses/liberation-sans/`) |
 | pdf.js character maps, standard fonts, ICC profiles and image decoders (copied to `/pdfjs/` in the web build) | BSD-3-Clause, Apache-2.0, MIT, SIL OFL 1.1, others | the `LICENSE*` files beside them |
 
 ## Fonts embedded in the `easyftp` binary (PDF signing)
@@ -58,6 +59,23 @@ GNU AGPL v3, by Ascensio System SIA. Runs as the `documentserver` service for in
 | go.uber.org/multierr | MIT |
 | golang.org/x/crypto, image, sync, sys, text | BSD-3-Clause |
 | Go standard library | BSD-3-Clause |
+
+## CAD, 3D and BIM viewers (web build)
+
+Licence texts are served with the app under `/licenses/`.
+
+| Component | Licence | Notes |
+|---|---|---|
+| occt-import-js 0.0.23, with Open CASCADE Technology (STEP, IGES) | LGPL-2.1 (OCCT: with the Open CASCADE exception) | separate `.wasm` in `/assets/cad-wasm/`; the JavaScript loader is modified at build time to remove run-time code generation (`web/vite.cad.js`). Source: https://github.com/kovacsv/occt-import-js/tree/0.0.23 |
+| web-ifc 0.0.81 (IFC) | MPL-2.0 | unmodified. Source: https://github.com/ThatOpen/engine_web-ifc |
+| dxf-viewer 1.0.51 (DXF) | MPL-2.0 | unmodified. Source: https://github.com/vagran/dxf-viewer |
+| dwf-viewer 0.6.9 (DWF, DWFx) | AGPL-3.0-only | unmodified. Source: https://github.com/flyfish-dev/dwf-viewer |
+| three.js 0.186 (rendering, STL and OBJ loaders) | MIT | |
+| earcut 3.3.0 (used by dxf-viewer) | ISC | |
+| loglevel 1.9.2 (used by dxf-viewer) | MIT | |
+| opentype.js 1.3.4 (used by dxf-viewer) | MIT | |
+| tiny-inflate 1.0.3 (used by opentype.js) | MIT | |
+| string.prototype.codepointat 0.2.1 (used by opentype.js) | MIT | |
 
 ## npm production dependencies (web bundle, from `license-checker --production`)
 

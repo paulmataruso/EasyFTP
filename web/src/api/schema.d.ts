@@ -1720,8 +1720,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Inline preview of a PDF, image or text file
-         * @description One `file.previewed` event per view, folded under a short-lived preview grant bound to session and node. 415 `preview_unsupported` for other types (no Office previews, D10).
+         * Inline preview of a PDF, image, text or CAD file
+         * @description One `file.previewed` event per view, folded under a short-lived preview grant bound to session and node. CAD, 3D, BIM and DWF files (preview_kind cad2d, model3d, bim, dwf) and the `.mtl` material file of an OBJ model are returned as raw bytes for the in-browser viewers; this is not a download (no transfer, no download event). 415 `preview_unsupported` for other types (no Office previews, D10).
          */
         get: operations["previewFile"];
         put?: never;
@@ -4134,7 +4134,7 @@ export interface components {
             size_bytes?: number | null;
             mime_type?: string | null;
             /** @enum {string} */
-            preview_kind?: "pdf" | "image" | "text" | "none";
+            preview_kind?: "pdf" | "image" | "text" | "none" | "cad2d" | "model3d" | "bim" | "dwf";
             created_at?: components["schemas"]["Timestamp"];
             created_by?: components["schemas"]["UserRef"] | null;
             modified_at: components["schemas"]["Timestamp"];
@@ -5521,7 +5521,7 @@ export interface components {
         UnreadOnly: boolean;
         /** @description Administrators only: release an unscanned file for this download after explicit confirmation (audited as file.download.override_scan). */
         OverrideScan: boolean;
-        /** @description `inline` is honoured only for allow-listed preview types (pdf, raster images, text). */
+        /** @description `inline` is honoured only for allow-listed preview types (pdf, raster images, text, CAD viewer files). */
         Disposition: "attachment" | "inline";
         /** @description Derived variant. */
         AssetVariant: components["schemas"]["BrandingAssetVariant"];
@@ -8642,7 +8642,7 @@ export interface operations {
     downloadFile: {
         parameters: {
             query?: {
-                /** @description `inline` is honoured only for allow-listed preview types (pdf, raster images, text). */
+                /** @description `inline` is honoured only for allow-listed preview types (pdf, raster images, text, CAD viewer files). */
                 disposition?: components["parameters"]["Disposition"];
                 /** @description Administrators only: release an unscanned file for this download after explicit confirmation (audited as file.download.override_scan). */
                 override_scan?: components["parameters"]["OverrideScan"];
@@ -8703,13 +8703,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Inline bytes for an allow-listed type (PDF, raster image, plain text). HTML and SVG are never rendered inline. Same hardening headers as downloads. */
+            /** @description Inline bytes for an allow-listed type (PDF, raster image, plain text; opaque bytes for CAD viewer files). HTML and SVG are never rendered inline. Same hardening headers as downloads. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/pdf": string;
+                    "application/octet-stream": string;
                     "image/*": string;
                     "text/plain": string;
                 };
@@ -8721,6 +8722,7 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
+                    "application/octet-stream": string;
                 };
             };
             401: components["responses"]["Unauthenticated"];

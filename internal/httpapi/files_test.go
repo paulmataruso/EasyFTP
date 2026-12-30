@@ -760,6 +760,47 @@ func TestFilesDownloadPreviewThumbnail(t *testing.T) {
 	}
 }
 
+// CAD viewers read through /preview: opaque bytes, audited as a preview, never
+// as a download. /content stays the download.
+func TestFilesCADPreviewIsNotADownload(t *testing.T) {
+	w := filesSeed(t, false)
+	c := w.cMasterA
+	names := []string{"/plan.dxf", "/part.stl", "/part.OBJ", "/part.step", "/part.stp", "/part.iges", "/part.igs", "/house.ifc", "/s.dwf", "/s.dwfx", "/part.mtl"}
+	for _, name := range names {
+		f := w.put(w.projA, name, "<html>0 SECTION")
+		rec := c.do("GET", "/files/"+fid(f.ID)+"/preview?rev=1", nil)
+		expect(t, rec, 200, "")
+		h := rec.Header()
+		if rec.Body.String() != "<html>0 SECTION" || h.Get("Content-Type") != "application/octet-stream" ||
+			h.Get("X-Content-Type-Options") != "nosniff" || h.Get("X-Frame-Options") != "DENY" ||
+			!strings.Contains(h.Get("Content-Security-Policy"), "sandbox") {
+			t.Fatalf("%s: %v %q", name, h, rec.Body)
+		}
+	}
+	if got := w.audits("file.previewed"); got != len(names) {
+		t.Fatalf("file.previewed events: %d", got)
+	}
+	if w.audits("file.download.started") != 0 || w.e.count(`SELECT count(*) FROM app.transfers WHERE project_id=$1 AND direction='download'`, w.projA) != 0 {
+		t.Fatal("a preview was recorded as a download")
+	}
+	// Download permission is still required, for .mtl too.
+	up := mkFilesProject(t, w, "cadup", w.clientA, "upload_only")
+	m := w.put(up, "/u.mtl", "newmtl a")
+	expect(t, c.do("GET", "/files/"+fid(m.ID)+"/preview", nil), 404, "not_found")
+}
+
+// The scan gate holds CAD and .mtl previews like any other.
+func TestFilesCADPreviewScanGate(t *testing.T) {
+	w := filesSeed(t, true)
+	for _, name := range []string{"/held.dxf", "/held.mtl"} {
+		f := w.put(w.projA, name, "held")
+		expect(t, w.cMasterA.do("GET", "/files/"+fid(f.ID)+"/preview", nil), 409, "scan_pending")
+	}
+	if w.audits("file.previewed") != 0 {
+		t.Fatal("a held file was previewed")
+	}
+}
+
 // ------------------------------------------------------------------ scan gate
 
 func TestFilesScanGateAndOverride(t *testing.T) {

@@ -2629,8 +2629,8 @@ paths:
   /files/{node_id}/preview:
     get:
       operationId: previewFile
-      summary: "Inline preview of a PDF, image or text file"
-      description: "One `file.previewed` event per view, folded under a short-lived preview grant bound to session and node. 415 `preview_unsupported` for other types (no Office previews, D10)."
+      summary: "Inline preview of a PDF, image, text or CAD file"
+      description: "One `file.previewed` event per view, folded under a short-lived preview grant bound to session and node. CAD, 3D, BIM and DWF files (preview_kind cad2d, model3d, bim, dwf) and the `.mtl` material file of an OBJ model are returned as raw bytes for the in-browser viewers; this is not a download (no transfer, no download event). 415 `preview_unsupported` for other types (no Office previews, D10)."
       tags: [files]
       x-phase: 6
       x-authz: "project permission download"
@@ -2641,15 +2641,17 @@ paths:
         - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         "200":
-          description: Inline bytes for an allow-listed type (PDF, raster image, plain text). HTML and SVG are never rendered inline. Same hardening headers as downloads.
+          description: Inline bytes for an allow-listed type (PDF, raster image, plain text; opaque bytes for CAD viewer files). HTML and SVG are never rendered inline. Same hardening headers as downloads.
           content:
             application/pdf: {schema: {type: string, format: binary}}
+            application/octet-stream: {schema: {type: string, format: binary}}
             image/*: {schema: {type: string, format: binary}}
             text/plain: {schema: {type: string}}
         "206":
           description: Partial content (pdf.js range loading).
           content:
             application/pdf: {schema: {type: string, format: binary}}
+            application/octet-stream: {schema: {type: string, format: binary}}
         "401": {$ref: '#/components/responses/Unauthenticated'}
         "404": {$ref: '#/components/responses/NotFound'}
         "409": {$ref: '#/components/responses/Conflict'}
@@ -4879,7 +4881,7 @@ components:
       name: disposition
       in: query
       required: false
-      description: "`inline` is honoured only for allow-listed preview types (pdf, raster images, text)."
+      description: "`inline` is honoured only for allow-listed preview types (pdf, raster images, text, CAD viewer files)."
       schema: {type: string, enum: [attachment, inline], default: attachment}
     AssetVariant:
       name: variant
@@ -5764,7 +5766,7 @@ components:
         path: {type: string, description: "Canonical project-relative path (leading /). Informational; never an authority."}
         size_bytes: {type: [integer, "null"], format: int64, description: "Null for folders."}
         mime_type: {type: [string, 'null']}
-        preview_kind: {type: string, enum: [pdf, image, text, none]}
+        preview_kind: {type: string, enum: [pdf, image, text, none, cad2d, model3d, bim, dwf]}
         created_at: {$ref: '#/components/schemas/Timestamp'}
         created_by: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
         modified_at: {$ref: '#/components/schemas/Timestamp'}

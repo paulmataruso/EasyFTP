@@ -11,6 +11,7 @@
  */
 import { test, expect, ADMIN_PASSWORD } from './helpers'
 import { makeDrawingPdf, makeDocPdf } from './fixtures'
+import { makeOffice } from './ooxml.mjs'
 import type { Browser, BrowserContext, Page } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -20,6 +21,8 @@ const OUT = process.env.SCREENSHOT_DIR ?? '../docs/screenshots'
 const WORK = process.env.SCREENSHOT_WORK ?? 'test-results/demo-files'
 const PASSWORD = 'Granite-Harbor-Ledger-2026'
 const VIEW = { width: 1440, height: 900 }
+// Sample CAD/BIM files for the preview (relative to web/, like the other paths here).
+const CAD = 'e2e/fixtures/cad'
 
 interface Demo {
   client: string
@@ -98,7 +101,7 @@ async function writeTree(browser: Browser, d: Demo): Promise<string[]> {
     fs.writeFileSync(f, data)
   }
   const proj = d.project.name
-  const fake = (t: string) => Buffer.from(`${t}\n`)
+  const office = (rel: string) => put(rel, makeOffice(path.basename(rel), proj)!)
   if (d.full) {
     put('Drawings/Architectural/A-101 Floor Plan Level 1.pdf', makeDrawingPdf({ sheet: 'A-101', title: 'Floor Plan Level 1', project: proj, pages: 2 }))
     put('Drawings/Architectural/A-201 Floor Plan Level 2.pdf', makeDrawingPdf({ sheet: 'A-201', title: 'Floor Plan Level 2', project: proj, pages: 3 }))
@@ -107,28 +110,30 @@ async function writeTree(browser: Browser, d: Demo): Promise<string[]> {
     put('Drawings/Architectural/A-401 Wall Sections.pdf', makeDrawingPdf({ sheet: 'A-401', title: 'Wall Sections', project: proj, pages: 2 }))
     put('Drawings/Architectural/A-501 Details.pdf', makeDrawingPdf({ sheet: 'A-501', title: 'Details', project: proj, pages: 3 }))
     put('Drawings/Architectural/A-601 Door and Window Schedules.pdf', makeDrawingPdf({ sheet: 'A-601', title: 'Door and Window Schedules', project: proj, pages: 2 }))
-    put('Project Directory.xlsx', fake('Project directory placeholder'))
+    office('Project Directory.xlsx')
     put('Drawing Index - Issued for Construction.pdf', makeDocPdf('Drawing Index - Issued for Construction', ['A-101 to A-601 Architectural', 'S-101 to S-201 Structural', 'Issue date: 2026-11-02'], 1))
-    put('OAC Meeting Minutes 2026-11-20.docx', fake('Meeting minutes placeholder'))
+    office('OAC Meeting Minutes 2026-11-20.docx')
     put('Baseline Schedule Rev 3.pdf', makeDocPdf('Baseline Schedule - Revision 3', ['Substantial completion: 2027-09-30', 'Critical path: structural steel, curtain wall'], 2))
     put('Drawings/Structural/S-101 Foundation Plan.pdf', makeDrawingPdf({ sheet: 'S-101', title: 'Foundation Plan', project: proj, pages: 2 }))
     put('Drawings/Structural/S-201 Framing Plan Level 2.pdf', makeDrawingPdf({ sheet: 'S-201', title: 'Framing Plan Level 2', project: proj, pages: 2 }))
     put('Submittals/Submittal 05 12 00 Structural Steel.pdf', makeDocPdf('Submittal 05 12 00 - Structural Steel', ['Spec section: 05 12 00', 'Subcontractor: Ridgeline Steel Fabricators', 'Status: Approved as noted', 'Shop drawings, mill certificates and weld procedures attached.'], 4))
     put('Submittals/Submittal 03 30 00 Cast-in-Place Concrete.pdf', makeDocPdf('Submittal 03 30 00 - Cast-in-Place Concrete', ['Spec section: 03 30 00', 'Mix designs MD-4000 and MD-5000', 'Status: Under review'], 2))
-    put('Submittals/Submittal Log.xlsx', fake('Submittal log placeholder'))
+    office('Submittals/Submittal Log.xlsx')
     put('RFIs/RFI-014 Slab Penetration at Grid C4.pdf', makeDocPdf('RFI-014 - Slab penetration at Grid C4', ['Question: Confirm sleeve size for the 6 in. sanitary riser.', 'Response requested by: 2026-12-11', 'Referenced sheets: S-201, A-201'], 2))
-    put('RFIs/RFI-015 Door Hardware Schedule.docx', fake('RFI-015 placeholder'))
-    put('RFIs/RFI Log.xlsx', fake('RFI log placeholder'))
+    office('RFIs/RFI-015 Door Hardware Schedule.docx')
+    office('RFIs/RFI Log.xlsx')
     const photos = ['North Elevation', 'Level 2 Steel Erection', 'Foundation Pour Grid C', 'Crane Pick Roof Trusses', 'Site Logistics Plan View', 'Rebar Inspection Level 1']
     for (let i = 0; i < photos.length; i++) put(`Photos/Site Photo 2026-11-${String(10 + i * 2)} ${photos[i]}.jpg`, await jpeg(browser, i + 1, `${proj}  |  ${photos[i]}`))
-    put('Closeout/Closeout Checklist.docx', fake('Closeout checklist placeholder'))
-    put('Closeout/Warranty Tracker.xlsx', fake('Warranty tracker placeholder'))
+    office('Closeout/Closeout Checklist.docx')
+    office('Closeout/Warranty Tracker.xlsx')
+    office('Closeout/Owner Training.pptx')
+    for (const n of fs.readdirSync(CAD)) put(`Drawings/${n}`, fs.readFileSync(path.join(CAD, n)))
   } else {
     put('Drawings/Architectural/A-101 Site and Floor Plan.pdf', makeDrawingPdf({ sheet: 'A-101', title: 'Site and Floor Plan', project: proj, pages: 2 }))
     put('Drawings/Architectural/A-201 Classroom Wing Elevations.pdf', makeDrawingPdf({ sheet: 'A-201', title: 'Classroom Wing Elevations', project: proj, pages: 2 }))
     put('Submittals/Submittal 07 21 00 Roof Insulation.pdf', makeDocPdf('Submittal 07 21 00 - Roof Insulation', ['Spec section: 07 21 00', 'Status: Approved'], 2))
     put('Photos/Site Photo 2026-11-16 Addition Footings.jpg', await jpeg(browser, 11, `${proj}  |  Addition Footings`))
-    put('RFIs/RFI Log.xlsx', fake('RFI log placeholder'))
+    office('RFIs/RFI Log.xlsx')
   }
   return fs.readdirSync(root).map((n) => path.join(root, n))
 }

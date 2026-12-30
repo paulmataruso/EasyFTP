@@ -1156,16 +1156,28 @@ func (e NodeDownloadBlockedReason) Valid() bool {
 
 // Defines values for NodePreviewKind.
 const (
-	NodePreviewKindImage NodePreviewKind = "image"
-	NodePreviewKindNone  NodePreviewKind = "none"
-	NodePreviewKindPdf   NodePreviewKind = "pdf"
-	NodePreviewKindText  NodePreviewKind = "text"
+	NodePreviewKindBim     NodePreviewKind = "bim"
+	NodePreviewKindCad2d   NodePreviewKind = "cad2d"
+	NodePreviewKindDwf     NodePreviewKind = "dwf"
+	NodePreviewKindImage   NodePreviewKind = "image"
+	NodePreviewKindModel3d NodePreviewKind = "model3d"
+	NodePreviewKindNone    NodePreviewKind = "none"
+	NodePreviewKindPdf     NodePreviewKind = "pdf"
+	NodePreviewKindText    NodePreviewKind = "text"
 )
 
 // Valid indicates whether the value is a known member of the NodePreviewKind enum.
 func (e NodePreviewKind) Valid() bool {
 	switch e {
+	case NodePreviewKindBim:
+		return true
+	case NodePreviewKindCad2d:
+		return true
+	case NodePreviewKindDwf:
+		return true
 	case NodePreviewKindImage:
+		return true
+	case NodePreviewKindModel3d:
 		return true
 	case NodePreviewKindNone:
 		return true
@@ -1204,16 +1216,28 @@ func (e NodeDetailDownloadBlockedReason) Valid() bool {
 
 // Defines values for NodeDetailPreviewKind.
 const (
-	NodeDetailPreviewKindImage NodeDetailPreviewKind = "image"
-	NodeDetailPreviewKindNone  NodeDetailPreviewKind = "none"
-	NodeDetailPreviewKindPdf   NodeDetailPreviewKind = "pdf"
-	NodeDetailPreviewKindText  NodeDetailPreviewKind = "text"
+	NodeDetailPreviewKindBim     NodeDetailPreviewKind = "bim"
+	NodeDetailPreviewKindCad2d   NodeDetailPreviewKind = "cad2d"
+	NodeDetailPreviewKindDwf     NodeDetailPreviewKind = "dwf"
+	NodeDetailPreviewKindImage   NodeDetailPreviewKind = "image"
+	NodeDetailPreviewKindModel3d NodeDetailPreviewKind = "model3d"
+	NodeDetailPreviewKindNone    NodeDetailPreviewKind = "none"
+	NodeDetailPreviewKindPdf     NodeDetailPreviewKind = "pdf"
+	NodeDetailPreviewKindText    NodeDetailPreviewKind = "text"
 )
 
 // Valid indicates whether the value is a known member of the NodeDetailPreviewKind enum.
 func (e NodeDetailPreviewKind) Valid() bool {
 	switch e {
+	case NodeDetailPreviewKindBim:
+		return true
+	case NodeDetailPreviewKindCad2d:
+		return true
+	case NodeDetailPreviewKindDwf:
+		return true
 	case NodeDetailPreviewKindImage:
+		return true
+	case NodeDetailPreviewKindModel3d:
 		return true
 	case NodeDetailPreviewKindNone:
 		return true
@@ -5970,7 +5994,7 @@ type GetBrandingAssetParams struct {
 
 // DownloadFileParams defines parameters for DownloadFile.
 type DownloadFileParams struct {
-	// Disposition `inline` is honoured only for allow-listed preview types (pdf, raster images, text).
+	// Disposition `inline` is honoured only for allow-listed preview types (pdf, raster images, text, CAD viewer files).
 	Disposition *DownloadFileParamsDisposition `form:"disposition,omitempty" json:"disposition,omitempty"`
 
 	// OverrideScan Administrators only: release an unscanned file for this download after explicit confirmation (audited as file.download.override_scan).
@@ -7359,7 +7383,7 @@ type ServerInterface interface {
 	// OpenOfficeSession Open a file in the Office editor
 	// (POST /files/{node_id}/office-session)
 	OpenOfficeSession(w http.ResponseWriter, r *http.Request, nodeId NodeId)
-	// PreviewFile Inline preview of a PDF, image or text file
+	// PreviewFile Inline preview of a PDF, image, text or CAD file
 	// (GET /files/{node_id}/preview)
 	PreviewFile(w http.ResponseWriter, r *http.Request, nodeId NodeId, params PreviewFileParams)
 	// ListFileSignatureRequests Signature requests of a PDF
@@ -24933,6 +24957,26 @@ type PreviewFileResponseObject interface {
 	VisitPreviewFileResponse(w http.ResponseWriter) error
 }
 
+type PreviewFile200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response PreviewFile200ApplicationoctetStreamResponse) VisitPreviewFileResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
 type PreviewFile200ApplicationpdfResponse struct {
 	Body          io.Reader
 	ContentLength int64
@@ -24982,6 +25026,26 @@ func (response PreviewFile200TextResponse) VisitPreviewFileResponse(w http.Respo
 	w.WriteHeader(200)
 
 	_, err := w.Write([]byte(fmt.Sprint(response)))
+	return err
+}
+
+type PreviewFile206ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response PreviewFile206ApplicationoctetStreamResponse) VisitPreviewFileResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(206)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
 	return err
 }
 
@@ -32060,7 +32124,7 @@ type StrictServerInterface interface {
 	// OpenOfficeSession Open a file in the Office editor
 	// (POST /files/{node_id}/office-session)
 	OpenOfficeSession(ctx context.Context, request OpenOfficeSessionRequestObject) (OpenOfficeSessionResponseObject, error)
-	// PreviewFile Inline preview of a PDF, image or text file
+	// PreviewFile Inline preview of a PDF, image, text or CAD file
 	// (GET /files/{node_id}/preview)
 	PreviewFile(ctx context.Context, request PreviewFileRequestObject) (PreviewFileResponseObject, error)
 	// ListFileSignatureRequests Signature requests of a PDF
