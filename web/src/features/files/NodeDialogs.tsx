@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../../components/Icon'
 import { Banner, Breadcrumbs, Button, Dialog, EmptyState, FieldError, Skeleton, TextField } from '../../components/ui'
-import { errorMessage, fetchNodes, keys, nodeApi, type BulkResult } from './api'
+import { errorMessage, fetchNodes, forgetTreeFolders, keys, nodeApi, type BulkResult } from './api'
 import { trashKeepPhrase, trashRetentionDays, useSession } from '../../session'
 import type { Node } from './format'
 import { useToast } from '../../components/ui'
@@ -125,6 +125,7 @@ export function NewFolderDialog({
 }
 
 export function DeleteDialog({ nodes, onClose, onDone }: { nodes: Node[]; onClose: () => void; onDone?: (r: BulkResult) => void }) {
+  const qc = useQueryClient()
   const retention = trashRetentionDays(useSession())
   const notify = useToast()
   const refresh = useRefresh(nodes[0]?.project_id)
@@ -132,6 +133,7 @@ export function DeleteDialog({ nodes, onClose, onDone }: { nodes: Node[]; onClos
   const m = useMutation({
     mutationFn: () => nodeApi.remove(nodes.map((n) => n.id)),
     onSuccess: (r) => {
+      forgetTreeFolders(qc, nodes.map((n) => n.id))
       refresh()
       const failed = r.results.filter((x) => x.status === 'failed').length
       notify.show({

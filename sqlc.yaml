@@ -20,6 +20,7 @@ sql:
       - internal/migrations/sql/00019_quarantine_items.sql
       - internal/migrations/sql/00020_email_outbox_delivery.sql
       - internal/migrations/sql/00025_access_revision.sql
+      - internal/migrations/sql/00026_branding_wordmark.sql
     queries: internal/store/queries
     gen:
       go:

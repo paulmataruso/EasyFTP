@@ -40,10 +40,26 @@ test('branding: upload a logo and change the brand colour; both show on the logi
   await page.goto('/')
   const shellLogo = page.locator('.sidebar__brand img:visible')
   await expect(shellLogo).toHaveAttribute('src', /\/api\/v1\/branding|assets|logo/)
-  await expect(shellLogo).not.toHaveAttribute('src', '/mark.svg')
+  await expect(shellLogo).not.toHaveAttribute('src', '/wordmark.svg')
   const primary = await page.getByRole('button', { name: 'New' }).first().evaluate((el) => getComputedStyle(el).backgroundColor)
   expectOrange(primary)
   await page.screenshot({ path: `${SHOTS}/shell-branded.png` })
+
+  // A header wordmark replaces the logo in the shell only; removing it restores the fallback.
+  const wordmarkSlot = 'Header wordmark for light backgrounds'
+  await page.getByRole('link', { name: 'Branding' }).click()
+  await page.getByLabel(`${wordmarkSlot} file`).setInputFiles('test-results/fixtures/logo.svg')
+  await confirmPassword(page)
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Publish branding?' }).getByRole('button', { name: 'Publish' }).click()
+  await confirmPassword(page)
+  await expect(shellLogo).toHaveAttribute('src', /assets\/wordmark\?/)
+  await page.getByRole('button', { name: `Remove ${wordmarkSlot}` }).click()
+  await confirmPassword(page)
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Publish branding?' }).getByRole('button', { name: 'Publish' }).click()
+  await confirmPassword(page)
+  await expect(shellLogo).toHaveAttribute('src', /assets\/logo\?/)
 
   // The login page, in a fresh context: same logo, brand colour, no heading, no help text.
   const ctx = await browser.newContext()

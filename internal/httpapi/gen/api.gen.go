@@ -463,9 +463,11 @@ func (e AuditStatusState) Valid() bool {
 
 // Defines values for BrandingAssetKind.
 const (
-	Favicon  BrandingAssetKind = "favicon"
-	Logo     BrandingAssetKind = "logo"
-	LogoDark BrandingAssetKind = "logo_dark"
+	Favicon      BrandingAssetKind = "favicon"
+	Logo         BrandingAssetKind = "logo"
+	LogoDark     BrandingAssetKind = "logo_dark"
+	Wordmark     BrandingAssetKind = "wordmark"
+	WordmarkDark BrandingAssetKind = "wordmark_dark"
 )
 
 // Valid indicates whether the value is a known member of the BrandingAssetKind enum.
@@ -476,6 +478,10 @@ func (e BrandingAssetKind) Valid() bool {
 	case Logo:
 		return true
 	case LogoDark:
+		return true
+	case Wordmark:
+		return true
+	case WordmarkDark:
 		return true
 	default:
 		return false
@@ -2690,7 +2696,11 @@ type Branding struct {
 	Tokens       BrandTokenSet `json:"tokens"`
 
 	// Version Opaque version of the published branding (changes on publish).
-	Version string `json:"version"`
+	Version         string  `json:"version"`
+	WordmarkDarkUrl *string `json:"wordmark_dark_url"`
+
+	// WordmarkUrl Custom header wordmark; null means the header falls back to the logo, then the built-in wordmark.
+	WordmarkUrl *string `json:"wordmark_url"`
 }
 
 // BrandingAdmin defines model for BrandingAdmin.
@@ -2746,7 +2756,11 @@ type BrandingDraftView struct {
 	Tokens       BrandTokenSet `json:"tokens"`
 
 	// Version Opaque version of the published branding (changes on publish).
-	Version string `json:"version"`
+	Version         string  `json:"version"`
+	WordmarkDarkUrl *string `json:"wordmark_dark_url"`
+
+	// WordmarkUrl Custom header wordmark; null means the header falls back to the logo, then the built-in wordmark.
+	WordmarkUrl *string `json:"wordmark_url"`
 }
 
 // BrandingPreview defines model for BrandingPreview.
@@ -6653,13 +6667,13 @@ type ServerInterface interface {
 	// GetBrandingAdmin Published and draft branding
 	// (GET /admin/branding)
 	GetBrandingAdmin(w http.ResponseWriter, r *http.Request)
-	// DeleteBrandingAsset Remove a draft logo or favicon
+	// DeleteBrandingAsset Remove a draft logo, header wordmark or favicon
 	// (DELETE /admin/branding/assets/{kind})
 	DeleteBrandingAsset(w http.ResponseWriter, r *http.Request, kind BrandingKindParam)
 	// GetDraftBrandingAsset Download a draft branding image for the preview
 	// (GET /admin/branding/assets/{kind})
 	GetDraftBrandingAsset(w http.ResponseWriter, r *http.Request, kind BrandingKindParam, params GetDraftBrandingAssetParams)
-	// UploadBrandingAsset Upload a logo or favicon into the draft
+	// UploadBrandingAsset Upload a logo, header wordmark or favicon into the draft
 	// (PUT /admin/branding/assets/{kind})
 	UploadBrandingAsset(w http.ResponseWriter, r *http.Request, kind BrandingKindParam)
 	// DiscardBrandingDraft Discard the draft
@@ -29254,13 +29268,13 @@ type StrictServerInterface interface {
 	// GetBrandingAdmin Published and draft branding
 	// (GET /admin/branding)
 	GetBrandingAdmin(ctx context.Context, request GetBrandingAdminRequestObject) (GetBrandingAdminResponseObject, error)
-	// DeleteBrandingAsset Remove a draft logo or favicon
+	// DeleteBrandingAsset Remove a draft logo, header wordmark or favicon
 	// (DELETE /admin/branding/assets/{kind})
 	DeleteBrandingAsset(ctx context.Context, request DeleteBrandingAssetRequestObject) (DeleteBrandingAssetResponseObject, error)
 	// GetDraftBrandingAsset Download a draft branding image for the preview
 	// (GET /admin/branding/assets/{kind})
 	GetDraftBrandingAsset(ctx context.Context, request GetDraftBrandingAssetRequestObject) (GetDraftBrandingAssetResponseObject, error)
-	// UploadBrandingAsset Upload a logo or favicon into the draft
+	// UploadBrandingAsset Upload a logo, header wordmark or favicon into the draft
 	// (PUT /admin/branding/assets/{kind})
 	UploadBrandingAsset(ctx context.Context, request UploadBrandingAssetRequestObject) (UploadBrandingAssetResponseObject, error)
 	// DiscardBrandingDraft Discard the draft

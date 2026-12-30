@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { test, expect, login, readState, CLIENT_PASSWORD, SHOTS } from './helpers'
+import { test, expect, login, loginAdmin, signOut, readState, CLIENT_PASSWORD, SHOTS } from './helpers'
 import { makePdf, makePng } from './fixtures'
 import fs from 'node:fs'
 import type { Page } from '@playwright/test'
@@ -130,4 +130,44 @@ test('preview text and download', async ({ page }) => {
   expect(d.suggestedFilename()).toBe('meeting-notes.txt')
   const p = await d.path()
   expect(fs.readFileSync(p, 'utf8')).toContain('Second line.')
+})
+
+test('show and hide the folder tree, and move around with it', async ({ page }) => {
+  const st = readState()
+  const toggle = page.getByRole('button', { name: 'Folder tree', exact: true })
+  const tree = page.getByRole('tree', { name: 'Folders' })
+  const item = (name: string) => tree.getByRole('treeitem', { name, exact: true })
+  await expect(tree).toBeVisible()
+
+  await toggle.click()
+  await expect(tree).toHaveCount(0)
+  await page.reload()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(item(st.projectName!)).toHaveAttribute('aria-selected', 'true')
+
+  await item('Drawings').click()
+  await expect(page).toHaveURL(/\/files\/Drawings$/)
+  await expect(item('Drawings')).toHaveAttribute('aria-selected', 'true')
+  await expect(rowOf(page, 'meeting-notes.txt')).toBeVisible()
+  await item(st.projectName!).click()
+  await expect(page).toHaveURL(/\/files\/?$/)
+  await expect(rowOf(page, 'report.pdf')).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/files-tree.png` })
+})
+
+test('browse all projects, each as a folder', async ({ page }) => {
+  const st = readState()
+  await signOut(page)
+  await loginAdmin(page)
+  await page.getByRole('link', { name: 'Browse all projects' }).click()
+  await expect(page).toHaveURL(/\/browse/)
+  await expect(page.getByRole('heading', { name: 'All projects' })).toBeVisible()
+
+  await page.getByRole('tree', { name: 'Folders' }).getByRole('treeitem', { name: st.projectName!, exact: true }).click()
+  await expect(rowOf(page, 'Drawings')).toBeVisible()
+  await rowOf(page, 'Drawings').dblclick()
+  await expect(page).toHaveURL(/\/browse\?.*path=Drawings/)
+  await expect(rowOf(page, 'meeting-notes.txt')).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/browse-all.png` })
 })

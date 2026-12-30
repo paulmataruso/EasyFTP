@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { ApiError, client, unwrap } from '../../api/client'
+import type { QueryClient } from '@tanstack/react-query'
 import type { components } from '../../api/schema'
 import { formatBytes, type Node } from './format'
 
@@ -25,6 +26,8 @@ export const keys = {
   folder: (projectId: string, path: string) => ['folder', projectId, path] as const,
   nodes: (projectId: string, parent: string | null, sort: string, order: string) => ['nodes', projectId, parent ?? 'root', sort, order] as const,
   nodesAll: (projectId: string) => ['nodes', projectId] as const,
+  // Client-only: folders just deleted or moved, by id, with the time it happened.
+  treeRemoved: () => ['tree-removed'] as const,
   versions: (nodeId: string) => ['versions', nodeId] as const,
   previewRev: (nodeId: string) => ['preview-rev', nodeId] as const,
   activity: (nodeId: string) => ['activity', nodeId] as const,
@@ -66,6 +69,37 @@ export const fetchNodes = async (projectId: string, parentId: string | null, sor
       params: { path: { project_id: projectId }, query: { parent_id: parentId ?? undefined, sort, order, cursor, limit: 200 } },
     }),
   )
+
+/** The sub-folders of one folder, for the folder tree. The server lists folders first, so stop at the first file. */
+export async function fetchFolders(projectId: string, parentId: string | null) {
+  const folders: Node[] = []
+  let cursor: string | undefined
+  do {
+    const res = await fetchNodes(projectId, parentId, 'name', 'asc', cursor)
+    folders.push(...res.items.filter((n) => n.kind === 'dir'))
+    cursor = res.items[res.items.length - 1]?.kind === 'dir' ? (res.next_cursor ?? undefined) : undefined
+  } while (cursor)
+  return folders
+}
+
+/**
+ * Drops the tree's cached children of folders that are being deleted or moved (and of everything under them),
+ * so that refreshing the listings does not ask the server for a folder that is no longer there.
+ * Removing alone is not enough: a branch that is still on screen would re-create its query, so the
+ * folders are also marked for the tree (see FolderTree) until a newer listing shows them again.
+ */
+export function forgetTreeFolders(qc: QueryClient, ids: readonly string[]) {
+  const gone = new Set<unknown>(ids)
+  const isTree = (key: readonly unknown[]) => key[0] === 'nodes' && key[5] === 'tree'
+  const cached = qc.getQueriesData<Node[]>({ predicate: (q) => isTree(q.queryKey) })
+  for (let size = 0; size !== gone.size; ) {
+    size = gone.size
+    for (const [key, children] of cached) if (gone.has(key[2])) children?.forEach((c) => gone.add(c.id))
+  }
+  const at = Date.now()
+  qc.setQueryData<Record<string, number>>(keys.treeRemoved(), (prev) => ({ ...prev, ...Object.fromEntries([...gone].map((id) => [String(id), at])) }))
+  qc.removeQueries({ predicate: (q) => isTree(q.queryKey) && gone.has(q.queryKey[2]) })
+}
 
 export const fetchUploadConfig = async () => unwrap(await client.GET('/uploads/config'))
 

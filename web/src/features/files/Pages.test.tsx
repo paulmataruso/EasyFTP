@@ -35,7 +35,7 @@ describe('home', () => {
       'GET /recent': { body: { items: [], next_cursor: null } },
     })
     renderAt('/')
-    expect(await screen.findByRole('button', { name: 'Browse all projects' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Browse all projects' })).toBeInTheDocument()
     expect(await screen.findByRole('heading', { name: 'Pinned projects' })).toBeInTheDocument()
     expect(screen.queryByText('Harbor Annex')).toBeNull()
   })

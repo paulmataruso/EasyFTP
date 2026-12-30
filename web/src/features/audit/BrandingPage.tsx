@@ -32,7 +32,7 @@ import { ReauthDialog } from "./ReauthDialog";
 type BrandingAdmin = components["schemas"]["BrandingAdmin"];
 type Branding = components["schemas"]["Branding"];
 type BrandTokens = components["schemas"]["BrandTokens"];
-type Kind = "logo" | "logo_dark" | "favicon";
+type Kind = components["schemas"]["BrandingAssetKind"];
 
 interface Form {
   company_name: string;
@@ -52,6 +52,18 @@ const SLOTS: {
   theme: "light" | "dark";
   favicon?: boolean;
 }[] = [
+  {
+    kind: "wordmark",
+    title: "Header wordmark for light backgrounds",
+    help: "Top left of the portal. SVG or PNG, wide shape. Without one, your logo or the EasyFTP wordmark is shown.",
+    theme: "light",
+  },
+  {
+    kind: "wordmark_dark",
+    title: "Header wordmark for dark backgrounds",
+    help: "Shown in dark theme.",
+    theme: "dark",
+  },
   {
     kind: "logo",
     title: "Logo for light backgrounds",
@@ -247,24 +259,23 @@ function BrandingForm({ data }: { data: BrandingAdmin }) {
   const lightChecks: Check[] = tokens ? checksFor("light", tokens.light) : [];
   const darkChecks: Check[] = tokens ? checksFor("dark", tokens.dark) : [];
 
-  const logoFor = (kind: Kind, theme: "light" | "dark"): string | null => {
-    const draftUrl = data.draft
-      ? kind === "logo"
-        ? data.draft.logo_url
-        : kind === "logo_dark"
-          ? data.draft.logo_dark_url
-          : data.draft.favicon_url
-      : null;
-    if (draftUrl)
-      return `/api/v1/admin/branding/assets/${kind}?variant=original&v=${encodeURIComponent(data.draft!.version)}`;
-    const pub =
-      kind === "logo"
-        ? data.published.logo_url
-        : kind === "logo_dark"
-          ? data.published.logo_dark_url
-          : data.published.favicon_url;
-    return pub ?? (theme === "dark" ? (data.published.logo_url ?? null) : null);
+  // The image uploaded into this slot (the draft once there is one, else what is live).
+  const ownImage = (kind: Kind): string | null => {
+    // Draft URLs carry a content hash, so a replaced image is fetched again.
+    return (data.draft ?? data.published)[`${kind}_url`] ?? null;
   };
+  // What a sign-in or favicon slot shows: a missing dark logo falls back to the light one.
+  const logoFor = (kind: Kind, theme: "light" | "dark"): string | null =>
+    ownImage(kind) ?? (theme === "dark" ? ownImage("logo") : null);
+  // What the portal header shows, mirroring the fallback order in branding.ts.
+  const headerFor = (theme: "light" | "dark"): string =>
+    theme === "light"
+      ? (ownImage("wordmark") ?? ownImage("logo") ?? "/wordmark.svg")
+      : (ownImage("wordmark_dark") ??
+        ownImage("wordmark") ??
+        ownImage("logo_dark") ??
+        ownImage("logo") ??
+        "/wordmark-dark.svg");
 
   return (
     <>
@@ -302,13 +313,17 @@ function BrandingForm({ data }: { data: BrandingAdmin }) {
             </section>
 
             <section className="group" aria-labelledby="lg-h">
-              <h2 id="lg-h">Logo and favicon</h2>
+              <h2 id="lg-h">Wordmark, logo and favicon</h2>
               {SLOTS.map((slot) => (
                 <LogoSlot
                   key={slot.kind}
                   slot={slot}
-                  src={logoFor(slot.kind, slot.theme)}
-                  hasImage={!!logoFor(slot.kind, slot.theme)}
+                  src={
+                    slot.kind === "wordmark" || slot.kind === "wordmark_dark"
+                      ? headerFor(slot.theme)
+                      : logoFor(slot.kind, slot.theme)
+                  }
+                  hasImage={!!ownImage(slot.kind)}
                   onChanged={() => {
                     carriedEdits = form;
                     void qc.invalidateQueries({ queryKey: KEY });
@@ -441,6 +456,7 @@ function BrandingForm({ data }: { data: BrandingAdmin }) {
                       theme === "light" ? "logo" : "logo_dark",
                       theme,
                     )}
+                    header={headerFor(theme)}
                   />
                 ),
             )}
@@ -709,11 +725,13 @@ function PreviewFrame({
   tokens,
   form,
   logo,
+  header,
 }: {
   theme: "light" | "dark";
   tokens?: BrandTokens;
   form: Form;
   logo: string | null;
+  header: string;
 }) {
   const sfx = theme === "dark" ? "-dark" : "";
   const style = tokens
@@ -755,7 +773,7 @@ function PreviewFrame({
         <div className="mini">
           <div className="mini__side">
             <div className="mini__brand">
-              {logo ? <img src={logo} alt="" /> : <b>{name}</b>}
+              <img src={header} alt="" />
             </div>
             <div className="mini__new">
               <Icon name="plus" />

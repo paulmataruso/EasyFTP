@@ -2,12 +2,15 @@
 
 import { useBranding } from '../branding'
 
-/** The company logo for the current theme. Both images render; CSS shows the one matching data-theme. */
-export function BrandLogo({ compact = false, alt }: { compact?: boolean; alt?: string }) {
+/**
+ * The company logo for the current theme; `header` picks the app header wordmark instead of the sign-in logo.
+ * Both images render; CSS shows the one matching data-theme.
+ */
+export function BrandLogo({ header = false, alt }: { header?: boolean; alt?: string }) {
   const b = useBranding()
   const name = alt ?? b.companyName
-  const light = compact ? b.markUrl : b.logoUrl
-  const dark = compact ? b.markUrl : b.logoDarkUrl
+  const light = header ? b.wordmarkUrl : b.logoUrl
+  const dark = header ? b.wordmarkDarkUrl : b.logoDarkUrl
   if (light === dark) return <img className="logo" src={light} alt={name} />
   return (
     <>

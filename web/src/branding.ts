@@ -13,8 +13,9 @@ export interface Branding {
   logoUrl: string;
   /** Dark-theme logo; equals logoUrl when none was uploaded. */
   logoDarkUrl: string;
-  /** Compact mark for the narrow sidebar; the uploaded logo when one exists. */
-  markUrl: string;
+  /** App header wordmark: the uploaded wordmark, else the uploaded logo, else the EasyFTP wordmark. */
+  wordmarkUrl: string;
+  wordmarkDarkUrl: string;
   supportLine: { text: string; email?: string; phone?: string } | null;
 }
 
@@ -23,7 +24,8 @@ const DEFAULTS: Branding = {
   tagline: "",
   logoUrl: "/logo.svg",
   logoDarkUrl: "/logo-dark.svg",
-  markUrl: "/mark.svg",
+  wordmarkUrl: "/wordmark.svg",
+  wordmarkDarkUrl: "/wordmark-dark.svg",
   supportLine: null,
 };
 
@@ -80,7 +82,13 @@ async function fetchBranding(): Promise<boolean> {
       tagline: (data.tagline ?? "").trim(),
       logoUrl: data.logo_url ?? DEFAULTS.logoUrl,
       logoDarkUrl: data.logo_dark_url ?? data.logo_url ?? DEFAULTS.logoDarkUrl,
-      markUrl: data.logo_url ?? DEFAULTS.markUrl,
+      wordmarkUrl: data.wordmark_url ?? data.logo_url ?? DEFAULTS.wordmarkUrl,
+      wordmarkDarkUrl:
+        data.wordmark_dark_url ??
+        data.wordmark_url ??
+        data.logo_dark_url ??
+        data.logo_url ??
+        DEFAULTS.wordmarkDarkUrl,
       supportLine:
         email || phone
           ? {

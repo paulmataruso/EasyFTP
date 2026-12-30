@@ -3734,7 +3734,7 @@ paths:
   /admin/branding/assets/{kind}:
     put:
       operationId: uploadBrandingAsset
-      summary: "Upload a logo or favicon into the draft"
+      summary: "Upload a logo, header wordmark or favicon into the draft"
       description: "SVG or PNG. Raster variants (w480, h64, ico, apple-touch) are derived server-side under decode-bomb limits."
       tags: [branding]
       x-phase: 8
@@ -3784,7 +3784,7 @@ paths:
         "404": {$ref: '#/components/responses/NotFound'}
     delete:
       operationId: deleteBrandingAsset
-      summary: "Remove a draft logo or favicon"
+      summary: "Remove a draft logo, header wordmark or favicon"
       tags: [branding]
       x-phase: 8
       x-authz: "capability branding.manage"
@@ -4713,6 +4713,8 @@ components:
         support_phone: {type: [string, 'null']}
         logo_url: {type: [string, "null"], description: "URL of GET /branding/assets/logo, with a content-hash query for cache busting."}
         logo_dark_url: {type: [string, 'null']}
+        wordmark_url: {type: [string, 'null'], description: "Custom header wordmark; null means the header falls back to the logo, then the built-in wordmark."}
+        wordmark_dark_url: {type: [string, 'null']}
         favicon_url: {type: [string, 'null']}
         apple_touch_icon_url: {type: [string, 'null']}
         brand_color: {type: string, description: "As entered by the admin (#RRGGBB)."}
@@ -4740,7 +4742,7 @@ components:
       type: object
       required: [tokens, contrast_checks, adjustments]
       properties: {tokens: {$ref: '#/components/schemas/BrandTokenSet'}, contrast_checks: {type: array, items: {$ref: '#/components/schemas/ContrastCheck'}}, adjustments: {type: array, items: {$ref: '#/components/schemas/BrandAdjustment'}}}
-    BrandingAssetKind: {type: string, enum: [logo, logo_dark, favicon]}
+    BrandingAssetKind: {type: string, enum: [logo, logo_dark, favicon, wordmark, wordmark_dark]}
     BrandingAssetUpload:
       type: object
       required: [file]

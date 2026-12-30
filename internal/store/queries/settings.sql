@@ -27,30 +27,38 @@ SELECT * FROM app.branding_state WHERE state = @state;
 
 -- name: UpsertBrandingState :one
 INSERT INTO app.branding_state (state, company_name, tagline, support_email, support_phone, email_footer,
-  brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, updated_by)
+  brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id,
+  wordmark_asset_id, wordmark_dark_asset_id, updated_by)
 VALUES (@state, @company_name, sqlc.narg('tagline'), sqlc.narg('support_email'), sqlc.narg('support_phone'),
   sqlc.narg('email_footer'), @brand_color, sqlc.narg('logo_asset_id'), sqlc.narg('logo_dark_asset_id'),
-  sqlc.narg('favicon_asset_id'), sqlc.narg('updated_by'))
+  sqlc.narg('favicon_asset_id'), sqlc.narg('wordmark_asset_id'), sqlc.narg('wordmark_dark_asset_id'),
+  sqlc.narg('updated_by'))
 ON CONFLICT (state) DO UPDATE SET
   company_name = EXCLUDED.company_name, tagline = EXCLUDED.tagline, support_email = EXCLUDED.support_email,
   support_phone = EXCLUDED.support_phone, email_footer = EXCLUDED.email_footer, brand_color = EXCLUDED.brand_color,
   logo_asset_id = EXCLUDED.logo_asset_id, logo_dark_asset_id = EXCLUDED.logo_dark_asset_id,
-  favicon_asset_id = EXCLUDED.favicon_asset_id, updated_by = EXCLUDED.updated_by, updated_at = now()
+  favicon_asset_id = EXCLUDED.favicon_asset_id,
+  wordmark_asset_id = EXCLUDED.wordmark_asset_id, wordmark_dark_asset_id = EXCLUDED.wordmark_dark_asset_id,
+  updated_by = EXCLUDED.updated_by, updated_at = now()
 RETURNING *;
 
 -- name: PublishBranding :one
 -- Copies the draft over the published row and bumps the published version.
 INSERT INTO app.branding_state (state, company_name, tagline, support_email, support_phone, email_footer,
-  brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, version, updated_by)
+  brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id,
+  wordmark_asset_id, wordmark_dark_asset_id, version, updated_by)
 SELECT 'published', d.company_name, d.tagline, d.support_email, d.support_phone, d.email_footer,
   d.brand_color, d.logo_asset_id, d.logo_dark_asset_id, d.favicon_asset_id,
+  d.wordmark_asset_id, d.wordmark_dark_asset_id,
   COALESCE((SELECT version FROM app.branding_state WHERE state = 'published'), 0) + 1, sqlc.narg('updated_by')
 FROM app.branding_state d WHERE d.state = 'draft'
 ON CONFLICT (state) DO UPDATE SET
   company_name = EXCLUDED.company_name, tagline = EXCLUDED.tagline, support_email = EXCLUDED.support_email,
   support_phone = EXCLUDED.support_phone, email_footer = EXCLUDED.email_footer, brand_color = EXCLUDED.brand_color,
   logo_asset_id = EXCLUDED.logo_asset_id, logo_dark_asset_id = EXCLUDED.logo_dark_asset_id,
-  favicon_asset_id = EXCLUDED.favicon_asset_id, version = EXCLUDED.version,
+  favicon_asset_id = EXCLUDED.favicon_asset_id,
+  wordmark_asset_id = EXCLUDED.wordmark_asset_id, wordmark_dark_asset_id = EXCLUDED.wordmark_dark_asset_id,
+  version = EXCLUDED.version,
   updated_by = EXCLUDED.updated_by, updated_at = now()
 RETURNING *;
 

@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import type { MenuEntry } from '../../components/ui'
 import { client } from '../../api/client'
-import { errorMessage, keys, messageForCode, nodeApi, summarize } from './api'
+import { errorMessage, forgetTreeFolders, keys, messageForCode, nodeApi, summarize } from './api'
 import { allows, allowsAll, canDownload, contentUrl, type Node } from './format'
 import { DeleteDialog, FolderPickerDialog, RenameDialog } from './NodeDialogs'
 import { useToast } from '../../components/ui'
@@ -101,6 +101,7 @@ export function useNodeActions(): NodeActions {
   const transfer = (kind: 'move' | 'copy', nodes: Node[]) => async (folderId: string | null) => {
     const ids = nodes.map((n) => n.id)
     const r = kind === 'move' ? await nodeApi.move(ids, folderId) : await nodeApi.copy(ids, folderId)
+    if (kind === 'move') forgetTreeFolders(qc, ids)
     const s = summarize(r, kind === 'move' ? 'Moved' : 'Copied', ids.length)
     refresh(nodes[0]?.project_id)
     notify.show({ message: s.message, icon: s.failed > 0 ? 'triangle-alert' : 'circle-check' })

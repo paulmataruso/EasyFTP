@@ -15,6 +15,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/recent/, 'Recent'],
   [/^\/starred/, 'Starred'],
   [/^\/search/, 'Search'],
+  [/^\/browse/, 'All projects'],
   [/^\/trash/, 'Trash'],
   [/^\/shares/, 'Shared links'],
   [/^\/team/, 'Team'],

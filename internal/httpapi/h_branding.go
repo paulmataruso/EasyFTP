@@ -119,10 +119,19 @@ func (s *Server) brandingBody(ctx context.Context, q *sqlc.Queries, st sqlc.AppB
 	if err != nil {
 		return gen.Branding{}, branding.Derived{}, err
 	}
+	word, err := s.assetOf(ctx, q, st.WordmarkAssetID)
+	if err != nil {
+		return gen.Branding{}, branding.Derived{}, err
+	}
+	wordDark, err := s.assetOf(ctx, q, st.WordmarkDarkAssetID)
+	if err != nil {
+		return gen.Branding{}, branding.Derived{}, err
+	}
 	toks, d := tokenSet(st.BrandColor)
 	out := gen.Branding{CompanyName: st.CompanyName, BrandColor: st.BrandColor, Tagline: nullText(st.Tagline),
 		SupportEmail: nullText(st.SupportEmail), SupportPhone: nullText(st.SupportPhone), Tokens: toks, Version: version,
-		LogoUrl: assetURL(base, "logo", logo, ""), LogoDarkUrl: assetURL(base, "logo_dark", dark, "")}
+		LogoUrl: assetURL(base, "logo", logo, ""), LogoDarkUrl: assetURL(base, "logo_dark", dark, ""),
+		WordmarkUrl: assetURL(base, "wordmark", word, ""), WordmarkDarkUrl: assetURL(base, "wordmark_dark", wordDark, "")}
 	if fav.ok {
 		if fav.row.MimeType == "image/svg+xml" {
 			out.FaviconUrl = assetURL(base, "favicon", fav, "")
@@ -164,6 +173,7 @@ func (s *Server) draftView(ctx context.Context, q *sqlc.Queries, st sqlc.AppBran
 	cs, as := checksOf(d)
 	return gen.BrandingDraftView{CompanyName: b.CompanyName, BrandColor: b.BrandColor, Tagline: b.Tagline, SupportEmail: b.SupportEmail,
 		SupportPhone: b.SupportPhone, EmailFooter: nullText(st.EmailFooter), LogoUrl: b.LogoUrl, LogoDarkUrl: b.LogoDarkUrl,
+		WordmarkUrl: b.WordmarkUrl, WordmarkDarkUrl: b.WordmarkDarkUrl,
 		FaviconUrl: b.FaviconUrl, AppleTouchIconUrl: b.AppleTouchIconUrl, Tokens: b.Tokens, Version: b.Version,
 		ContrastChecks: &cs, Adjustments: &as}, nil
 }
@@ -265,6 +275,10 @@ func assetKindID(st sqlc.AppBrandingState, kind string) pgtype.UUID {
 		return st.LogoDarkAssetID
 	case "favicon":
 		return st.FaviconAssetID
+	case "wordmark":
+		return st.WordmarkAssetID
+	case "wordmark_dark":
+		return st.WordmarkDarkAssetID
 	}
 	return pgtype.UUID{}
 }
@@ -419,7 +433,8 @@ func draftOrClone(ctx context.Context, q *sqlc.Queries) (sqlc.AppBrandingState, 
 func saveDraft(ctx context.Context, q *sqlc.Queries, d sqlc.AppBrandingState, by pgtype.UUID) (sqlc.AppBrandingState, error) {
 	return q.UpsertBrandingState(ctx, sqlc.UpsertBrandingStateParams{State: "draft", CompanyName: d.CompanyName, Tagline: d.Tagline,
 		SupportEmail: d.SupportEmail, SupportPhone: d.SupportPhone, EmailFooter: d.EmailFooter, BrandColor: d.BrandColor,
-		LogoAssetID: d.LogoAssetID, LogoDarkAssetID: d.LogoDarkAssetID, FaviconAssetID: d.FaviconAssetID, UpdatedBy: by})
+		LogoAssetID: d.LogoAssetID, LogoDarkAssetID: d.LogoDarkAssetID, FaviconAssetID: d.FaviconAssetID,
+		WordmarkAssetID: d.WordmarkAssetID, WordmarkDarkAssetID: d.WordmarkDarkAssetID, UpdatedBy: by})
 }
 
 // optText applies an optional nullable text field: nil leaves it, "" clears.
@@ -533,6 +548,10 @@ func (s *Server) DeleteBrandingAsset(ctx context.Context, req gen.DeleteBranding
 			d.LogoDarkAssetID = pgtype.UUID{}
 		case "favicon":
 			d.FaviconAssetID = pgtype.UUID{}
+		case "wordmark":
+			d.WordmarkAssetID = pgtype.UUID{}
+		case "wordmark_dark":
+			d.WordmarkDarkAssetID = pgtype.UUID{}
 		default:
 			return errNotFound()
 		}
@@ -643,6 +662,12 @@ func (s *Server) UploadBrandingAsset(ctx context.Context, req gen.UploadBranding
 			d.LogoDarkAssetID = origID
 		case "favicon":
 			d.FaviconAssetID = origID
+		case "wordmark":
+			d.WordmarkAssetID = origID
+		case "wordmark_dark":
+			d.WordmarkDarkAssetID = origID
+		default:
+			return errNotFound()
 		}
 		saved, err := saveDraft(ctx, q, d, actorUUID(ctx))
 		if err != nil {
@@ -712,13 +737,14 @@ func brandingAuditValue(st sqlc.AppBrandingState) map[string]any {
 	}
 	return map[string]any{"company_name": st.CompanyName, "brand_color": st.BrandColor, "tagline": st.Tagline.String,
 		"support_email": st.SupportEmail.String, "support_phone": st.SupportPhone.String, "email_footer": st.EmailFooter.String,
-		"logo_asset": asset(st.LogoAssetID), "logo_dark_asset": asset(st.LogoDarkAssetID), "favicon_asset": asset(st.FaviconAssetID)}
+		"logo_asset": asset(st.LogoAssetID), "logo_dark_asset": asset(st.LogoDarkAssetID), "favicon_asset": asset(st.FaviconAssetID),
+		"wordmark_asset": asset(st.WordmarkAssetID), "wordmark_dark_asset": asset(st.WordmarkDarkAssetID)}
 }
 
 func brandingChangedFields(a, b sqlc.AppBrandingState) []string {
 	am, bm := brandingAuditValue(a), brandingAuditValue(b)
 	out := []string{}
-	for _, k := range []string{"company_name", "brand_color", "tagline", "support_email", "support_phone", "email_footer", "logo_asset", "logo_dark_asset", "favicon_asset"} {
+	for _, k := range []string{"company_name", "brand_color", "tagline", "support_email", "support_phone", "email_footer", "logo_asset", "logo_dark_asset", "favicon_asset", "wordmark_asset", "wordmark_dark_asset"} {
 		if am[k] != bm[k] {
 			out = append(out, k)
 		}

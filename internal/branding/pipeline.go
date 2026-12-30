@@ -23,7 +23,7 @@ type Processed struct {
 	Trimmed  bool
 }
 
-// Process runs the upload pipeline for kind (logo, logo_dark, favicon): sniff
+// Process runs the upload pipeline for kind (logo, logo_dark, wordmark, wordmark_dark, favicon): sniff
 // the real type from the bytes (never the client's header), sanitise SVG or
 // decode and re-encode raster images (PNG, JPEG, WebP), trim empty margins and
 // derive the variants. Anything else is ErrUnsupported.

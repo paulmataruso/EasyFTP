@@ -740,6 +740,16 @@ func TestBrandingDraftUploadPublishFlow(t *testing.T) {
 		t.Fatalf("ico: %v", rec.Header())
 	}
 
+	// Header wordmark: its own slot, independent of the sign-in logo.
+	wm := settingsPNG(t, 300, 80, image.Rect(0, 0, 300, 80), color.NRGBA{1, 2, 3, 255})
+	for _, kind := range []string{"wordmark", "wordmark_dark"} {
+		expect(t, settingsUpload(c, kind, "w.png", wm), 200, "")
+		expect(t, c.do("GET", "/admin/branding/assets/"+kind, nil), 200, "")
+	}
+	expect(t, c.do("DELETE", "/admin/branding/assets/wordmark_dark", nil), 204, "")
+	// An unknown slot is refused rather than stored as an orphan.
+	expect(t, settingsUpload(c, "foo", "w.png", wm), 404, "not_found")
+
 	// Publish.
 	before := w.audits("admin.branding.changed")
 	rec = c.do("POST", "/admin/branding/publish", nil)
@@ -758,6 +768,10 @@ func TestBrandingDraftUploadPublishFlow(t *testing.T) {
 	if m["company_name"] != "Acme Corp" || !strings.HasPrefix(pubLogo, "/api/v1/branding/assets/logo?v=") || m["favicon_url"] == nil || m["apple_touch_icon_url"] == nil || m["logo_dark_url"] == nil {
 		t.Fatalf("public branding: %v", m)
 	}
+	if wu, _ := m["wordmark_url"].(string); !strings.HasPrefix(wu, "/api/v1/branding/assets/wordmark?v=") || m["wordmark_dark_url"] != nil {
+		t.Fatalf("public wordmark: %v", m)
+	}
+	expect(t, anon.do("GET", "/branding/assets/wordmark", nil), 200, "")
 	// Public asset: immutable with the right v, short otherwise.
 	rec = anon.do("GET", strings.TrimPrefix(pubLogo, "/api/v1"), nil)
 	expect(t, rec, 200, "")

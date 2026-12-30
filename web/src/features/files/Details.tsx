@@ -10,6 +10,7 @@ import { downloadFile } from './actions'
 import { VersionsList } from './Versions'
 import { QueryError, ScanBanner } from './parts'
 import { canDownload, filesLink, hasThumbnail, formatBytes, formatDate, formatDateTime, iconFor, parentPath, previewLink, scanState, thumbnailUrl, typeLabel, type Node } from './format'
+import { usePreviewState } from './hooks'
 
 function ScanValue({ node }: { node: Node }) {
   switch (scanState(node)) {
@@ -71,6 +72,7 @@ function Activity({ node }: { node: Node }) {
 }
 
 export function NodeDetails({ node, location, onClose }: { node: Node; location: string; onClose: () => void }) {
+  const previewState = usePreviewState()
   const [tab, setTab] = useState('details')
   const ic = iconFor(node)
   const isFile = node.kind === 'file'
@@ -119,7 +121,7 @@ export function NodeDetails({ node, location, onClose }: { node: Node; location:
       actions={
         <>
           {isFile ? (
-            <Link className="btn btn--sm" {...previewLink(node.project_id, node.path)}>
+            <Link className="btn btn--sm" {...previewLink(node.project_id, node.path)} state={previewState}>
               Open
             </Link>
           ) : (

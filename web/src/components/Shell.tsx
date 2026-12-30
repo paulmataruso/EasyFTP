@@ -235,7 +235,7 @@ export function Shell() {
       <div className="app app--bare">
         <div className="main">
           <header className="topbar" aria-label="Top bar">
-            <BrandLogo compact />
+            <BrandLogo header />
             <div className="topbar__spacer" />
             <AccountMenu s={s} />
           </header>
@@ -250,7 +250,7 @@ export function Shell() {
     <div className="app">
       <aside className="sidebar" aria-label="Main">
         <div className="sidebar__brand">
-          <BrandLogo compact />
+          <BrandLogo header />
         </div>
         <div className="sidebar__actions">
           <NewMenu />

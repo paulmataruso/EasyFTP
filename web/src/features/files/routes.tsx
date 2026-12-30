@@ -4,8 +4,10 @@ import { createRoute } from '@tanstack/react-router'
 import type { AnyRoute } from '@tanstack/react-router'
 import { shellRoute } from '../../routes/tree'
 import './files.css'
+import { BrowsePage } from './BrowsePage'
 import { FilesRoute } from './FilesPage'
 import { HomePage } from './HomePage'
+import { searchString } from './hooks'
 import { PreviewRoute } from './PreviewPage'
 import { RecentPage } from './RecentPage'
 import { SearchPage } from './SearchPage'
@@ -32,6 +34,17 @@ const filesRoute = createRoute({
   component: FilesRoute,
   validateSearch: (s: Record<string, unknown>): { view?: 'grid' } => (s.view === 'grid' ? { view: 'grid' } : {}),
 })
+const browseRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/browse',
+  component: BrowsePage,
+  validateSearch: (s: Record<string, unknown>): { project?: string; path?: string; view?: 'grid' } => ({
+    ...(typeof s.project === 'string' && s.project ? { project: s.project } : {}),
+    // Always set: the raw value (a number for ?path=2024) is otherwise merged back in underneath.
+    path: searchString(s.path) || undefined,
+    ...(s.view === 'grid' ? { view: 'grid' as const } : {}),
+  }),
+})
 const previewRoute = createRoute({ getParentRoute: () => shellRoute, path: '/p/$projectId/preview/$', component: PreviewRoute })
 
-export const shellRoutes: AnyRoute[] = [homeRoute, recentRoute, starredRoute, searchRoute, trashRoute, filesRoute, previewRoute]
+export const shellRoutes: AnyRoute[] = [homeRoute, recentRoute, starredRoute, searchRoute, trashRoute, filesRoute, browseRoute, previewRoute]

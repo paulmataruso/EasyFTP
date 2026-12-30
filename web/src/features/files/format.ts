@@ -116,6 +116,11 @@ export function previewLink(projectId: string, path: string) {
   return { to: '/p/$projectId/preview/$', params: { projectId, _splat: path.replace(/^\/+/, '') } } as const
 }
 
+/** The same folder inside the cross-project explorer. */
+export function browseLink(projectId: string, path: string) {
+  return { to: '/browse', search: { project: projectId, path: path.replace(/^\/+/, '') || undefined } } as const
+}
+
 export const parentPath = (path: string) => path.replace(/\/[^/]*$/, '')
 
 export const contentUrl = (id: string, disposition: 'attachment' | 'inline' = 'attachment') =>

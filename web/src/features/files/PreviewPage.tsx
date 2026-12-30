@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQuery } from '@tanstack/react-query'
-import { Link, Navigate, useParams } from '@tanstack/react-router'
+import { Link, Navigate, useParams, useRouterState } from '@tanstack/react-router'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { Icon } from '../../components/Icon'
@@ -11,8 +11,8 @@ import { downloadFile } from './actions'
 import { isDesktopApp } from '../../desktop/bridge'
 import { useOpenInApp } from '../../desktop/openInApp'
 import { fetchNodeByPath, keys } from './api'
-import { canDownload, filesLink, iconFor, parentPath, previewUrl, scanState, type Node } from './format'
-import { pathFromSplat } from './hooks'
+import { browseLink, canDownload, filesLink, iconFor, parentPath, previewUrl, scanState, type Node } from './format'
+import { pathFromSplat, type PreviewOrigin } from './hooks'
 import { QueryError, ScanBanner } from './parts'
 import { VersionsList } from './Versions'
 
@@ -114,6 +114,7 @@ const allowsPreview = (n: Node) => n.permissions.includes('download')
 function Viewer({ projectId, path }: { projectId: string; path: string }) {
   const [side, setSide] = useState(true)
   const openInDesktop = useOpenInApp()
+  const fromBrowse = useRouterState({ select: (s) => (s.location.state as PreviewOrigin).fromBrowse })
   const q = useQuery({ queryKey: ['file-node', projectId, path], queryFn: () => fetchNodeByPath(projectId, path) })
   if (q.isPending)
     return (
@@ -135,10 +136,12 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
   const ic = iconFor(node)
   const parent = parentPath(node.path)
   const parentName = node.breadcrumbs[node.breadcrumbs.length - 1]?.name ?? node.project.name
+  const explorer = browseLink(projectId, parent)
+  const back = fromBrowse ? { to: explorer.to, search: { ...explorer.search, view: fromBrowse.view } } : filesLink(projectId, parent)
   return (
     <div className="viewer viewer--shell">
       <header className="viewer__bar" aria-label="Viewer toolbar">
-        <Link className="icon-btn" {...filesLink(projectId, parent)} aria-label={`Back to ${parentName}`}>
+        <Link className="icon-btn" {...back} aria-label={`Back to ${parentName}`}>
           <Icon name="chevron-left" size="lg" />
         </Link>
         <div className="viewer__title">

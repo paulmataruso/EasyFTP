@@ -2496,12 +2496,12 @@ export interface paths {
         /** Download a draft branding image for the preview */
         get: operations["getDraftBrandingAsset"];
         /**
-         * Upload a logo or favicon into the draft
+         * Upload a logo, header wordmark or favicon into the draft
          * @description SVG or PNG. Raster variants (w480, h64, ico, apple-touch) are derived server-side under decode-bomb limits.
          */
         put: operations["uploadBrandingAsset"];
         post?: never;
-        /** Remove a draft logo or favicon */
+        /** Remove a draft logo, header wordmark or favicon */
         delete: operations["deleteBrandingAsset"];
         options?: never;
         head?: never;
@@ -3019,6 +3019,9 @@ export interface components {
             /** @description URL of GET /branding/assets/logo, with a content-hash query for cache busting. */
             logo_url?: string | null;
             logo_dark_url?: string | null;
+            /** @description Custom header wordmark; null means the header falls back to the logo, then the built-in wordmark. */
+            wordmark_url?: string | null;
+            wordmark_dark_url?: string | null;
             favicon_url?: string | null;
             apple_touch_icon_url?: string | null;
             /** @description As entered by the admin (#RRGGBB). */
@@ -3056,7 +3059,7 @@ export interface components {
             adjustments: components["schemas"]["BrandAdjustment"][];
         };
         /** @enum {string} */
-        BrandingAssetKind: "logo" | "logo_dark" | "favicon";
+        BrandingAssetKind: "logo" | "logo_dark" | "favicon" | "wordmark" | "wordmark_dark";
         BrandingAssetUpload: {
             /**
              * Format: binary

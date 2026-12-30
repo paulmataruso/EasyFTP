@@ -37,20 +37,22 @@ type AppBrandingAsset struct {
 }
 
 type AppBrandingState struct {
-	State           string
-	CompanyName     string
-	Tagline         pgtype.Text
-	SupportEmail    pgtype.Text
-	SupportPhone    pgtype.Text
-	EmailFooter     pgtype.Text
-	BrandColor      string
-	LogoAssetID     pgtype.UUID
-	LogoDarkAssetID pgtype.UUID
-	FaviconAssetID  pgtype.UUID
-	Version         int32
-	CreatedAt       pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
-	UpdatedBy       pgtype.UUID
+	State               string
+	CompanyName         string
+	Tagline             pgtype.Text
+	SupportEmail        pgtype.Text
+	SupportPhone        pgtype.Text
+	EmailFooter         pgtype.Text
+	BrandColor          string
+	LogoAssetID         pgtype.UUID
+	LogoDarkAssetID     pgtype.UUID
+	FaviconAssetID      pgtype.UUID
+	Version             int32
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+	UpdatedBy           pgtype.UUID
+	WordmarkAssetID     pgtype.UUID
+	WordmarkDarkAssetID pgtype.UUID
 }
 
 type AppClient struct {

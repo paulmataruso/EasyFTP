@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router'
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react'
 import {
   Breadcrumbs,
@@ -16,6 +16,7 @@ import {
   Skeleton,
   Tiles,
   type Column,
+  type Crumb,
   type SortState,
   type TileItem,
   DropdownMenu,
@@ -24,11 +25,13 @@ import { NotFoundPage } from '../../routes/NotFound'
 import { ApiError } from '../../api/client'
 import { downloadFile, useNodeActions } from './actions'
 import { fetchNodes, fetchUploadConfig, keys, type FolderContext, type SortKey } from './api'
-import { pathFromSplat, useFolderContext } from './hooks'
+import { FolderTree } from './FolderTree'
+import { pathFromSplat, useFolderContext, usePreviewState, useTreeOpen } from './hooks'
 import { NodeDetails } from './Details'
 import {
   allows,
   allowsAll,
+  browseLink,
   canDownload,
   filesLink,
   formatBytes,
@@ -40,21 +43,53 @@ import {
   type Node,
 } from './format'
 import { NameCell, TileThumb, QueryError } from './parts'
+import { TreeToggle } from './TreeToggle'
 import { collectDropped, startUploads } from './startUploads'
 
 const SORT_COLUMNS: Record<string, SortKey> = { name: 'name', modified: 'modified', size: 'size' }
 
 export function FilesRoute() {
   const params = useParams({ strict: false }) as { projectId?: string; _splat?: string }
+  const projectId = params.projectId!
   const path = pathFromSplat(params._splat)
+  const navigate = useNavigate()
+  const [treeOpen, setTreeOpen] = useTreeOpen()
+  // The tree sits outside the keyed folder view so it keeps its expanded folders while you move around.
+  const root = useFolderContext(projectId, '')
+  const folder = useFolderContext(projectId, path)
   return (
-    <>
-      <FilesPage key={`${params.projectId}:${path}`} projectId={params.projectId!} path={path} />
-    </>
+    <div className="workspace">
+      {treeOpen && root.data && (
+        <FolderTree
+          projects={[{ id: projectId, name: root.data.name, permissions: root.data.permissions }]}
+          current={{ projectId, path: folder.data?.path ?? path }}
+          onOpen={(id, p) => void navigate(filesLink(id, p))}
+          onClose={() => setTreeOpen(false)}
+        />
+      )}
+      <FolderView
+        key={`${projectId}:${path}`}
+        projectId={projectId}
+        path={path}
+        folderLink={(p) => filesLink(projectId, p)}
+        treeOpen={treeOpen}
+        onTreeOpen={setTreeOpen}
+      />
+    </div>
   )
 }
 
-function FilesPage({ projectId, path }: { projectId: string; path: string }) {
+interface ViewProps {
+  /** Where opening a folder (or a crumb) goes: the file browser or the cross-project explorer. */
+  folderLink: (path: string) => ReturnType<typeof filesLink> | ReturnType<typeof browseLink>
+  treeOpen: boolean
+  onTreeOpen: (open: boolean) => void
+  /** Crumbs above the project. */
+  leadCrumbs?: Crumb[]
+}
+
+/** One folder's file list and details panel. Its parent provides the `.workspace` row. */
+export function FolderView({ projectId, path, ...rest }: ViewProps & { projectId: string; path: string }) {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as { view?: string }
   const view = search.view === 'grid' ? 'grid' : 'list'
@@ -69,6 +104,7 @@ function FilesPage({ projectId, path }: { projectId: string; path: string }) {
       </div>
     )
   if (folder.isError) {
+    // NotFoundPage brings its own .page.
     if (folder.error instanceof ApiError && folder.error.status === 404) return <NotFoundPage />
     return (
       <div className="page">
@@ -78,11 +114,12 @@ function FilesPage({ projectId, path }: { projectId: string; path: string }) {
   }
   return (
     <Browser
+      {...rest}
       ctx={folder.data}
       view={view}
       sort={sort}
       onSort={setSort}
-      onView={(v) => void navigate({ to: '.', search: { view: v === 'grid' ? 'grid' : undefined } as never })}
+      onView={(v) => void navigate({ to: '.', search: ((prev: object) => ({ ...prev, view: v === 'grid' ? 'grid' : undefined })) as never })}
     />
   )
 }
@@ -95,8 +132,11 @@ const DROP_NOTE: Record<'prompt' | 'replace' | 'keep_both' | 'skip', string> = {
   skip: 'Files with the same name are skipped.',
 }
 
-function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view: 'list' | 'grid'; sort: SortState; onSort: (s: SortState) => void; onView: (v: 'list' | 'grid') => void }) {
+type BrowserProps = ViewProps & { ctx: FolderContext; view: 'list' | 'grid'; sort: SortState; onSort: (s: SortState) => void; onView: (v: 'list' | 'grid') => void }
+
+function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTreeOpen, leadCrumbs = [] }: BrowserProps) {
   const navigate = useNavigate()
+  const router = useRouter()
   const actions = useNodeActions()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [detailsOpen, setDetailsOpen] = useState(true)
@@ -124,9 +164,10 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
   const destination = [...ctx.crumbs.map((c) => c.name), ...(ctx.folderId ? [ctx.name] : [])].join(' › ')
   const location = destination
 
+  const previewState = usePreviewState()
   const open = useCallback(
-    (n: Node) => void navigate(n.kind === 'dir' ? filesLink(ctx.projectId, n.path) : previewLink(ctx.projectId, n.path)),
-    [navigate, ctx.projectId],
+    (n: Node) => void navigate(n.kind === 'dir' ? folderLink(n.path) : { ...previewLink(ctx.projectId, n.path), state: previewState }),
+    [navigate, folderLink, ctx.projectId, previewState],
   )
 
   useEffect(() => {
@@ -211,11 +252,13 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
     }
   })
 
-  const hrefOf = (p: string) => `/p/${ctx.projectId}/files${p.split('/').map(encodeURIComponent).join('/')}`
-  const crumbItems = ctx.crumbs.map((c) => ({ label: c.name, href: hrefOf(c.path), onClick: () => void navigate(filesLink(ctx.projectId, c.path)) }))
+  const crumbItems = [
+    ...leadCrumbs,
+    ...ctx.crumbs.map((c) => ({ label: c.name, href: router.buildLocation(folderLink(c.path)).href, onClick: () => void navigate(folderLink(c.path)) })),
+  ]
 
   return (
-    <div className="workspace">
+    <>
       <section
         className="content"
         aria-label="Files"
@@ -228,6 +271,7 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
         onDrop={onDrop}
       >
         <div className="page-head">
+          <TreeToggle open={treeOpen} onChange={onTreeOpen} />
           <Breadcrumbs items={crumbItems} current={ctx.name} />
           <div className="page-head__actions">
             <Seg
@@ -376,7 +420,7 @@ function Browser({ ctx, view, sort, onSort, onView }: { ctx: FolderContext; view
         {actions.dialogs}
       </section>
       {detailsNode && <NodeDetails key={detailsNode.id} node={detailsNode} location={location} onClose={() => setDetailsOpen(false)} />}
-    </div>
+    </>
   )
 }
 

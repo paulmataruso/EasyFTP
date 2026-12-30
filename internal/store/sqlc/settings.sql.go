@@ -88,7 +88,7 @@ func (q *Queries) GetBrandingAsset(ctx context.Context, id pgtype.UUID) (AppBran
 
 const getBrandingState = `-- name: GetBrandingState :one
 
-SELECT state, company_name, tagline, support_email, support_phone, email_footer, brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, version, created_at, updated_at, updated_by FROM app.branding_state WHERE state = $1
+SELECT state, company_name, tagline, support_email, support_phone, email_footer, brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, version, created_at, updated_at, updated_by, wordmark_asset_id, wordmark_dark_asset_id FROM app.branding_state WHERE state = $1
 `
 
 // Branding -------------------------------------------------------------------
@@ -110,6 +110,8 @@ func (q *Queries) GetBrandingState(ctx context.Context, state string) (AppBrandi
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.WordmarkAssetID,
+		&i.WordmarkDarkAssetID,
 	)
 	return i, err
 }
@@ -286,18 +288,22 @@ func (q *Queries) ListSettingsSections(ctx context.Context) ([]AppSetting, error
 
 const publishBranding = `-- name: PublishBranding :one
 INSERT INTO app.branding_state (state, company_name, tagline, support_email, support_phone, email_footer,
-  brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, version, updated_by)
+  brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id,
+  wordmark_asset_id, wordmark_dark_asset_id, version, updated_by)
 SELECT 'published', d.company_name, d.tagline, d.support_email, d.support_phone, d.email_footer,
   d.brand_color, d.logo_asset_id, d.logo_dark_asset_id, d.favicon_asset_id,
+  d.wordmark_asset_id, d.wordmark_dark_asset_id,
   COALESCE((SELECT version FROM app.branding_state WHERE state = 'published'), 0) + 1, $1
 FROM app.branding_state d WHERE d.state = 'draft'
 ON CONFLICT (state) DO UPDATE SET
   company_name = EXCLUDED.company_name, tagline = EXCLUDED.tagline, support_email = EXCLUDED.support_email,
   support_phone = EXCLUDED.support_phone, email_footer = EXCLUDED.email_footer, brand_color = EXCLUDED.brand_color,
   logo_asset_id = EXCLUDED.logo_asset_id, logo_dark_asset_id = EXCLUDED.logo_dark_asset_id,
-  favicon_asset_id = EXCLUDED.favicon_asset_id, version = EXCLUDED.version,
+  favicon_asset_id = EXCLUDED.favicon_asset_id,
+  wordmark_asset_id = EXCLUDED.wordmark_asset_id, wordmark_dark_asset_id = EXCLUDED.wordmark_dark_asset_id,
+  version = EXCLUDED.version,
   updated_by = EXCLUDED.updated_by, updated_at = now()
-RETURNING state, company_name, tagline, support_email, support_phone, email_footer, brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, version, created_at, updated_at, updated_by
+RETURNING state, company_name, tagline, support_email, support_phone, email_footer, brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, version, created_at, updated_at, updated_by, wordmark_asset_id, wordmark_dark_asset_id
 `
 
 // Copies the draft over the published row and bumps the published version.
@@ -319,6 +325,8 @@ func (q *Queries) PublishBranding(ctx context.Context, updatedBy pgtype.UUID) (A
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.WordmarkAssetID,
+		&i.WordmarkDarkAssetID,
 	)
 	return i, err
 }
@@ -356,30 +364,36 @@ func (q *Queries) UpdateSettingsSection(ctx context.Context, arg UpdateSettingsS
 
 const upsertBrandingState = `-- name: UpsertBrandingState :one
 INSERT INTO app.branding_state (state, company_name, tagline, support_email, support_phone, email_footer,
-  brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, updated_by)
+  brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id,
+  wordmark_asset_id, wordmark_dark_asset_id, updated_by)
 VALUES ($1, $2, $3, $4, $5,
   $6, $7, $8, $9,
-  $10, $11)
+  $10, $11, $12,
+  $13)
 ON CONFLICT (state) DO UPDATE SET
   company_name = EXCLUDED.company_name, tagline = EXCLUDED.tagline, support_email = EXCLUDED.support_email,
   support_phone = EXCLUDED.support_phone, email_footer = EXCLUDED.email_footer, brand_color = EXCLUDED.brand_color,
   logo_asset_id = EXCLUDED.logo_asset_id, logo_dark_asset_id = EXCLUDED.logo_dark_asset_id,
-  favicon_asset_id = EXCLUDED.favicon_asset_id, updated_by = EXCLUDED.updated_by, updated_at = now()
-RETURNING state, company_name, tagline, support_email, support_phone, email_footer, brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, version, created_at, updated_at, updated_by
+  favicon_asset_id = EXCLUDED.favicon_asset_id,
+  wordmark_asset_id = EXCLUDED.wordmark_asset_id, wordmark_dark_asset_id = EXCLUDED.wordmark_dark_asset_id,
+  updated_by = EXCLUDED.updated_by, updated_at = now()
+RETURNING state, company_name, tagline, support_email, support_phone, email_footer, brand_color, logo_asset_id, logo_dark_asset_id, favicon_asset_id, version, created_at, updated_at, updated_by, wordmark_asset_id, wordmark_dark_asset_id
 `
 
 type UpsertBrandingStateParams struct {
-	State           string
-	CompanyName     string
-	Tagline         pgtype.Text
-	SupportEmail    pgtype.Text
-	SupportPhone    pgtype.Text
-	EmailFooter     pgtype.Text
-	BrandColor      string
-	LogoAssetID     pgtype.UUID
-	LogoDarkAssetID pgtype.UUID
-	FaviconAssetID  pgtype.UUID
-	UpdatedBy       pgtype.UUID
+	State               string
+	CompanyName         string
+	Tagline             pgtype.Text
+	SupportEmail        pgtype.Text
+	SupportPhone        pgtype.Text
+	EmailFooter         pgtype.Text
+	BrandColor          string
+	LogoAssetID         pgtype.UUID
+	LogoDarkAssetID     pgtype.UUID
+	FaviconAssetID      pgtype.UUID
+	WordmarkAssetID     pgtype.UUID
+	WordmarkDarkAssetID pgtype.UUID
+	UpdatedBy           pgtype.UUID
 }
 
 func (q *Queries) UpsertBrandingState(ctx context.Context, arg UpsertBrandingStateParams) (AppBrandingState, error) {
@@ -394,6 +408,8 @@ func (q *Queries) UpsertBrandingState(ctx context.Context, arg UpsertBrandingSta
 		arg.LogoAssetID,
 		arg.LogoDarkAssetID,
 		arg.FaviconAssetID,
+		arg.WordmarkAssetID,
+		arg.WordmarkDarkAssetID,
 		arg.UpdatedBy,
 	)
 	var i AppBrandingState
@@ -412,6 +428,8 @@ func (q *Queries) UpsertBrandingState(ctx context.Context, arg UpsertBrandingSta
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+		&i.WordmarkAssetID,
+		&i.WordmarkDarkAssetID,
 	)
 	return i, err
 }

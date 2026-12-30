@@ -123,6 +123,45 @@ describe('branding page', () => {
     expect(await screen.findByText('Logo for light backgrounds updated')).toBeInTheDocument()
   })
 
+  it('sets the header wordmark and clears it back to the default', async () => {
+    const user = userEvent.setup()
+    let custom = false
+    const draft = () => ({ ...published, version: 'draft', wordmark_url: custom ? '/api/v1/admin/branding/assets/wordmark?v=abc' : null })
+    const calls = mockApi(session(), {
+      'GET /admin/branding': () => ({ body: admin({ draft: draft(), has_unpublished_changes: true }) }),
+      ...preview,
+      'PUT /admin/branding/assets/wordmark': () => {
+        custom = true
+        return { body: draft() }
+      },
+      'DELETE /admin/branding/assets/wordmark': () => {
+        custom = false
+        return { status: 204 }
+      },
+    })
+    renderAt('/admin/branding')
+    const title = 'header wordmark for light backgrounds'
+    const current = () => screen.getByRole('img', { name: `Current ${title}` })
+    await screen.findByDisplayValue('Northgate Construction')
+    // Nothing uploaded and no dark logo: the header falls back to the company logo.
+    expect(current()).toHaveAttribute('src', published.logo_url)
+    expect(screen.queryByRole('button', { name: `Remove Header wordmark for light backgrounds` })).not.toBeInTheDocument()
+    await user.upload(screen.getByLabelText('Header wordmark for light backgrounds file'), new File(['<svg/>'], 'w.svg', { type: 'image/svg+xml' }))
+    expect(await screen.findByText('Header wordmark for light backgrounds updated')).toBeInTheDocument()
+    await waitFor(() => expect(current()).toHaveAttribute('src', '/api/v1/admin/branding/assets/wordmark?v=abc'))
+    await user.click(screen.getByRole('button', { name: 'Remove Header wordmark for light backgrounds' }))
+    expect(await screen.findByText('Header wordmark for light backgrounds removed')).toBeInTheDocument()
+    await waitFor(() => expect(current()).not.toHaveAttribute('src', '/api/v1/admin/branding/assets/wordmark?v=abc'))
+    expect(calls.some((c) => c.method === 'DELETE' && c.path === '/admin/branding/assets/wordmark')).toBe(true)
+  })
+
+  it('previews the default EasyFTP wordmark when there is no logo or wordmark', async () => {
+    mockApi(session(), { 'GET /admin/branding': { body: admin({ published: { ...published, logo_url: null } }) }, ...preview })
+    renderAt('/admin/branding')
+    expect(await screen.findByRole('img', { name: 'Current header wordmark for light backgrounds' })).toHaveAttribute('src', '/wordmark.svg')
+    expect(screen.getByRole('img', { name: 'Current header wordmark for dark backgrounds' })).toHaveAttribute('src', '/wordmark-dark.svg')
+  })
+
   it('rejects a non-image logo', async () => {
     const user = userEvent.setup({ applyAccept: false })
     mockApi(session(), { 'GET /admin/branding': { body: admin() }, ...preview })
