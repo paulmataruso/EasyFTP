@@ -26,6 +26,7 @@ file.restored file.purged file.renamed file.moved file.copied file.version.creat
 file.version.purged file.office.opened file.office.saved file.office.save_failed
 file.conversion.requested file.conversion.completed file.conversion.failed
 file.signature.requested file.signature.viewed file.signature.signed file.signature.declined file.signature.canceled
+file.encrypted_share.requested file.encrypted_share.opened file.encrypted_share.revoked file.encrypted_share.failed
 file.scan.completed file.scan.skipped file.download.override_scan file.change.detected
 folder.created folder.deleted folder.restored folder.renamed folder.moved folder.copied folder.permissions.changed
 share.link.created share.link.updated share.link.revoked share.link.expired share.link.accessed share.password.failed

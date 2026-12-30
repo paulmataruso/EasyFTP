@@ -118,13 +118,13 @@ func TestTextPreview(t *testing.T) {
 func TestKindAndPrune(t *testing.T) {
 	for _, c := range [][3]string{{"application/pdf", "a.pdf", "pdf"}, {"image/png", "a.png", "image"}, {"text/plain", "a.txt", "text"},
 		{"application/octet-stream", "a.log", "text"}, {"application/vnd.openxmlformats-officedocument.wordprocessingml.document", "a.docx", "none"},
-		{"image/vnd.dxf", "a.dxf", "cad2d"}, {"text/plain", "A.DXF", "cad2d"},
+		{"image/vnd.dxf", "a.dxf", "cad2d"}, {"image/vnd.dwg", "a.dwg", "cad2d_converted"}, {"", "A.DGN", "cad2d_converted"},
+		{"application/octet-stream", "a.rvt", "cad_info"}, {"text/plain", "A.DXF", "cad2d"},
 		{"model/stl", "a.stl", "model3d"}, {"application/octet-stream", "a.obj", "model3d"},
 		{"text/plain", "a.step", "model3d"}, {"text/plain", "a.stp", "model3d"},
 		{"model/iges", "a.iges", "model3d"}, {"application/octet-stream", "a.IGS", "model3d"},
 		{"text/plain", "a.ifc", "bim"},
-		{"model/vnd.dwf", "a.dwf", "dwf"}, {"application/octet-stream", "a.dwfx", "dwf"},
-		{"application/octet-stream", "a.dwg", "none"}, {"application/octet-stream", "a.rvt", "none"}} {
+		{"model/vnd.dwf", "a.dwf", "dwf"}, {"application/octet-stream", "a.dwfx", "dwf"}} {
 		if got := preview.Kind(c[0], c[1]); got != c[2] {
 			t.Errorf("%v: %s", c, got)
 		}

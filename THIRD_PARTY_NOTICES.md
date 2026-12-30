@@ -10,6 +10,16 @@ AGPL-3.0-only with additional terms under sections 7.3(b) and 13.1, by Nicola Mu
 
 GNU AGPL v3, by Ascensio System SIA. Runs as the `documentserver` service for in-browser Office editing and file conversion; EasyFTP talks to it only over its HTTP API and loads its editor script in the browser from that server. ONLYOFFICE is a trademark of Ascensio System SIA; EasyFTP is not affiliated with, endorsed by or sponsored by it. The image bundles further third-party components under their own licences (see the image). Corresponding Source: https://github.com/ONLYOFFICE/DocumentServer
 
+## CAD converter sidecar (`easyftp-cadconvert` image, separate container)
+
+EasyFTP's own `cadconvert` server (AGPL-3.0-only) runs these as separate programs on the drawings it is given; nothing is linked into the `easyftp` binary.
+
+| Component | Licence | Notes |
+|---|---|---|
+| GNU LibreDWG 0.15 (`dwg2dxf`), Copyright Free Software Foundation, Inc. | GPL-3.0-or-later | built unmodified from the release tarball. The licence is in the image at `/usr/share/licenses/libredwg/` and the Corresponding Source at `/usr/src/libredwg/libredwg-source.tar.xz` (see `deploy/cadconvert/SOURCE.txt`). Upstream: https://www.gnu.org/software/libredwg/ |
+| GDAL 3.10 (`ogr2ogr`, Alpine `gdal-tools`) | MIT, and others for bundled parts | unmodified Alpine package; its dependencies (PROJ, GEOS, SQLite, OpenBLAS and more) are permissively licensed or LGPL. Source from Alpine and https://github.com/OSGeo/gdal |
+| Alpine Linux base packages | MIT, GPL-2.0-only (busybox, apk-tools), others | as above |
+
 ## Container images
 
 | Component | Licence | Notes |
@@ -53,6 +63,8 @@ GNU AGPL v3, by Ascensio System SIA. Runs as the `documentserver` service for in
 | github.com/phpdave11/gofpdi | MIT |
 | github.com/pkg/errors | BSD-2-Clause |
 | github.com/pressly/goose/v3 | MIT |
+| github.com/richardlehane/mscfb (Revit file information) | Apache-2.0 |
+| github.com/richardlehane/msoleps | Apache-2.0 |
 | github.com/signintech/gopdf | MIT |
 | github.com/spf13/cobra | Apache-2.0 |
 | github.com/spf13/pflag | BSD-3-Clause |

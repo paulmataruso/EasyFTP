@@ -55,6 +55,22 @@ type AppBrandingState struct {
 	WordmarkDarkAssetID pgtype.UUID
 }
 
+type AppCadJob struct {
+	ID               pgtype.UUID
+	ProjectID        pgtype.UUID
+	NodeID           pgtype.UUID
+	ContentKey       string
+	ConverterVersion string
+	Status           string
+	ErrorCode        pgtype.Text
+	RequestedBy      pgtype.UUID
+	Attempts         int32
+	NextAttemptAt    pgtype.Timestamptz
+	LeaseUntil       pgtype.Timestamptz
+	CreatedAt        pgtype.Timestamptz
+	FinishedAt       pgtype.Timestamptz
+}
+
 type AppClient struct {
 	ID                    pgtype.UUID
 	Name                  string
@@ -113,6 +129,31 @@ type AppEmailOutbox struct {
 	CreatedAt     pgtype.Timestamptz
 	DedupeKey     pgtype.Text
 	LockedUntil   pgtype.Timestamptz
+}
+
+type AppEncryptedShare struct {
+	ID              pgtype.UUID
+	ProjectID       pgtype.UUID
+	NodeID          pgtype.UUID
+	SourceVersionNo int32
+	SourceSha256    []byte
+	CreatedBy       pgtype.UUID
+	RecipientEmail  string
+	Message         pgtype.Text
+	CodeHash        string
+	Status          string
+	EmailSent       bool
+	ExpiresAt       pgtype.Timestamptz
+	MaxOpens        int32
+	OpenCount       int32
+	FailedAttempts  int32
+	LockedUntil     pgtype.Timestamptz
+	SizeBytes       int64
+	CipherBytes     int64
+	BlobDeletedAt   pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	OpenedAt        pgtype.Timestamptz
+	RevokedAt       pgtype.Timestamptz
 }
 
 type AppFileNode struct {

@@ -90,6 +90,10 @@ volumes:
   documentserver_lib: {}
   documentserver_logs: {}
   documentserver_fonts: {}
+  # Holds only the Unix socket between worker and cadconvert.
+  cadconvert_run:
+    driver: local
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,uid=10001,gid=10001,mode=0755"}
 
 services:
   postgres:
@@ -220,6 +224,8 @@ services:
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/audit_signing_key:/config/secrets/audit_signing_key:ro
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/session_key:/config/secrets/session_key:ro
       - ${EASYFTP_CONFIG_DIR:-/srv/easyftp/config}/secrets/office_jwt_secret:/config/secrets/office_jwt_secret:ro
+      # DWG and DGN conversion: the sidecar's socket.
+      - cadconvert_run:/run/cadconvert:ro
     tmpfs: [/tmp]
     depends_on:
       postgres:
@@ -362,6 +368,33 @@ services:
       retries: 6
       start_period: 5m
     networks: [office, office_web]
+
+  # DWG and DGN to DXF (deploy/cadconvert). It runs C parsers with a history of memory
+  # safety bugs on untrusted files, so it gets nothing: no network at all, no secrets, no
+  # data volume, a read-only root, no capabilities, hard resource limits. The worker sends
+  # a drawing over the Unix socket in cadconvert_run and receives the DXF. After every job
+  # it kills all other processes in the container. Check with scripts/check-cadconvert.sh.
+  cadconvert:
+    <<: *hardening
+    image: easyftp-cadconvert:dev
+    pull_policy: never
+    network_mode: none
+    user: "10001:10001"
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    cpus: 2
+    pids_limit: 64
+    volumes:
+      - cadconvert_run:/run/cadconvert
+    # Scratch: one input (100 MB at most) and one DXF (200 MB at most); counts against mem_limit.
+    tmpfs:
+      - /tmp:size=512m,uid=10001,gid=10001,mode=0700,noexec,nosuid,nodev
+    healthcheck:
+      test: ["CMD", "cadconvert", "-healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
 
   clamav:
     image: clamav/clamav:1.5@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56

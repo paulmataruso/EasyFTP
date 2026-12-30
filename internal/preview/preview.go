@@ -57,7 +57,7 @@ type Previewer struct {
 }
 
 // Kind is the API preview_kind of a file: pdf, image, cad2d, model3d, bim, dwf,
-// text or none. CAD kinds are chosen by extension, ahead of the text MIME rule:
+// cad2d_converted (DWG, DGN), cad_info (RVT), text or none. CAD kinds are chosen by extension, ahead of the text MIME rule:
 // their MIME types are unreliable and ASCII DXF, STEP or IFC files are often
 // sniffed as text/plain.
 func Kind(mimeType, name string) string {
@@ -78,6 +78,10 @@ func Kind(mimeType, name string) string {
 		return "bim"
 	case ".dwf", ".dwfx":
 		return "dwf"
+	case ".dwg", ".dgn":
+		return "cad2d_converted"
+	case ".rvt":
+		return "cad_info"
 	}
 	switch {
 	case strings.HasPrefix(m, "text/") || m == "application/json" || m == "application/xml" || m == "application/x-yaml":

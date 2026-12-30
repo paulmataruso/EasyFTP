@@ -34,6 +34,7 @@ web:
 images:
 	docker build -t easyftp:dev --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) .
 	docker build -t easyftp-web:dev -f deploy/web/Dockerfile .
+	docker build -t easyftp-cadconvert:dev -f deploy/cadconvert/Dockerfile .
 
 # The easyftp command for the host (init, apply, backup, restore, admin). Copied out of the
 # easyftp:dev image that `make images` built, so a server needs only Docker; without that

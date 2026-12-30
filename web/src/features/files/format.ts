@@ -128,6 +128,9 @@ export const contentUrl = (id: string, disposition: 'attachment' | 'inline' = 'a
 /** `rev` busts the browser cache when the file's current content changed (the endpoint ignores unknown query params). */
 export const previewUrl = (id: string, rev?: string) => `/api/v1/files/${id}/preview${rev ? `?rev=${encodeURIComponent(rev)}` : ''}`
 export const thumbnailUrl = (id: string) => `/api/v1/files/${id}/thumbnail`
+/** The DXF the server converted from a DWG or DGN file. */
+export const cadPreviewContentUrl = (id: string) => `/api/v1/files/${id}/cad-preview/content`
+export const cadThumbnailUrl = (id: string) => `/api/v1/files/${id}/cad-info/thumbnail`
 
 /** The server makes thumbnails for images only (PDFs and other types show their file-type icon). */
 export const hasThumbnail = (n: Node) => n.kind === 'file' && canDownload(n) && n.preview_kind === 'image'

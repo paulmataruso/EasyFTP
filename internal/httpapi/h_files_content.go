@@ -141,6 +141,7 @@ type filesServe struct {
 	rangeH   string
 	inm      string
 	transfer string // empty: no transfer row or terminal event (previews)
+	etag     string // empty: the node content's
 }
 
 func filesETag(n files.Node) string {
@@ -161,7 +162,11 @@ func (r *filesServe) serve(w http.ResponseWriter) error {
 	h := w.Header()
 	h.Set("Content-Type", r.ctype)
 	h.Set("Content-Disposition", filesDisposition(r.dispKind, r.node.Name))
-	h.Set("ETag", filesETag(r.node))
+	etag := r.etag
+	if etag == "" {
+		etag = filesETag(r.node)
+	}
+	h.Set("ETag", etag)
 	filesHardeningHeaders(h)
 	if r.dispKind == "inline" && strings.HasPrefix(r.ctype, "application/pdf") {
 		// The preview page shows PDFs in an iframe with the browser's built-in
@@ -400,22 +405,14 @@ func (s *Server) PreviewFile(ctx context.Context, req gen.PreviewFileRequestObje
 	if _, err := s.filesGate(ctx, n, false); err != nil {
 		return nil, err
 	}
-	proj, err := svc.GetProject(ctx, n.ProjectID)
-	if err != nil {
-		return nil, filesErr(err)
-	}
 	f, err := s.filesOpenForRead(ctx, svc, n)
 	if err != nil {
 		return nil, err
 	}
-	sess := auditlog.FromContext(ctx).SessionID
-	if !filesPreviewGrant(sess+"|"+ids.String(n.ID), s.now()) {
-		ev := filesEvent(ctx, "file.previewed", audit.OutcomeSuccess, proj, n, "")
-		if err := auditlog.Standalone(ctx, s.d.DB, s.d.Audit, ev); err != nil {
-			f.Close()
-			filesPreviewGrantDrop(sess + "|" + ids.String(n.ID))
-			return nil, mapErr(err)
-		}
+	proj, err := s.filesAuditPreview(ctx, svc, n)
+	if err != nil {
+		f.Close()
+		return nil, err
 	}
 	rangeH, inm := "", ""
 	if req.Params.Range != nil {

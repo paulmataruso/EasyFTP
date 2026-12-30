@@ -33,6 +33,7 @@ var layoutSpecs = []dirSpec{
 	{[]string{"data", "homes", "empty"}, 0o550, "app"},
 	{[]string{"data", "branding"}, 0o750, "app"},
 	{[]string{"data", "previews"}, 0o750, "app"},
+	{[]string{"data", "encrypted"}, 0o750, "app"},
 	// postgres:18-alpine runs as UID/GID 70 and only chowns PGDATA, not its parent (the mount point).
 	{[]string{"postgres"}, 0o700, "pg"},
 	{[]string{"logs"}, 0o755, "root"},

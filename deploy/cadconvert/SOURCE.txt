@@ -1,0 +1,16 @@
+This image contains dwg2dxf from GNU LibreDWG, licensed under the GNU General
+Public License, version 3 or later (see COPYING beside this file). It is built
+unmodified from the release tarball kept in this image at
+
+    /usr/src/libredwg/libredwg-source.tar.xz
+
+with the configure and make commands of deploy/cadconvert/Dockerfile in the
+EasyFTP repository. Upstream: https://www.gnu.org/software/libredwg/
+
+To copy the source out of the image:
+
+    id=$(docker create easyftp-cadconvert:dev)
+    docker cp "$id":/usr/src/libredwg/libredwg-source.tar.xz .
+    docker rm "$id"
+
+Anyone who received this image from you may ask you for that source.

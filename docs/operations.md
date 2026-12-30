@@ -17,7 +17,7 @@ sudo make up DIR=/srv/easyftp
 make ps DIR=/srv/easyftp
 ```
 
-`make images` rebuilds the `easyftp:dev` and `easyftp-web:dev` images; `make up` recreates the containers that changed. Database migrations run automatically: the one-shot `migrate` service runs before `app` starts, and `app` and `worker` wait for it. You do not run `easyftp migrate` yourself.
+`make images` rebuilds the `easyftp:dev`, `easyftp-web:dev` and `easyftp-cadconvert:dev` images; `make up` recreates the containers that changed. Database migrations run automatically: the one-shot `migrate` service runs before `app` starts, and `app` and `worker` wait for it. You do not run `easyftp migrate` yourself.
 
 The host `bin/easyftp` command is copied out of the image by `make init` and `make cli`. After an upgrade run `make cli` so the host command matches the server (`./bin/easyftp version` shows the version and commit). `backup` and `restore` refuse a backup whose schema is newer than the binary, so keep them in step.
 
@@ -189,7 +189,7 @@ This deletes all files, databases and users. Take a backup and copy it off the h
 ```sh
 sudo make down DIR=/srv/easyftp          # stop and remove containers
 docker volume rm easyftp_caddy_data easyftp_caddy_config easyftp_clamav_db
-docker image rm easyftp:dev easyftp-web:dev
+docker image rm easyftp:dev easyftp-web:dev easyftp-cadconvert:dev
 sudo rm -rf /srv/easyftp                 # data, database, secrets, backups
 make desktop-clean                       # only if you built the Windows app
 ```

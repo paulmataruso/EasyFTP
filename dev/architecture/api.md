@@ -41,7 +41,7 @@ Status usage:
 | 401 | No valid session (`unauthenticated`). Login with bad credentials, unknown user, suspended or invited accounts: `invalid_credentials`, always identical (T8) |
 | 403 | **Request-level refusals only**: `csrf_invalid`, `origin_invalid`, `reauth_required` (step-up needed), `password_change_required` (must_change_password is set). 403 is never used for "you may not access this" |
 | 404 | `not_found`: the object does not exist **or the caller may not see or use it** (invariant I3). This also applies to `/admin/*` and `/team/*` routes the caller has no capability for, to nodes in projects without a grant, and to share tokens that are unknown, revoked, expired or out of scope. Each denial is logged as `security.access.denied` (rate limited) |
-| 409 | State conflicts: `name_conflict`, `version_conflict` (stale settings `version`), `quota_exceeded`, `scan_pending`, `scan_error`, `quarantined`, `restore_parent_missing`, `grant_exists`, `master_protected`, `admin_protected`, `role_in_use`, `role_built_in`, `pin_limit`, `sharing_disabled`, `invitation_not_pending`, `verification_running`, `audit_unhealthy`, `would_lock_out_caller`, `client_not_deletable`, `user_not_deletable`, `project_not_deleted`, `version_current`, `code_taken`, `username_taken`, `email_taken` |
+| 409 | State conflicts: `name_conflict`, `version_conflict` (stale settings `version`), `quota_exceeded`, `scan_pending`, `scan_error`, `quarantined`, `restore_parent_missing`, `grant_exists`, `master_protected`, `admin_protected`, `role_in_use`, `role_built_in`, `pin_limit`, `sharing_disabled`, `invitation_not_pending`, `verification_running`, `audit_unhealthy`, `would_lock_out_caller`, `client_not_deletable`, `user_not_deletable`, `project_not_deleted`, `version_current`, `code_taken`, `username_taken`, `email_taken`, `cad_preview_not_ready` |
 | 413 | `payload_too_large`, `file_too_large` |
 | 415 | `unsupported_media_type`, `preview_unsupported` |
 | 416 | `range_not_satisfiable` |
@@ -273,6 +273,10 @@ Phase numbers follow [implementation-plan](implementation-plan.md): 4 identity a
 | POST | `/admin/quarantine/{node_id}/release` | `releaseQuarantined` | files | capability files.access_all, step-up | security.file.released |
 | GET | `/files/{node_id}/content` | `downloadFile` | files | project permission download | file.download.started, file.download.completed, file.download.failed, file.download.interrupted, file.download.override_scan |
 | GET | `/files/{node_id}/preview` | `previewFile` | files | project permission download | file.previewed |
+| GET | `/files/{node_id}/cad-preview` | `getCadPreview` | files | project permission download |  |
+| GET | `/files/{node_id}/cad-preview/content` | `getCadPreviewContent` | files | project permission download | file.previewed |
+| GET | `/files/{node_id}/cad-info` | `getCadInfo` | files | project permission download | file.previewed |
+| GET | `/files/{node_id}/cad-info/thumbnail` | `getCadInfoThumbnail` | files | project permission download | file.previewed |
 | GET | `/files/{node_id}/thumbnail` | `getFileThumbnail` | files | project permission download |  |
 | DELETE | `/jobs/{job_id}` | `cancelJob` | files | job owner (or capability files.access_all) | none |
 | GET | `/jobs/{job_id}` | `getJob` | files | job owner (or capability files.access_all) |  |

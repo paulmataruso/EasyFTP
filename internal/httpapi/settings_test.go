@@ -41,7 +41,8 @@ func (m *settingsMail) Test(_ context.Context, to string) error {
 	m.mu.Unlock()
 	return m.testErr
 }
-func (m *settingsMail) Status(context.Context) (mail.Status, error) { return mail.Status{}, nil }
+func (m *settingsMail) SendNow(context.Context, string, string, map[string]any) error { return nil }
+func (m *settingsMail) Status(context.Context) (mail.Status, error)                   { return mail.Status{}, nil }
 func (m *settingsMail) Retry(ctx context.Context, id pgtype.UUID) (int64, error) {
 	return sqlc.New(m.e.pool).RetryEmail(ctx, id)
 }

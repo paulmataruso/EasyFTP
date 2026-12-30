@@ -44,7 +44,7 @@ func OpenFS(dataRoot string) (*FS, error) {
 	if err := os.MkdirAll(dataRoot, 0o750); err != nil {
 		return nil, err
 	}
-	for _, d := range []string{"projects", "trash", "versions", "quarantine", "staging/tus", "staging/sftpgo-tmp", "previews"} {
+	for _, d := range []string{"projects", "trash", "versions", "quarantine", "staging/tus", "staging/sftpgo-tmp", "previews", "encrypted"} {
 		if err := os.MkdirAll(filepath.Join(dataRoot, d), 0o750); err != nil {
 			return nil, err
 		}

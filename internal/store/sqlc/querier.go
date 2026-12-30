@@ -23,6 +23,7 @@ type Querier interface {
 	// file_nodes_list_* from migration 00024).
 	ChildTotals(ctx context.Context, arg ChildTotalsParams) (ChildTotalsRow, error)
 	ChildTotalsRoot(ctx context.Context, projectID pgtype.UUID) (ChildTotalsRootRow, error)
+	ClaimCADJob(ctx context.Context, leaseSecs int32) (AppCadJob, error)
 	ClaimConversionJob(ctx context.Context, leaseSecs int32) (AppConversionJob, error)
 	// Takes a lease on due rows; concurrent workers skip rows locked by each other and rows under lease.
 	ClaimEmails(ctx context.Context, arg ClaimEmailsParams) ([]ClaimEmailsRow, error)
@@ -31,9 +32,11 @@ type Querier interface {
 	ClearThrottle(ctx context.Context, arg ClearThrottleParams) error
 	// Clears the per-user counter and every ip|user pair counter of one username hash.
 	ClearThrottleForUserKey(ctx context.Context, userKey string) error
+	ConsumeEncryptedShareOpen(ctx context.Context, arg ConsumeEncryptedShareOpenParams) (AppEncryptedShare, error)
 	// Atomically marks a token used; no row means invalid, expired or already used.
 	ConsumeOneTimeToken(ctx context.Context, arg ConsumeOneTimeTokenParams) (AppOneTimeToken, error)
 	ConsumeShareOtp(ctx context.Context, tokenHash []byte) (int64, error)
+	CountActiveEncryptedShares(ctx context.Context, arg CountActiveEncryptedSharesParams) (int64, error)
 	CountChildren(ctx context.Context, id pgtype.UUID) (int64, error)
 	CountClientMembers(ctx context.Context, clientID pgtype.UUID) (int64, error)
 	CountClients(ctx context.Context, status pgtype.Text) (int64, error)
@@ -44,6 +47,7 @@ type Querier interface {
 	CountLiveClientUsersAPI(ctx context.Context, clientID pgtype.UUID) (int64, error)
 	CountNodeVersions(ctx context.Context, nodeID pgtype.UUID) (int64, error)
 	CountOpenSignatureRequests(ctx context.Context, arg CountOpenSignatureRequestsParams) (int64, error)
+	CountPendingCADJobs(ctx context.Context, requestedBy pgtype.UUID) (int64, error)
 	CountPendingConversionJobs(ctx context.Context, requestedBy pgtype.UUID) (int64, error)
 	CountPinnedProjects(ctx context.Context, userID pgtype.UUID) (int64, error)
 	CountProjectNodesForPurge(ctx context.Context, projectID pgtype.UUID) (int64, error)
@@ -80,11 +84,14 @@ type Querier interface {
 	// Hard delete; only valid for users that never did anything (FKs guard the rest).
 	DeleteUser(ctx context.Context, id pgtype.UUID) (int64, error)
 	EmailOutboxStats(ctx context.Context) (EmailOutboxStatsRow, error)
+	EncryptedShareExists(ctx context.Context, id pgtype.UUID) (bool, error)
 	EndOfficeSession(ctx context.Context, arg EndOfficeSessionParams) error
 	// Email outbox and notification recipients.
 	// Idempotent on dedupe_key: a repeated key inserts nothing (0 rows).
 	EnqueueEmail(ctx context.Context, arg EnqueueEmailParams) (int64, error)
+	ExpireEncryptedShares(ctx context.Context, now pgtype.Timestamptz) error
 	ExpireOfficeSession(ctx context.Context, id pgtype.UUID) error
+	FailCADJob(ctx context.Context, arg FailCADJobParams) error
 	FailConversionJob(ctx context.Context, arg FailConversionJobParams) error
 	FailEmail(ctx context.Context, arg FailEmailParams) error
 	// A queued job is cancelled at once; a running one is flagged for its worker.
@@ -115,6 +122,8 @@ type Querier interface {
 	GetBrandingAssetVariant(ctx context.Context, arg GetBrandingAssetVariantParams) (AppBrandingAsset, error)
 	// Branding -------------------------------------------------------------------
 	GetBrandingState(ctx context.Context, state string) (AppBrandingState, error)
+	// SPDX-License-Identifier: AGPL-3.0-only
+	GetCADJob(ctx context.Context, arg GetCADJobParams) (AppCadJob, error)
 	GetClient(ctx context.Context, id pgtype.UUID) (AppClient, error)
 	GetClientByCode(ctx context.Context, code string) (AppClient, error)
 	GetClientMaster(ctx context.Context, clientID pgtype.UUID) (AppUser, error)
@@ -122,6 +131,7 @@ type Querier interface {
 	GetConversionJob(ctx context.Context, id pgtype.UUID) (AppConversionJob, error)
 	GetEmailOutboxStatus(ctx context.Context, id pgtype.UUID) (string, error)
 	GetEmailSettings(ctx context.Context) ([]byte, error)
+	GetEncryptedShare(ctx context.Context, id pgtype.UUID) (AppEncryptedShare, error)
 	GetFolderRule(ctx context.Context, arg GetFolderRuleParams) (AppFolderRule, error)
 	// The invited user plus the client name and the inviter's display name.
 	GetInvitationUserView(ctx context.Context, id pgtype.UUID) (GetInvitationUserViewRow, error)
@@ -189,8 +199,11 @@ type Querier interface {
 	GrantsAPIRevokeWebSession(ctx context.Context, id pgtype.UUID) (pgtype.UUID, error)
 	GrantsAPIUserByUsername(ctx context.Context, username string) (GrantsAPIUserByUsernameRow, error)
 	InsertBrandingAsset(ctx context.Context, arg InsertBrandingAssetParams) (AppBrandingAsset, error)
+	InsertCADJob(ctx context.Context, arg InsertCADJobParams) (int64, error)
 	InsertConversionJob(ctx context.Context, arg InsertConversionJobParams) (AppConversionJob, error)
 	InsertEmailOutbox(ctx context.Context, arg InsertEmailOutboxParams) error
+	// SPDX-License-Identifier: AGPL-3.0-only
+	InsertEncryptedShare(ctx context.Context, arg InsertEncryptedShareParams) (AppEncryptedShare, error)
 	InsertIpRule(ctx context.Context, arg InsertIpRuleParams) (AppIpRule, error)
 	InsertNode(ctx context.Context, arg InsertNodeParams) (AppFileNode, error)
 	InsertNotification(ctx context.Context, arg InsertNotificationParams) error
@@ -235,8 +248,10 @@ type Querier interface {
 	// (single get); keyset on id.
 	ListClientsAPI(ctx context.Context, arg ListClientsAPIParams) ([]ListClientsAPIRow, error)
 	ListConversionJobsByNode(ctx context.Context, sourceNodeID pgtype.UUID) ([]AppConversionJob, error)
+	ListDeadEncryptedShares(ctx context.Context, now pgtype.Timestamptz) ([]pgtype.UUID, error)
 	// Delivery status only: the payload is never selected.
 	ListEmailOutboxPage(ctx context.Context, arg ListEmailOutboxPageParams) ([]ListEmailOutboxPageRow, error)
+	ListEncryptedSharesByNode(ctx context.Context, arg ListEncryptedSharesByNodeParams) ([]AppEncryptedShare, error)
 	ListExpiredQuarantine(ctx context.Context, lim int32) ([]AppQuarantineItem, error)
 	ListExpiredTrash(ctx context.Context, lim int32) ([]AppTrashItem, error)
 	ListFolderRules(ctx context.Context, projectID pgtype.UUID) ([]AppFolderRule, error)
@@ -333,6 +348,8 @@ type Querier interface {
 	MarkAllUserNotificationsRead(ctx context.Context, arg MarkAllUserNotificationsReadParams) (int64, error)
 	// The payload (which may hold tokens) is dropped once delivered.
 	MarkEmailSent(ctx context.Context, id pgtype.UUID) error
+	MarkEncryptedBlobDeleted(ctx context.Context, id pgtype.UUID) error
+	MarkEncryptedShareEmailed(ctx context.Context, id pgtype.UUID) error
 	MarkOfficeSessionChecked(ctx context.Context, id pgtype.UUID) error
 	MarkProjectDeleted(ctx context.Context, id pgtype.UUID) (AppProject, error)
 	MarkQuarantinePurged(ctx context.Context, id pgtype.UUID) error
@@ -352,6 +369,7 @@ type Querier interface {
 	ProjectCountsForClient(ctx context.Context, clientID pgtype.UUID) (ProjectCountsForClientRow, error)
 	// Copies the draft over the published row and bumps the published version.
 	PublishBranding(ctx context.Context, updatedBy pgtype.UUID) (AppBrandingState, error)
+	PurgeCADJobs(ctx context.Context) error
 	PurgeConversionJobs(ctx context.Context) error
 	PurgeEmailOutbox(ctx context.Context, olderThan pgtype.Timestamptz) (int64, error)
 	PurgeOfficeSessions(ctx context.Context) error
@@ -367,15 +385,24 @@ type Querier interface {
 	// Counts a wrong password; the link locks for the lock window once max_attempts is reached.
 	// A failure after an expired lock starts a new count.
 	RegisterSharePasswordFailure(ctx context.Context, arg RegisterSharePasswordFailureParams) (RegisterSharePasswordFailureRow, error)
+	// Gives back an attempt whose code was never checked (the hasher was busy).
+	ReleaseEncryptedShareAttempt(ctx context.Context, id pgtype.UUID) error
 	// Rename or move (also across projects). Descendants are rewritten by RewriteSubtree.
 	RelocateNode(ctx context.Context, arg RelocateNodeParams) (AppFileNode, error)
+	RequeueCADJob(ctx context.Context, arg RequeueCADJobParams) error
 	RequeueConversionJob(ctx context.Context, arg RequeueConversionJobParams) error
 	RequeueScan(ctx context.Context, id pgtype.UUID) error
 	RescheduleEmail(ctx context.Context, arg RescheduleEmailParams) error
+	// Counts a code attempt before the code is checked, so parallel guesses cannot
+	// get past the lockout. No row means the share is locked.
+	ReserveEncryptedShareAttempt(ctx context.Context, arg ReserveEncryptedShareAttemptParams) (AppEncryptedShare, error)
 	ResetSharePasswordFailures(ctx context.Context, id pgtype.UUID) error
+	// Queue a finished job again (a passing failure, or its cached file was pruned).
+	RestartCADJob(ctx context.Context, arg RestartCADJobParams) (int64, error)
 	// Admin retry (retryEmail): a failed or backing-off message is queued again with a fresh attempt budget.
 	RetryEmail(ctx context.Context, id pgtype.UUID) (int64, error)
 	RevokeAllMemberAccess(ctx context.Context, userID pgtype.UUID) (int64, error)
+	RevokeEncryptedShare(ctx context.Context, arg RevokeEncryptedShareParams) (int64, error)
 	RevokeGrantsForPrincipal(ctx context.Context, arg RevokeGrantsForPrincipalParams) (int64, error)
 	RevokeMemberAccess(ctx context.Context, arg RevokeMemberAccessParams) (int64, error)
 	RevokeProjectGrant(ctx context.Context, arg RevokeProjectGrantParams) (AppProjectGrant, error)
@@ -418,6 +445,7 @@ type Querier interface {
 	// Stars and recents ----------------------------------------------------------
 	StarNode(ctx context.Context, arg StarNodeParams) error
 	StarredAmong(ctx context.Context, arg StarredAmongParams) ([]pgtype.UUID, error)
+	SucceedCADJob(ctx context.Context, id pgtype.UUID) error
 	// Only the runner holding the job (same attempt) may complete it.
 	SucceedConversionJob(ctx context.Context, arg SucceedConversionJobParams) (int64, error)
 	SumThrottleFailures(ctx context.Context, arg SumThrottleFailuresParams) (int64, error)

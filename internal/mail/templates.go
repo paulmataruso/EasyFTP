@@ -36,6 +36,10 @@ const (
 	TplSignatureRequest   = "signature_request"
 	TplSignatureSigned    = "signature_signed"
 	TplSignatureDeclined  = "signature_declined"
+	// The two below carry secrets (the key in the link, the code). Send them with
+	// Mailer.SendNow only: the outbox would store them.
+	TplEncryptedShare     = "encrypted_share"
+	TplEncryptedShareCode = "encrypted_share_code"
 )
 
 // Branding is the published branding applied to every message.
@@ -185,6 +189,20 @@ var specs = map[string]spec{
 			"{{if .reason}}Reason given: {{.reason}}{{end}}"},
 		action: "Open files", url: "{{.base}}/p/{{q .project}}/files",
 	},
+	TplEncryptedShare: {
+		subject: "{{.sender}} sent you an encrypted file",
+		lines: []string{"{{.sender}} has sent you an encrypted file through {{.company}}.",
+			"{{if .message}}Message: {{.message}}{{end}}",
+			"To open it you need a one-time code, which {{.sender}} gives you separately. The link expires {{.expires}}."},
+		action: "Open encrypted file", url: "{{.link}}",
+		note: "This link holds the key to the file. Do not forward it. If you did not expect it, ignore this email.",
+	},
+	TplEncryptedShareCode: {
+		subject: "Your code for the file from {{.sender}}",
+		lines: []string{"The one-time code for the encrypted file {{.sender}} sent you is:", "{{.code}}",
+			"Enter it on the page opened by the link in the other email. It stops working {{.expires}}."},
+		note: "Do not share this code. If you did not expect it, ignore this email.",
+	},
 	TplTest: {
 		subject: "{{.company}} test email",
 		lines:   []string{"This is a test message from {{.company}}.", "Email delivery is working."},
@@ -200,7 +218,8 @@ func Names() []string {
 	out = append(out, TplInvitationStaff, TplInvitationClient, TplPasswordReset, TplPasswordChanged, TplNewIPLogin,
 		TplAccountSuspended, TplShareLinkCreated, TplShareDownloaded, TplShareEmailOTP, TplUploadRequestRecvd,
 		TplAuditMismatch, TplKillSwitch, TplTest,
-		TplSignatureRequest, TplSignatureSigned, TplSignatureDeclined)
+		TplSignatureRequest, TplSignatureSigned, TplSignatureDeclined,
+		TplEncryptedShare, TplEncryptedShareCode)
 	return out
 }
 
@@ -260,7 +279,7 @@ func Render(name string, b Branding, payload map[string]any) (Rendered, error) {
 		data[k] = v
 	}
 	data["company"], data["base"], data["support"] = b.CompanyName, b.BaseURL, b.SupportLine
-	v := view{Brand: b, Color: b.Color, Action: sp.action, Code: name == TplShareEmailOTP}
+	v := view{Brand: b, Color: b.Color, Action: sp.action, Code: name == TplShareEmailOTP || name == TplEncryptedShareCode}
 	if !colorRe.MatchString(v.Color) {
 		v.Color = defaultColor
 	}

@@ -12,10 +12,13 @@ import (
 )
 
 // MailService is the slice of internal/mail the settings area needs
-// (*mail.Mailer implements the first three; serve.go adapts SealPassword so
+// (*mail.Mailer implements all but SealPassword; serve.go adapts SealPassword so
 // the session key never enters httpapi). A nil Mail answers 503 `unavailable`.
 type MailService interface {
 	Test(ctx context.Context, to string) error
+	// SendNow sends one templated message immediately, without the outbox
+	// (for content that must not be stored).
+	SendNow(ctx context.Context, to, template string, data map[string]any) error
 	Status(ctx context.Context) (mail.Status, error)
 	Retry(ctx context.Context, id pgtype.UUID) (int64, error)
 	// SealPassword encrypts a secret for storage in the settings document

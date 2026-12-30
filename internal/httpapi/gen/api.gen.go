@@ -536,6 +536,45 @@ func (e BulkItemResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for CadInfoFormat.
+const (
+	Rvt CadInfoFormat = "rvt"
+)
+
+// Valid indicates whether the value is a known member of the CadInfoFormat enum.
+func (e CadInfoFormat) Valid() bool {
+	switch e {
+	case Rvt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CadPreviewStatus.
+const (
+	CadPreviewStatusFailed  CadPreviewStatus = "failed"
+	CadPreviewStatusPending CadPreviewStatus = "pending"
+	CadPreviewStatusReady   CadPreviewStatus = "ready"
+	CadPreviewStatusRunning CadPreviewStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the CadPreviewStatus enum.
+func (e CadPreviewStatus) Valid() bool {
+	switch e {
+	case CadPreviewStatusFailed:
+		return true
+	case CadPreviewStatusPending:
+		return true
+	case CadPreviewStatusReady:
+		return true
+	case CadPreviewStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for Capability.
 const (
 	CapabilityAuditExport          Capability = "audit.export"
@@ -851,6 +890,30 @@ func (e EmailSettingsSmtpSecurity) Valid() bool {
 	}
 }
 
+// Defines values for EncryptedShareStatus.
+const (
+	EncryptedShareStatusExpired EncryptedShareStatus = "expired"
+	EncryptedShareStatusOpened  EncryptedShareStatus = "opened"
+	EncryptedShareStatusRevoked EncryptedShareStatus = "revoked"
+	EncryptedShareStatusSent    EncryptedShareStatus = "sent"
+)
+
+// Valid indicates whether the value is a known member of the EncryptedShareStatus enum.
+func (e EncryptedShareStatus) Valid() bool {
+	switch e {
+	case EncryptedShareStatusExpired:
+		return true
+	case EncryptedShareStatusOpened:
+		return true
+	case EncryptedShareStatusRevoked:
+		return true
+	case EncryptedShareStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FileAccessScope.
 const (
 	FileAccessScopeAllProjects     FileAccessScope = "all_projects"
@@ -1156,14 +1219,16 @@ func (e NodeDownloadBlockedReason) Valid() bool {
 
 // Defines values for NodePreviewKind.
 const (
-	NodePreviewKindBim     NodePreviewKind = "bim"
-	NodePreviewKindCad2d   NodePreviewKind = "cad2d"
-	NodePreviewKindDwf     NodePreviewKind = "dwf"
-	NodePreviewKindImage   NodePreviewKind = "image"
-	NodePreviewKindModel3d NodePreviewKind = "model3d"
-	NodePreviewKindNone    NodePreviewKind = "none"
-	NodePreviewKindPdf     NodePreviewKind = "pdf"
-	NodePreviewKindText    NodePreviewKind = "text"
+	NodePreviewKindBim            NodePreviewKind = "bim"
+	NodePreviewKindCad2d          NodePreviewKind = "cad2d"
+	NodePreviewKindCad2dConverted NodePreviewKind = "cad2d_converted"
+	NodePreviewKindCadInfo        NodePreviewKind = "cad_info"
+	NodePreviewKindDwf            NodePreviewKind = "dwf"
+	NodePreviewKindImage          NodePreviewKind = "image"
+	NodePreviewKindModel3d        NodePreviewKind = "model3d"
+	NodePreviewKindNone           NodePreviewKind = "none"
+	NodePreviewKindPdf            NodePreviewKind = "pdf"
+	NodePreviewKindText           NodePreviewKind = "text"
 )
 
 // Valid indicates whether the value is a known member of the NodePreviewKind enum.
@@ -1172,6 +1237,10 @@ func (e NodePreviewKind) Valid() bool {
 	case NodePreviewKindBim:
 		return true
 	case NodePreviewKindCad2d:
+		return true
+	case NodePreviewKindCad2dConverted:
+		return true
+	case NodePreviewKindCadInfo:
 		return true
 	case NodePreviewKindDwf:
 		return true
@@ -1216,14 +1285,16 @@ func (e NodeDetailDownloadBlockedReason) Valid() bool {
 
 // Defines values for NodeDetailPreviewKind.
 const (
-	NodeDetailPreviewKindBim     NodeDetailPreviewKind = "bim"
-	NodeDetailPreviewKindCad2d   NodeDetailPreviewKind = "cad2d"
-	NodeDetailPreviewKindDwf     NodeDetailPreviewKind = "dwf"
-	NodeDetailPreviewKindImage   NodeDetailPreviewKind = "image"
-	NodeDetailPreviewKindModel3d NodeDetailPreviewKind = "model3d"
-	NodeDetailPreviewKindNone    NodeDetailPreviewKind = "none"
-	NodeDetailPreviewKindPdf     NodeDetailPreviewKind = "pdf"
-	NodeDetailPreviewKindText    NodeDetailPreviewKind = "text"
+	NodeDetailPreviewKindBim            NodeDetailPreviewKind = "bim"
+	NodeDetailPreviewKindCad2d          NodeDetailPreviewKind = "cad2d"
+	NodeDetailPreviewKindCad2dConverted NodeDetailPreviewKind = "cad2d_converted"
+	NodeDetailPreviewKindCadInfo        NodeDetailPreviewKind = "cad_info"
+	NodeDetailPreviewKindDwf            NodeDetailPreviewKind = "dwf"
+	NodeDetailPreviewKindImage          NodeDetailPreviewKind = "image"
+	NodeDetailPreviewKindModel3d        NodeDetailPreviewKind = "model3d"
+	NodeDetailPreviewKindNone           NodeDetailPreviewKind = "none"
+	NodeDetailPreviewKindPdf            NodeDetailPreviewKind = "pdf"
+	NodeDetailPreviewKindText           NodeDetailPreviewKind = "text"
 )
 
 // Valid indicates whether the value is a known member of the NodeDetailPreviewKind enum.
@@ -1232,6 +1303,10 @@ func (e NodeDetailPreviewKind) Valid() bool {
 	case NodeDetailPreviewKindBim:
 		return true
 	case NodeDetailPreviewKindCad2d:
+		return true
+	case NodeDetailPreviewKindCad2dConverted:
+		return true
+	case NodeDetailPreviewKindCadInfo:
 		return true
 	case NodeDetailPreviewKindDwf:
 		return true
@@ -2968,6 +3043,35 @@ type BulkResult struct {
 	Results       []BulkItemResult `json:"results"`
 }
 
+// CadInfo defines model for CadInfo.
+type CadInfo struct {
+	// Application Such as Autodesk Revit.
+	Application  *string       `json:"application,omitempty"`
+	Build        *string       `json:"build,omitempty"`
+	Format       CadInfoFormat `json:"format"`
+	HasThumbnail bool          `json:"has_thumbnail"`
+	Readable     bool          `json:"readable"`
+
+	// Version Release year, such as 2024.
+	Version *string `json:"version,omitempty"`
+}
+
+// CadInfoFormat defines model for CadInfo.Format.
+type CadInfoFormat string
+
+// CadPreview defines model for CadPreview.
+type CadPreview struct {
+	// Detail When failed, a code: too_large, unsupported_file, dgn_v8_unsupported, conversion_failed, timeout, output_too_large, converter_unavailable, disk_full, source_changed, source_missing, scan_pending, scan_error, quarantined or internal_error.
+	Detail *string `json:"detail,omitempty"`
+
+	// RetryAfterSeconds Set while pending or running: how long to wait before asking again.
+	RetryAfterSeconds *int             `json:"retry_after_seconds,omitempty"`
+	Status            CadPreviewStatus `json:"status"`
+}
+
+// CadPreviewStatus defines model for CadPreview.Status.
+type CadPreviewStatus string
+
 // Capability Company-side capabilities. The last five are non-delegable (portal admin only).
 type Capability string
 
@@ -3390,6 +3494,84 @@ type EmailSettings struct {
 
 // EmailSettingsSmtpSecurity defines model for EmailSettings.SmtpSecurity.
 type EmailSettingsSmtpSecurity string
+
+// EncryptedShare defines model for EncryptedShare.
+type EncryptedShare struct {
+	CanRevoke bool `json:"can_revoke"`
+
+	// CreatedAt RFC 3339, always UTC (Z).
+	CreatedAt Timestamp `json:"created_at"`
+	CreatedBy *UserRef  `json:"created_by"`
+	EmailSent bool      `json:"email_sent"`
+
+	// ExpiresAt RFC 3339, always UTC (Z).
+	ExpiresAt Timestamp `json:"expires_at"`
+
+	// Id UUIDv7 identifier. Possessing an ID never grants access (I3).
+	Id       Uuid    `json:"id"`
+	MaxOpens int     `json:"max_opens"`
+	Message  *string `json:"message,omitempty"`
+
+	// NodeId UUIDv7 identifier. Possessing an ID never grants access (I3).
+	NodeId    Uuid `json:"node_id"`
+	OpenCount int  `json:"open_count"`
+
+	// OpenedAt RFC 3339, always UTC (Z).
+	OpenedAt *Timestamp `json:"opened_at,omitempty"`
+
+	// ProjectId UUIDv7 identifier. Possessing an ID never grants access (I3).
+	ProjectId      Uuid   `json:"project_id"`
+	RecipientEmail string `json:"recipient_email"`
+
+	// SizeBytes Plaintext size.
+	SizeBytes int64                `json:"size_bytes"`
+	Status    EncryptedShareStatus `json:"status"`
+}
+
+// EncryptedShareCreate defines model for EncryptedShareCreate.
+type EncryptedShareCreate struct {
+	// EmailCode Also email the code, in a second message. Weaker: one mailbox then holds both.
+	EmailCode *bool `json:"email_code,omitempty"`
+
+	// ExpiresInDays Default 7; lower if the sharing policy says so.
+	ExpiresInDays *int `json:"expires_in_days,omitempty"`
+
+	// MaxOpens Default 5.
+	MaxOpens *int `json:"max_opens,omitempty"`
+
+	// Message Sent and stored in clear, not encrypted.
+	Message        *string `json:"message,omitempty"`
+	RecipientEmail string  `json:"recipient_email"`
+}
+
+// EncryptedShareCreated defines model for EncryptedShareCreated.
+type EncryptedShareCreated struct {
+	// Code XXXX-XXXX. Shown once.
+	Code        string `json:"code"`
+	CodeEmailed bool   `json:"code_emailed"`
+	EmailSent   bool   `json:"email_sent"`
+
+	// Id UUIDv7 identifier. Possessing an ID never grants access (I3).
+	Id Uuid `json:"id"`
+
+	// Link Holds the decryption key in its fragment. Shown once.
+	Link  string         `json:"link"`
+	Share EncryptedShare `json:"share"`
+}
+
+// EncryptedShareList defines model for EncryptedShareList.
+type EncryptedShareList struct {
+	Items []EncryptedShare `json:"items"`
+}
+
+// EncryptedShareStatus defines model for EncryptedShareStatus.
+type EncryptedShareStatus string
+
+// EncryptedShareUnlock defines model for EncryptedShareUnlock.
+type EncryptedShareUnlock struct {
+	// Code Case, spaces and hyphens do not matter.
+	Code string `json:"code"`
+}
 
 // EventTypeInfo defines model for EventTypeInfo.
 type EventTypeInfo struct {
@@ -4330,6 +4512,29 @@ type ProtocolsSettings struct {
 		Enabled *bool   `json:"enabled,omitempty"`
 		Url     *string `json:"url,omitempty"`
 	} `json:"webdav,omitempty"`
+}
+
+// PublicEncryptedShare defines model for PublicEncryptedShare.
+type PublicEncryptedShare struct {
+	CompanyName string `json:"company_name"`
+
+	// DownloadSize Bytes unlock returns.
+	DownloadSize int64 `json:"download_size"`
+
+	// ExpiresAt RFC 3339, always UTC (Z).
+	ExpiresAt Timestamp `json:"expires_at"`
+
+	// FilenameKnown Always false: the name is encrypted and the browser reads it after decrypting.
+	FilenameKnown bool    `json:"filename_known"`
+	LogoUrl       *string `json:"logo_url,omitempty"`
+	Message       *string `json:"message,omitempty"`
+	NeedsCode     bool    `json:"needs_code"`
+	OpensLeft     int     `json:"opens_left"`
+	SenderName    string  `json:"sender_name"`
+
+	// Size Plaintext bytes.
+	Size   int64                `json:"size"`
+	Status EncryptedShareStatus `json:"status"`
 }
 
 // PublicNode defines model for PublicNode.
@@ -5560,6 +5765,9 @@ type Disposition string
 // EffectivePath defines model for EffectivePath.
 type EffectivePath = string
 
+// EncryptedShareId UUIDv7 identifier. Possessing an ID never grants access (I3).
+type EncryptedShareId = Uuid
+
 // EventId UUIDv7 identifier. Possessing an ID never grants access (I3).
 type EventId = Uuid
 
@@ -5992,6 +6200,15 @@ type GetBrandingAssetParams struct {
 	V *AssetVersion `form:"v,omitempty" json:"v,omitempty"`
 }
 
+// GetCadPreviewContentParams defines parameters for GetCadPreviewContent.
+type GetCadPreviewContentParams struct {
+	// Range Single byte range (RFC 9110). Supported on content and preview.
+	Range *RangeHeader `json:"Range,omitempty"`
+
+	// IfNoneMatch ETag for conditional requests.
+	IfNoneMatch *IfNoneMatch `json:"If-None-Match,omitempty"`
+}
+
 // DownloadFileParams defines parameters for DownloadFile.
 type DownloadFileParams struct {
 	// Disposition `inline` is honoured only for allow-listed preview types (pdf, raster images, text, CAD viewer files).
@@ -6352,8 +6569,14 @@ type ResetPasswordJSONRequestBody = ResetPasswordRequest
 // ReauthenticateJSONRequestBody defines body for Reauthenticate for application/json ContentType.
 type ReauthenticateJSONRequestBody = ReauthRequest
 
+// UnlockEncryptedShareJSONRequestBody defines body for UnlockEncryptedShare for application/json ContentType.
+type UnlockEncryptedShareJSONRequestBody = EncryptedShareUnlock
+
 // ConvertFileJSONRequestBody defines body for ConvertFile for application/json ContentType.
 type ConvertFileJSONRequestBody = ConvertRequest
+
+// CreateEncryptedShareJSONRequestBody defines body for CreateEncryptedShare for application/json ContentType.
+type CreateEncryptedShareJSONRequestBody = EncryptedShareCreate
 
 // OpenOfficeSessionJSONRequestBody defines body for OpenOfficeSession for application/json ContentType.
 type OpenOfficeSessionJSONRequestBody = OpenOfficeRequest
@@ -7368,6 +7591,27 @@ type ServerInterface interface {
 	// GetConversionJob Status of a conversion job
 	// (GET /conversions/{job_id})
 	GetConversionJob(w http.ResponseWriter, r *http.Request, jobId Uuid)
+	// GetEncryptedShare What the recipient sees before entering the code
+	// (GET /enc/{share_id})
+	GetEncryptedShare(w http.ResponseWriter, r *http.Request, shareId EncryptedShareId)
+	// UnlockEncryptedShare Check the one-time code and download the ciphertext
+	// (POST /enc/{share_id}/unlock)
+	UnlockEncryptedShare(w http.ResponseWriter, r *http.Request, shareId EncryptedShareId)
+	// RevokeEncryptedShare Revoke an encrypted send
+	// (POST /encrypted-shares/{share_id}/revoke)
+	RevokeEncryptedShare(w http.ResponseWriter, r *http.Request, shareId EncryptedShareId)
+	// GetCadInfo Version and embedded preview of a Revit (RVT) file
+	// (GET /files/{node_id}/cad-info)
+	GetCadInfo(w http.ResponseWriter, r *http.Request, nodeId NodeId)
+	// GetCadInfoThumbnail The preview image stored in a Revit file
+	// (GET /files/{node_id}/cad-info/thumbnail)
+	GetCadInfoThumbnail(w http.ResponseWriter, r *http.Request, nodeId NodeId)
+	// GetCadPreview State of the DXF conversion of a DWG or DGN file
+	// (GET /files/{node_id}/cad-preview)
+	GetCadPreview(w http.ResponseWriter, r *http.Request, nodeId NodeId)
+	// GetCadPreviewContent The DXF converted from a DWG or DGN file
+	// (GET /files/{node_id}/cad-preview/content)
+	GetCadPreviewContent(w http.ResponseWriter, r *http.Request, nodeId NodeId, params GetCadPreviewContentParams)
 	// DownloadFile Download a file
 	// (GET /files/{node_id}/content)
 	DownloadFile(w http.ResponseWriter, r *http.Request, nodeId NodeId, params DownloadFileParams)
@@ -7377,6 +7621,12 @@ type ServerInterface interface {
 	// ConvertFile Convert a file (to PDF or another office format)
 	// (POST /files/{node_id}/convert)
 	ConvertFile(w http.ResponseWriter, r *http.Request, nodeId NodeId)
+	// ListEncryptedShares Encrypted sends of a file
+	// (GET /files/{node_id}/encrypted-shares)
+	ListEncryptedShares(w http.ResponseWriter, r *http.Request, nodeId NodeId)
+	// CreateEncryptedShare Encrypt a file and email the recipient a link to it
+	// (POST /files/{node_id}/encrypted-shares)
+	CreateEncryptedShare(w http.ResponseWriter, r *http.Request, nodeId NodeId)
 	// GetOfficeStatus Office editing and conversion options of a file, and who is editing it
 	// (GET /files/{node_id}/office-session)
 	GetOfficeStatus(w http.ResponseWriter, r *http.Request, nodeId NodeId)
@@ -11024,6 +11274,231 @@ func (siw *ServerInterfaceWrapper) GetConversionJob(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// GetEncryptedShare operation middleware
+func (siw *ServerInterfaceWrapper) GetEncryptedShare(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "share_id" -------------
+	var shareId EncryptedShareId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "share_id", r.PathValue("share_id"), &shareId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "share_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetEncryptedShare(w, r, shareId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UnlockEncryptedShare operation middleware
+func (siw *ServerInterfaceWrapper) UnlockEncryptedShare(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "share_id" -------------
+	var shareId EncryptedShareId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "share_id", r.PathValue("share_id"), &shareId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "share_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UnlockEncryptedShare(w, r, shareId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeEncryptedShare operation middleware
+func (siw *ServerInterfaceWrapper) RevokeEncryptedShare(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "share_id" -------------
+	var shareId EncryptedShareId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "share_id", r.PathValue("share_id"), &shareId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "share_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeEncryptedShare(w, r, shareId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCadInfo operation middleware
+func (siw *ServerInterfaceWrapper) GetCadInfo(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCadInfo(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCadInfoThumbnail operation middleware
+func (siw *ServerInterfaceWrapper) GetCadInfoThumbnail(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCadInfoThumbnail(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCadPreview operation middleware
+func (siw *ServerInterfaceWrapper) GetCadPreview(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCadPreview(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetCadPreviewContent operation middleware
+func (siw *ServerInterfaceWrapper) GetCadPreviewContent(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetCadPreviewContentParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Range" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Range")]; found {
+		var Range RangeHeader
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Range", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Range", valueList[0], &Range, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Range", Err: err})
+			return
+		}
+
+		params.Range = &Range
+
+	}
+
+	// ------------- Optional header parameter "If-None-Match" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("If-None-Match")]; found {
+		var IfNoneMatch IfNoneMatch
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "If-None-Match", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "If-None-Match", valueList[0], &IfNoneMatch, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "If-None-Match", Err: err})
+			return
+		}
+
+		params.IfNoneMatch = &IfNoneMatch
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetCadPreviewContent(w, r, nodeId, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DownloadFile operation middleware
 func (siw *ServerInterfaceWrapper) DownloadFile(w http.ResponseWriter, r *http.Request) {
 
@@ -11162,6 +11637,58 @@ func (siw *ServerInterfaceWrapper) ConvertFile(w http.ResponseWriter, r *http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ConvertFile(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListEncryptedShares operation middleware
+func (siw *ServerInterfaceWrapper) ListEncryptedShares(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListEncryptedShares(w, r, nodeId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateEncryptedShare operation middleware
+func (siw *ServerInterfaceWrapper) CreateEncryptedShare(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "node_id" -------------
+	var nodeId NodeId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "node_id", r.PathValue("node_id"), &nodeId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "node_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateEncryptedShare(w, r, nodeId)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -13911,6 +14438,10 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/search", wrapper.SearchNodes)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/content", wrapper.DownloadFile)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/preview", wrapper.PreviewFile)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/cad-preview", wrapper.GetCadPreview)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/cad-preview/content", wrapper.GetCadPreviewContent)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/cad-info", wrapper.GetCadInfo)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/cad-info/thumbnail", wrapper.GetCadInfoThumbnail)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/thumbnail", wrapper.GetFileThumbnail)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/versions", wrapper.ListFileVersions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/versions/{version_id}/content", wrapper.DownloadFileVersion)
@@ -13993,6 +14524,11 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sign/{token}", wrapper.SignDocument)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/sign/{token}/document", wrapper.GetSigningDocument)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/sign/{token}/decline", wrapper.DeclineSigning)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/files/{node_id}/encrypted-shares", wrapper.ListEncryptedShares)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/files/{node_id}/encrypted-shares", wrapper.CreateEncryptedShare)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/encrypted-shares/{share_id}/revoke", wrapper.RevokeEncryptedShare)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/enc/{share_id}", wrapper.GetEncryptedShare)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/enc/{share_id}/unlock", wrapper.UnlockEncryptedShare)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/office/content/{token}", wrapper.GetOfficeContent)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/office/callback/{token}", wrapper.OfficeCallback)
 
@@ -24398,6 +24934,857 @@ func (response GetConversionJob404ApplicationProblemPlusJSONResponse) VisitGetCo
 	return err
 }
 
+type GetEncryptedShareRequestObject struct {
+	ShareId EncryptedShareId `json:"share_id"`
+}
+
+type GetEncryptedShareResponseObject interface {
+	VisitGetEncryptedShareResponse(w http.ResponseWriter) error
+}
+
+type GetEncryptedShare200JSONResponse PublicEncryptedShare
+
+func (response GetEncryptedShare200JSONResponse) VisitGetEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEncryptedShare404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetEncryptedShare404ApplicationProblemPlusJSONResponse) VisitGetEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEncryptedShare410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response GetEncryptedShare410ApplicationProblemPlusJSONResponse) VisitGetEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.GoneApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEncryptedShare429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response GetEncryptedShare429ApplicationProblemPlusJSONResponse) VisitGetEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEncryptedShare503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetEncryptedShare503ApplicationProblemPlusJSONResponse) VisitGetEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockEncryptedShareRequestObject struct {
+	ShareId EncryptedShareId `json:"share_id"`
+	Body    *UnlockEncryptedShareJSONRequestBody
+}
+
+type UnlockEncryptedShareResponseObject interface {
+	VisitUnlockEncryptedShareResponse(w http.ResponseWriter) error
+}
+
+type UnlockEncryptedShare200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response UnlockEncryptedShare200ApplicationoctetStreamResponse) VisitUnlockEncryptedShareResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type UnlockEncryptedShare400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response UnlockEncryptedShare400ApplicationProblemPlusJSONResponse) VisitUnlockEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockEncryptedShare403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response UnlockEncryptedShare403ApplicationProblemPlusJSONResponse) VisitUnlockEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockEncryptedShare404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response UnlockEncryptedShare404ApplicationProblemPlusJSONResponse) VisitUnlockEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockEncryptedShare410ApplicationProblemPlusJSONResponse struct {
+	GoneApplicationProblemPlusJSONResponse
+}
+
+func (response UnlockEncryptedShare410ApplicationProblemPlusJSONResponse) VisitUnlockEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.GoneApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(410)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockEncryptedShare429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response UnlockEncryptedShare429ApplicationProblemPlusJSONResponse) VisitUnlockEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UnlockEncryptedShare503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response UnlockEncryptedShare503ApplicationProblemPlusJSONResponse) VisitUnlockEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeEncryptedShareRequestObject struct {
+	ShareId EncryptedShareId `json:"share_id"`
+}
+
+type RevokeEncryptedShareResponseObject interface {
+	VisitRevokeEncryptedShareResponse(w http.ResponseWriter) error
+}
+
+type RevokeEncryptedShare200JSONResponse EncryptedShare
+
+func (response RevokeEncryptedShare200JSONResponse) VisitRevokeEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeEncryptedShare401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeEncryptedShare401ApplicationProblemPlusJSONResponse) VisitRevokeEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeEncryptedShare403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeEncryptedShare403ApplicationProblemPlusJSONResponse) VisitRevokeEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeEncryptedShare404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeEncryptedShare404ApplicationProblemPlusJSONResponse) VisitRevokeEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeEncryptedShare409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeEncryptedShare409ApplicationProblemPlusJSONResponse) VisitRevokeEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfoRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+}
+
+type GetCadInfoResponseObject interface {
+	VisitGetCadInfoResponse(w http.ResponseWriter) error
+}
+
+type GetCadInfo200JSONResponse CadInfo
+
+func (response GetCadInfo200JSONResponse) VisitGetCadInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfo401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfo401ApplicationProblemPlusJSONResponse) VisitGetCadInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfo404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfo404ApplicationProblemPlusJSONResponse) VisitGetCadInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfo409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfo409ApplicationProblemPlusJSONResponse) VisitGetCadInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfo415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfo415ApplicationProblemPlusJSONResponse) VisitGetCadInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnsupportedMediaTypeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfo503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfo503ApplicationProblemPlusJSONResponse) VisitGetCadInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfoThumbnailRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+}
+
+type GetCadInfoThumbnailResponseObject interface {
+	VisitGetCadInfoThumbnailResponse(w http.ResponseWriter) error
+}
+
+type GetCadInfoThumbnail200ImagepngResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetCadInfoThumbnail200ImagepngResponse) VisitGetCadInfoThumbnailResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "image/png")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetCadInfoThumbnail401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfoThumbnail401ApplicationProblemPlusJSONResponse) VisitGetCadInfoThumbnailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfoThumbnail404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfoThumbnail404ApplicationProblemPlusJSONResponse) VisitGetCadInfoThumbnailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfoThumbnail409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfoThumbnail409ApplicationProblemPlusJSONResponse) VisitGetCadInfoThumbnailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfoThumbnail415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfoThumbnail415ApplicationProblemPlusJSONResponse) VisitGetCadInfoThumbnailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnsupportedMediaTypeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadInfoThumbnail503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadInfoThumbnail503ApplicationProblemPlusJSONResponse) VisitGetCadInfoThumbnailResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreviewRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+}
+
+type GetCadPreviewResponseObject interface {
+	VisitGetCadPreviewResponse(w http.ResponseWriter) error
+}
+
+type GetCadPreview200JSONResponse CadPreview
+
+func (response GetCadPreview200JSONResponse) VisitGetCadPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreview401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreview401ApplicationProblemPlusJSONResponse) VisitGetCadPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreview404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreview404ApplicationProblemPlusJSONResponse) VisitGetCadPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreview409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreview409ApplicationProblemPlusJSONResponse) VisitGetCadPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreview415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreview415ApplicationProblemPlusJSONResponse) VisitGetCadPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnsupportedMediaTypeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreview429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreview429ApplicationProblemPlusJSONResponse) VisitGetCadPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreview503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreview503ApplicationProblemPlusJSONResponse) VisitGetCadPreviewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreviewContentRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+	Params GetCadPreviewContentParams
+}
+
+type GetCadPreviewContentResponseObject interface {
+	VisitGetCadPreviewContentResponse(w http.ResponseWriter) error
+}
+
+type GetCadPreviewContent200ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetCadPreviewContent200ApplicationoctetStreamResponse) VisitGetCadPreviewContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetCadPreviewContent206ApplicationoctetStreamResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetCadPreviewContent206ApplicationoctetStreamResponse) VisitGetCadPreviewContentResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/octet-stream")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(206)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetCadPreviewContent401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreviewContent401ApplicationProblemPlusJSONResponse) VisitGetCadPreviewContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreviewContent404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreviewContent404ApplicationProblemPlusJSONResponse) VisitGetCadPreviewContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreviewContent409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreviewContent409ApplicationProblemPlusJSONResponse) VisitGetCadPreviewContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreviewContent415ApplicationProblemPlusJSONResponse struct {
+	UnsupportedMediaTypeApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreviewContent415ApplicationProblemPlusJSONResponse) VisitGetCadPreviewContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnsupportedMediaTypeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(415)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreviewContent416ApplicationProblemPlusJSONResponse struct {
+	RangeNotSatisfiableApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreviewContent416ApplicationProblemPlusJSONResponse) VisitGetCadPreviewContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.RangeNotSatisfiableApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(416)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCadPreviewContent503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response GetCadPreviewContent503ApplicationProblemPlusJSONResponse) VisitGetCadPreviewContentResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DownloadFileRequestObject struct {
 	NodeId NodeId `json:"node_id"`
 	Params DownloadFileParams
@@ -24746,6 +26133,245 @@ func (response ConvertFile503ApplicationProblemPlusJSONResponse) VisitConvertFil
 		}
 	}
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEncryptedSharesRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+}
+
+type ListEncryptedSharesResponseObject interface {
+	VisitListEncryptedSharesResponse(w http.ResponseWriter) error
+}
+
+type ListEncryptedShares200JSONResponse EncryptedShareList
+
+func (response ListEncryptedShares200JSONResponse) VisitListEncryptedSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEncryptedShares401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response ListEncryptedShares401ApplicationProblemPlusJSONResponse) VisitListEncryptedSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListEncryptedShares404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response ListEncryptedShares404ApplicationProblemPlusJSONResponse) VisitListEncryptedSharesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShareRequestObject struct {
+	NodeId NodeId `json:"node_id"`
+	Body   *CreateEncryptedShareJSONRequestBody
+}
+
+type CreateEncryptedShareResponseObject interface {
+	VisitCreateEncryptedShareResponse(w http.ResponseWriter) error
+}
+
+type CreateEncryptedShare201JSONResponse EncryptedShareCreated
+
+func (response CreateEncryptedShare201JSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShare400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEncryptedShare400ApplicationProblemPlusJSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShare401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEncryptedShare401ApplicationProblemPlusJSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShare403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEncryptedShare403ApplicationProblemPlusJSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShare404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEncryptedShare404ApplicationProblemPlusJSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShare409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEncryptedShare409ApplicationProblemPlusJSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShare413ApplicationProblemPlusJSONResponse struct {
+	PayloadTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEncryptedShare413ApplicationProblemPlusJSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.PayloadTooLargeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(413)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShare429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEncryptedShare429ApplicationProblemPlusJSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShare503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEncryptedShare503ApplicationProblemPlusJSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateEncryptedShare507ApplicationProblemPlusJSONResponse struct {
+	InsufficientStorageApplicationProblemPlusJSONResponse
+}
+
+func (response CreateEncryptedShare507ApplicationProblemPlusJSONResponse) VisitCreateEncryptedShareResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.InsufficientStorageApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(507)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32109,6 +33735,27 @@ type StrictServerInterface interface {
 	// GetConversionJob Status of a conversion job
 	// (GET /conversions/{job_id})
 	GetConversionJob(ctx context.Context, request GetConversionJobRequestObject) (GetConversionJobResponseObject, error)
+	// GetEncryptedShare What the recipient sees before entering the code
+	// (GET /enc/{share_id})
+	GetEncryptedShare(ctx context.Context, request GetEncryptedShareRequestObject) (GetEncryptedShareResponseObject, error)
+	// UnlockEncryptedShare Check the one-time code and download the ciphertext
+	// (POST /enc/{share_id}/unlock)
+	UnlockEncryptedShare(ctx context.Context, request UnlockEncryptedShareRequestObject) (UnlockEncryptedShareResponseObject, error)
+	// RevokeEncryptedShare Revoke an encrypted send
+	// (POST /encrypted-shares/{share_id}/revoke)
+	RevokeEncryptedShare(ctx context.Context, request RevokeEncryptedShareRequestObject) (RevokeEncryptedShareResponseObject, error)
+	// GetCadInfo Version and embedded preview of a Revit (RVT) file
+	// (GET /files/{node_id}/cad-info)
+	GetCadInfo(ctx context.Context, request GetCadInfoRequestObject) (GetCadInfoResponseObject, error)
+	// GetCadInfoThumbnail The preview image stored in a Revit file
+	// (GET /files/{node_id}/cad-info/thumbnail)
+	GetCadInfoThumbnail(ctx context.Context, request GetCadInfoThumbnailRequestObject) (GetCadInfoThumbnailResponseObject, error)
+	// GetCadPreview State of the DXF conversion of a DWG or DGN file
+	// (GET /files/{node_id}/cad-preview)
+	GetCadPreview(ctx context.Context, request GetCadPreviewRequestObject) (GetCadPreviewResponseObject, error)
+	// GetCadPreviewContent The DXF converted from a DWG or DGN file
+	// (GET /files/{node_id}/cad-preview/content)
+	GetCadPreviewContent(ctx context.Context, request GetCadPreviewContentRequestObject) (GetCadPreviewContentResponseObject, error)
 	// DownloadFile Download a file
 	// (GET /files/{node_id}/content)
 	DownloadFile(ctx context.Context, request DownloadFileRequestObject) (DownloadFileResponseObject, error)
@@ -32118,6 +33765,12 @@ type StrictServerInterface interface {
 	// ConvertFile Convert a file (to PDF or another office format)
 	// (POST /files/{node_id}/convert)
 	ConvertFile(ctx context.Context, request ConvertFileRequestObject) (ConvertFileResponseObject, error)
+	// ListEncryptedShares Encrypted sends of a file
+	// (GET /files/{node_id}/encrypted-shares)
+	ListEncryptedShares(ctx context.Context, request ListEncryptedSharesRequestObject) (ListEncryptedSharesResponseObject, error)
+	// CreateEncryptedShare Encrypt a file and email the recipient a link to it
+	// (POST /files/{node_id}/encrypted-shares)
+	CreateEncryptedShare(ctx context.Context, request CreateEncryptedShareRequestObject) (CreateEncryptedShareResponseObject, error)
 	// GetOfficeStatus Office editing and conversion options of a file, and who is editing it
 	// (GET /files/{node_id}/office-session)
 	GetOfficeStatus(ctx context.Context, request GetOfficeStatusRequestObject) (GetOfficeStatusResponseObject, error)
@@ -35641,6 +37294,196 @@ func (sh *strictHandler) GetConversionJob(w http.ResponseWriter, r *http.Request
 	}
 }
 
+// GetEncryptedShare operation middleware
+func (sh *strictHandler) GetEncryptedShare(w http.ResponseWriter, r *http.Request, shareId EncryptedShareId) {
+	var request GetEncryptedShareRequestObject
+
+	request.ShareId = shareId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetEncryptedShare(ctx, request.(GetEncryptedShareRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetEncryptedShare")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetEncryptedShareResponseObject); ok {
+		if err := validResponse.VisitGetEncryptedShareResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UnlockEncryptedShare operation middleware
+func (sh *strictHandler) UnlockEncryptedShare(w http.ResponseWriter, r *http.Request, shareId EncryptedShareId) {
+	var request UnlockEncryptedShareRequestObject
+
+	request.ShareId = shareId
+
+	var body UnlockEncryptedShareJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UnlockEncryptedShare(ctx, request.(UnlockEncryptedShareRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UnlockEncryptedShare")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UnlockEncryptedShareResponseObject); ok {
+		if err := validResponse.VisitUnlockEncryptedShareResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeEncryptedShare operation middleware
+func (sh *strictHandler) RevokeEncryptedShare(w http.ResponseWriter, r *http.Request, shareId EncryptedShareId) {
+	var request RevokeEncryptedShareRequestObject
+
+	request.ShareId = shareId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevokeEncryptedShare(ctx, request.(RevokeEncryptedShareRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeEncryptedShare")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeEncryptedShareResponseObject); ok {
+		if err := validResponse.VisitRevokeEncryptedShareResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCadInfo operation middleware
+func (sh *strictHandler) GetCadInfo(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request GetCadInfoRequestObject
+
+	request.NodeId = nodeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCadInfo(ctx, request.(GetCadInfoRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCadInfo")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCadInfoResponseObject); ok {
+		if err := validResponse.VisitGetCadInfoResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCadInfoThumbnail operation middleware
+func (sh *strictHandler) GetCadInfoThumbnail(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request GetCadInfoThumbnailRequestObject
+
+	request.NodeId = nodeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCadInfoThumbnail(ctx, request.(GetCadInfoThumbnailRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCadInfoThumbnail")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCadInfoThumbnailResponseObject); ok {
+		if err := validResponse.VisitGetCadInfoThumbnailResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCadPreview operation middleware
+func (sh *strictHandler) GetCadPreview(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request GetCadPreviewRequestObject
+
+	request.NodeId = nodeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCadPreview(ctx, request.(GetCadPreviewRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCadPreview")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCadPreviewResponseObject); ok {
+		if err := validResponse.VisitGetCadPreviewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetCadPreviewContent operation middleware
+func (sh *strictHandler) GetCadPreviewContent(w http.ResponseWriter, r *http.Request, nodeId NodeId, params GetCadPreviewContentParams) {
+	var request GetCadPreviewContentRequestObject
+
+	request.NodeId = nodeId
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetCadPreviewContent(ctx, request.(GetCadPreviewContentRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetCadPreviewContent")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetCadPreviewContentResponseObject); ok {
+		if err := validResponse.VisitGetCadPreviewContentResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // DownloadFile operation middleware
 func (sh *strictHandler) DownloadFile(w http.ResponseWriter, r *http.Request, nodeId NodeId, params DownloadFileParams) {
 	var request DownloadFileRequestObject
@@ -35720,6 +37563,65 @@ func (sh *strictHandler) ConvertFile(w http.ResponseWriter, r *http.Request, nod
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ConvertFileResponseObject); ok {
 		if err := validResponse.VisitConvertFileResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListEncryptedShares operation middleware
+func (sh *strictHandler) ListEncryptedShares(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request ListEncryptedSharesRequestObject
+
+	request.NodeId = nodeId
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListEncryptedShares(ctx, request.(ListEncryptedSharesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListEncryptedShares")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListEncryptedSharesResponseObject); ok {
+		if err := validResponse.VisitListEncryptedSharesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateEncryptedShare operation middleware
+func (sh *strictHandler) CreateEncryptedShare(w http.ResponseWriter, r *http.Request, nodeId NodeId) {
+	var request CreateEncryptedShareRequestObject
+
+	request.NodeId = nodeId
+
+	var body CreateEncryptedShareJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateEncryptedShare(ctx, request.(CreateEncryptedShareRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateEncryptedShare")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateEncryptedShareResponseObject); ok {
+		if err := validResponse.VisitCreateEncryptedShareResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

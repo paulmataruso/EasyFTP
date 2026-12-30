@@ -193,6 +193,32 @@ A user with download and share rights on a PDF, and upload rights on its folder,
 | Limits | Rate limited per address; drawn images at most 512 KiB and 4000x2000 pixels; PDFs at most 40 MB and 48 MiB per decompressed stream or page; password-protected PDFs are refused; one PDF is processed at a time |
 | Signed copy | A new file `name (signed).pdf` beside the original, through the normal ingest pipeline (quota, disk floor, virus scan) |
 
+### Email Encrypted
+
+A user with download and share rights on a file (up to 2 GiB) can send it to one address as ciphertext. The server encrypts the current content with a new random AES-256-GCM key, keeps only the ciphertext (`DATA_ROOT/encrypted/<id>`), and emails `https://<host>/enc/<id>#k=<key>`. The key is in the URL fragment, which browsers do not send to servers; the recipient's browser decrypts. A separate 8-character one-time code, shown once to the sender to pass on by phone or text, releases the ciphertext.
+
+| Stored for a send | Not stored |
+|---|---|
+| Ciphertext (file name and type encrypted inside it), argon2id hash of the code, recipient address, message (in clear), sizes, SHA-256 of the plaintext, dates and counters | The AES key, the code. Neither is written to the database, the email outbox, logs or the audit log |
+
+| Property | Behaviour |
+|---|---|
+| Key | 256 random bits, one per send, in memory only while the file is encrypted and the email is sent. The email is sent directly, not through the outbox, so the link is never queued on disk; if sending fails, the sender gets the link to deliver by hand |
+| Code | 40 random bits, hashed with argon2id (the password parameters). 5 wrong codes lock the send for 15 minutes; also limited per address and server-wide. It is not the key and decrypts nothing |
+| Chunks | 1 MiB, each authenticated with its position and the file size, so reordering and truncation are detected. Format: `internal/encshare/format.go` |
+| Access check | Every call re-checks expiry, revocation, opens left, the file, the scan gate and the creator's current permissions and sharing switches, and is refused while the audit kill switch is tripped. Deleting the file closes the link; changing it does not change what was sent |
+| Limits | 7 days by default, at most 30 (or the sharing policy maximum); 5 opens by default, at most 100. A download counts as an open when it starts. The sharing policy's password requirement is met by the code |
+| Removal | Revoking deletes the ciphertext at once; expired and used-up ones are deleted by an hourly worker job |
+| Audit | `file.encrypted_share.requested`, `.opened` (recorded before any byte is sent), `.failed`, `.revoked` |
+
+What this protects against, and what it does not:
+
+- **Someone who gets only the email** (forwarded, or a mailbox read later) has the key but not the code, and cannot download. **Someone who overhears only the code** has no link. Emailing the code too (`email_code`) gives up this separation against anyone who reads that mailbox.
+- **A copy of the database or of `encrypted/`** does not reveal the content of that ciphertext. It does not protect the file itself: the original stays unencrypted under `DATA_ROOT` (see [At rest](#at-rest)), so this is not protection from whoever controls the server.
+- **The server is trusted.** It sees the plaintext, creates the key, sends the email and serves the page that decrypts. A compromised server could capture keys of new sends or serve a page that leaks them. This is not end-to-end encryption.
+- **The mail servers** carrying the message see the link, and so the key, but not the code.
+- **HTTPS is required.** Browsers offer Web Crypto only on HTTPS (or localhost), and over plain HTTP the code and the page would be exposed anyway.
+
 ## File protocols
 
 SFTP, FTPS and WebDAV are served by SFTPGo 2.7.6, but SFTPGo is not the authority: it calls back into EasyFTP.
@@ -297,6 +323,7 @@ The app-to-database connection on the internal Docker network uses `EASYFTP_DB_S
 | Session tokens, share tokens, invitation and reset tokens | Only SHA-256 hashes stored |
 | SMTP password | AES-256-GCM in the settings table, with a key derived from `session_key` (so rotating `session_key` requires re-entering it) |
 | Files, previews, versions, trash, quarantine | **Not encrypted by EasyFTP.** Plain files under `EASYFTP_DATA_ROOT` |
+| Email Encrypted copies (`encrypted/`) | AES-256-GCM; the server does not keep the key |
 | PostgreSQL data, backups, audit archives | **Not encrypted by EasyFTP**; `easyftp backup` output contains secrets and plain database dumps |
 
 If you need encryption at rest, use full-disk or volume encryption (LUKS, BitLocker on the host, encrypted cloud volumes) for the data directory, the Postgres directory and the backup destination. Protect backups as you would the live secrets.
@@ -364,9 +391,23 @@ The Windows app (Tauri 2) is a shell around the portal's own web app. It is unsi
 - **Saves** are uploaded as new versions through the portal's tus endpoint, with the portal `Origin` and CSRF token; if the server version changed meanwhile, the user chooses between saving a copy and replacing it.
 - **Unsigned installer.** The 1.0.0 installer is not code-signed, so Windows SmartScreen shows "Windows protected your PC" and some antivirus products may flag it. Users must choose More info, then Run anyway. Download the installer only from your own portal, and distribute its SHA-256 (published in `downloads/desktop.json`) through a second channel if you can. There is no automatic updater in 1.0; the app only compares its version against the portal's manifest.
 
+## Untrusted CAD files
+
+DWG and DGN drawings are converted to DXF by C libraries (GNU LibreDWG, GDAL) that have had memory safety bugs, so the conversion is assumed to be exploitable and runs in its own container, `cadconvert`:
+
+- no network (`network_mode: none`); the worker reaches it over a Unix socket on a 1 MB tmpfs volume, mounted read-only in the worker;
+- no data volume, database or secrets: it receives one file and returns one file;
+- non-root (uid 10001), read-only root filesystem, all capabilities dropped, `no-new-privileges`, 1.5 GB memory, 2 CPUs, 64 processes, a `noexec` scratch tmpfs;
+- per conversion: 120 s wall clock and CPU time, 2 GB address space, 100 MB input, 200 MB output;
+- after each job every other process in the container is killed, and the server cannot be traced by the converter (not dumpable).
+
+What remains: a converter taken over within one job controls that job's output and could try to fail or spoof others until it is killed. The worker treats the result as untrusted: it is size limited, stored only in the preview cache and served as an opaque download to the sandboxed viewer. Keep the image current (rebuild for new LibreDWG and Alpine releases) and check the lock-down with `scripts/check-cadconvert.sh`.
+
+Revit files are not converted. The portal reads two streams of their compound-file container in Go, with a limit on how much it reads, and re-encodes the preview image.
+
 ## Dependencies and supply chain
 
-- **Pinned images.** Every third-party image in `deploy/docker-compose.yml`, the `Dockerfile` and `deploy/web/Dockerfile` is pinned by tag and digest (PostgreSQL 18, SFTPGo 2.7.6, Caddy 2.11, ClamAV 1.5, Go, Node and Alpine base images). Updating a digest is a reviewed change ([deploy/README.md](../deploy/README.md)). The EasyFTP images themselves are built locally (`easyftp:dev`, `easyftp-web:dev`).
+- **Pinned images.** Every third-party image in `deploy/docker-compose.yml`, the `Dockerfile` and `deploy/web/Dockerfile` is pinned by tag and digest (PostgreSQL 18, SFTPGo 2.7.6, Caddy 2.11, ClamAV 1.5, Go, Node and Alpine base images). Updating a digest is a reviewed change ([deploy/README.md](../deploy/README.md)). The EasyFTP images themselves are built locally (`easyftp:dev`, `easyftp-web:dev`, `easyftp-cadconvert:dev`); the GNU LibreDWG tarball built into the last one is pinned by version and SHA-256.
 - **SBOM.** `scripts/sbom.sh [OUTDIR]` writes CycloneDX JSON SBOMs for both EasyFTP images using the `anchore/syft` container. It needs Docker.
 - **CI checks.** On each change CI runs `gofmt`, `go vet`, `govulncheck ./...`, `go test -race ./...`, `npm audit --audit-level=high`, TypeScript and ESLint checks, generated-code drift checks, a migration up/down/up test on PostgreSQL 18, image builds and a Compose and Caddy configuration validation.
 - **Licences.** See `THIRD_PARTY_NOTICES.md` and `NOTICE`.

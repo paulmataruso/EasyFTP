@@ -112,18 +112,20 @@ func (s *Server) responseError(w http.ResponseWriter, r *http.Request, err error
 	}
 }
 
-// logPath keeps signing link tokens out of the logs.
+// logPath keeps signing link tokens and encrypted share ids out of the logs.
 func logPath(p string) string {
-	const pre = "/api/v1/sign/"
-	rest, ok := strings.CutPrefix(p, pre)
-	if !ok {
-		return p
+	for _, pre := range []string{"/api/v1/sign/", "/api/v1/enc/"} {
+		rest, ok := strings.CutPrefix(p, pre)
+		if !ok {
+			continue
+		}
+		_, tail, found := strings.Cut(rest, "/")
+		if found {
+			tail = "/" + tail
+		}
+		return pre + "***" + tail
 	}
-	_, tail, found := strings.Cut(rest, "/")
-	if found {
-		tail = "/" + tail
-	}
-	return pre + "***" + tail
+	return p
 }
 
 // requestError maps request decoding and parameter binding failures to 400.

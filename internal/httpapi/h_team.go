@@ -1210,6 +1210,14 @@ func teamActivityAction(typ string) string {
 		return "converted"
 	case "file.conversion.failed":
 		return "could not convert"
+	case "file.encrypted_share.requested":
+		return "emailed an encrypted copy of"
+	case "file.encrypted_share.opened":
+		return "opened the encrypted copy of"
+	case "file.encrypted_share.revoked":
+		return "revoked the encrypted copy of"
+	case "file.encrypted_share.failed":
+		return "entered a wrong code for"
 	case "file.signature.requested":
 		return "asked for a signature on"
 	case "file.signature.viewed":

@@ -1732,6 +1732,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/files/{node_id}/cad-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * State of the DXF conversion of a DWG or DGN file
+         * @description For preview_kind cad2d_converted. The first call for a content queues the conversion; poll every retry_after_seconds while pending or running. A passing failure (converter_unavailable, disk_full, internal_error, source_changed, source_missing) is queued again by a call at least one minute later. 409 `scan_pending`/`scan_error`/`quarantined`, 415 `preview_unsupported`, 429 `conversion_queue_full`.
+         */
+        get: operations["getCadPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/files/{node_id}/cad-preview/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The DXF converted from a DWG or DGN file
+         * @description Opaque bytes for the in-browser DXF viewer, with the hardening headers of downloads. A preview, not a download: one `file.previewed` event per view and no transfer. 409 `cad_preview_not_ready` until getCadPreview reports ready.
+         */
+        get: operations["getCadPreviewContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/files/{node_id}/cad-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Version and embedded preview of a Revit (RVT) file
+         * @description For preview_kind cad_info. No geometry is read. One `file.previewed` event per view. readable is false for a file that is not a valid Revit file.
+         */
+        get: operations["getCadInfo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/files/{node_id}/cad-info/thumbnail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The preview image stored in a Revit file
+         * @description 404 when the file has none.
+         */
+        get: operations["getCadInfoThumbnail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/files/{node_id}/thumbnail": {
         parameters: {
             query?: never;
@@ -3077,6 +3157,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/files/{node_id}/encrypted-shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Encrypted sends of a file
+         * @description Each sender sees their own; administrators see all. Never contains a key or a code.
+         */
+        get: operations["listEncryptedShares"];
+        put?: never;
+        /**
+         * Encrypt a file and email the recipient a link to it
+         * @description Encrypts the current content with a new AES-256-GCM key, stores only the ciphertext, and emails `<public_url>/enc/<id>#k=<base64url key>`. The link and the one-time code are in this response only; neither the key nor the code is stored. The email is sent during the request: `email_sent` false means the sender must deliver the link themselves. 409 `email_not_configured`, `sharing_disabled`, `scan_pending`, `encrypted_share_limit` or `version_conflict`; 413 `file_too_large` (over 2 GiB); 503 `encryption_busy` or `audit_unavailable`; 507 `insufficient_storage`.
+         */
+        post: operations["createEncryptedShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/encrypted-shares/{share_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an encrypted send
+         * @description The link stops working and the ciphertext is deleted. 409 `encrypted_share_closed` once revoked or expired.
+         */
+        post: operations["revokeEncryptedShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enc/{share_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the recipient sees before entering the code
+         * @description 404 unknown link; 410 `enc_expired`, `enc_revoked`, `enc_used_up` or `enc_unavailable`; 503 `audit_unavailable`.
+         */
+        get: operations["getEncryptedShare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/enc/{share_id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the one-time code and download the ciphertext
+         * @description The body is the encrypted container (format in internal/encshare). Each success counts as one open. 400 `enc_wrong_code` (metadata.attempts_left) or `validation_failed`; 429 `enc_locked` after 5 wrong codes (15 minutes) or `rate_limited`; 410 as for getEncryptedShare.
+         */
+        post: operations["unlockEncryptedShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/office/content/{token}": {
         parameters: {
             query?: never;
@@ -3249,6 +3413,79 @@ export interface components {
             decline_reason?: string;
             can_cancel: boolean;
         };
+        /** @enum {string} */
+        EncryptedShareStatus: "sent" | "opened" | "expired" | "revoked";
+        EncryptedShare: {
+            id: components["schemas"]["Uuid"];
+            node_id: components["schemas"]["Uuid"];
+            project_id: components["schemas"]["Uuid"];
+            recipient_email: string;
+            message?: string;
+            status: components["schemas"]["EncryptedShareStatus"];
+            email_sent: boolean;
+            expires_at: components["schemas"]["Timestamp"];
+            max_opens: number;
+            open_count: number;
+            /**
+             * Format: int64
+             * @description Plaintext size.
+             */
+            size_bytes: number;
+            created_at: components["schemas"]["Timestamp"];
+            created_by?: components["schemas"]["UserRef"] | null;
+            opened_at?: components["schemas"]["Timestamp"];
+            can_revoke: boolean;
+        };
+        EncryptedShareList: {
+            items: components["schemas"]["EncryptedShare"][];
+        };
+        EncryptedShareCreate: {
+            recipient_email: string;
+            /** @description Sent and stored in clear, not encrypted. */
+            message?: string;
+            /** @description Default 7; lower if the sharing policy says so. */
+            expires_in_days?: number;
+            /** @description Default 5. */
+            max_opens?: number;
+            /** @description Also email the code, in a second message. Weaker: one mailbox then holds both. */
+            email_code?: boolean;
+        };
+        EncryptedShareCreated: {
+            id: components["schemas"]["Uuid"];
+            /** @description Holds the decryption key in its fragment. Shown once. */
+            link: string;
+            /** @description XXXX-XXXX. Shown once. */
+            code: string;
+            email_sent: boolean;
+            code_emailed: boolean;
+            share: components["schemas"]["EncryptedShare"];
+        };
+        PublicEncryptedShare: {
+            status: components["schemas"]["EncryptedShareStatus"];
+            /** @description Always false: the name is encrypted and the browser reads it after decrypting. */
+            filename_known: boolean;
+            /**
+             * Format: int64
+             * @description Plaintext bytes.
+             */
+            size: number;
+            /**
+             * Format: int64
+             * @description Bytes unlock returns.
+             */
+            download_size: number;
+            sender_name: string;
+            company_name: string;
+            logo_url?: string;
+            message?: string;
+            expires_at: components["schemas"]["Timestamp"];
+            needs_code: boolean;
+            opens_left: number;
+        };
+        EncryptedShareUnlock: {
+            /** @description Case, spaces and hyphens do not matter. */
+            code: string;
+        };
         SignatureRequestList: {
             items: components["schemas"]["SignatureRequest"][];
         };
@@ -3298,6 +3535,25 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             finished_at?: string;
+        };
+        CadPreview: {
+            /** @enum {string} */
+            status: "pending" | "running" | "ready" | "failed";
+            /** @description When failed, a code: too_large, unsupported_file, dgn_v8_unsupported, conversion_failed, timeout, output_too_large, converter_unavailable, disk_full, source_changed, source_missing, scan_pending, scan_error, quarantined or internal_error. */
+            detail?: string;
+            /** @description Set while pending or running: how long to wait before asking again. */
+            retry_after_seconds?: number;
+        };
+        CadInfo: {
+            /** @enum {string} */
+            format: "rvt";
+            readable: boolean;
+            /** @description Such as Autodesk Revit. */
+            application?: string;
+            /** @description Release year, such as 2024. */
+            version?: string;
+            build?: string;
+            has_thumbnail: boolean;
         };
         ConversionJobList: {
             items: components["schemas"]["ConversionJob"][];
@@ -4134,7 +4390,7 @@ export interface components {
             size_bytes?: number | null;
             mime_type?: string | null;
             /** @enum {string} */
-            preview_kind?: "pdf" | "image" | "text" | "none" | "cad2d" | "model3d" | "bim" | "dwf";
+            preview_kind?: "pdf" | "image" | "text" | "none" | "cad2d" | "model3d" | "bim" | "dwf" | "cad2d_converted" | "cad_info";
             created_at?: components["schemas"]["Timestamp"];
             created_by?: components["schemas"]["UserRef"] | null;
             modified_at: components["schemas"]["Timestamp"];
@@ -5350,7 +5606,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description The link no longer works (`signature_expired`, `signature_signed`, `signature_canceled`, `signature_declined`, `signature_unavailable`). */
+        /** @description The link no longer works (`signature_expired`, `signature_signed`, `signature_canceled`, `signature_declined`, `signature_unavailable`; for encrypted files `enc_expired`, `enc_revoked`, `enc_used_up`, `enc_unavailable`). */
         Gone: {
             headers: {
                 [name: string]: unknown;
@@ -5443,6 +5699,8 @@ export interface components {
         ProjectId: components["schemas"]["Uuid"];
         /** @description Signing link token. */
         SignToken: string;
+        /** @description Encrypted share id (random). */
+        EncryptedShareId: components["schemas"]["Uuid"];
         /** @description File or folder node ID. */
         NodeId: components["schemas"]["Uuid"];
         /** @description User ID. */
@@ -8732,6 +8990,134 @@ export interface operations {
             416: components["responses"]["RangeNotSatisfiable"];
         };
     };
+    getCadPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversion state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CadPreview"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCadPreviewContent: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Single byte range (RFC 9110). Supported on content and preview. */
+                Range?: components["parameters"]["RangeHeader"];
+                /** @description ETag for conditional requests. */
+                "If-None-Match"?: components["parameters"]["IfNoneMatch"];
+            };
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ASCII DXF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Partial content */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            416: components["responses"]["RangeNotSatisfiable"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCadInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What the file tells about itself */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CadInfo"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getCadInfoThumbnail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PNG */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            415: components["responses"]["UnsupportedMediaType"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
     getFileThumbnail: {
         parameters: {
             query?: {
@@ -11103,6 +11489,154 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    listEncryptedShares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncryptedShareList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createEncryptedShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description File or folder node ID. */
+                node_id: components["parameters"]["NodeId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncryptedShareCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncryptedShareCreated"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+            507: components["responses"]["InsufficientStorage"];
+        };
+    };
+    revokeEncryptedShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Encrypted share id (random). */
+                share_id: components["parameters"]["EncryptedShareId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EncryptedShare"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    getEncryptedShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Encrypted share id (random). */
+                share_id: components["parameters"]["EncryptedShareId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEncryptedShare"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            410: components["responses"]["Gone"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    unlockEncryptedShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Encrypted share id (random). */
+                share_id: components["parameters"]["EncryptedShareId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EncryptedShareUnlock"];
+            };
+        };
+        responses: {
+            /** @description Ciphertext */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             410: components["responses"]["Gone"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];

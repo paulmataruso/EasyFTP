@@ -40,6 +40,8 @@ tags:
   - {name: shares, description: "Share links and upload-request links (authenticated side)."}
   - {name: public-shares, description: "Share link access without a session."}
   - {name: signatures, description: "PDF signature requests (authenticated side)."}
+  - {name: encrypted-shares, description: "Email Encrypted: a file sent as ciphertext with the key in the link fragment (authenticated side)."}
+  - {name: public-encrypted-shares, description: "Opening an encrypted file through an emailed link, without a session."}
   - {name: public-signatures, description: "Signing a PDF through an emailed link, without a session."}
   - {name: settings, description: "System settings sections, IP rules, email outbox."}
   - {name: branding, description: "Public branding and the branding editor."}
@@ -2657,6 +2659,99 @@ paths:
         "409": {$ref: '#/components/responses/Conflict'}
         "415": {$ref: '#/components/responses/UnsupportedMediaType'}
         "416": {$ref: '#/components/responses/RangeNotSatisfiable'}
+  /files/{node_id}/cad-preview:
+    get:
+      operationId: getCadPreview
+      summary: "State of the DXF conversion of a DWG or DGN file"
+      description: "For preview_kind cad2d_converted. The first call for a content queues the conversion; poll every retry_after_seconds while pending or running. A passing failure (converter_unavailable, disk_full, internal_error, source_changed, source_missing) is queued again by a call at least one minute later. 409 `scan_pending`/`scan_error`/`quarantined`, 415 `preview_unsupported`, 429 `conversion_queue_full`."
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission download"
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        "200":
+          description: Conversion state
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CadPreview'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+  /files/{node_id}/cad-preview/content:
+    get:
+      operationId: getCadPreviewContent
+      summary: "The DXF converted from a DWG or DGN file"
+      description: "Opaque bytes for the in-browser DXF viewer, with the hardening headers of downloads. A preview, not a download: one `file.previewed` event per view and no transfer. 409 `cad_preview_not_ready` until getCadPreview reports ready."
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission download"
+      x-audit-event: file.previewed
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+        - $ref: '#/components/parameters/RangeHeader'
+        - $ref: '#/components/parameters/IfNoneMatch'
+      responses:
+        "200":
+          description: ASCII DXF
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        "206":
+          description: Partial content
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
+        "416": {$ref: '#/components/responses/RangeNotSatisfiable'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+  /files/{node_id}/cad-info:
+    get:
+      operationId: getCadInfo
+      summary: "Version and embedded preview of a Revit (RVT) file"
+      description: "For preview_kind cad_info. No geometry is read. One `file.previewed` event per view. readable is false for a file that is not a valid Revit file."
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission download"
+      x-audit-event: file.previewed
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        "200":
+          description: What the file tells about itself
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CadInfo'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+  /files/{node_id}/cad-info/thumbnail:
+    get:
+      operationId: getCadInfoThumbnail
+      summary: "The preview image stored in a Revit file"
+      description: "404 when the file has none."
+      tags: [files]
+      x-phase: 6
+      x-authz: "project permission download"
+      x-audit-event: file.previewed
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        "200":
+          description: PNG
+          content:
+            image/png: {schema: {type: string, format: binary}}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "415": {$ref: '#/components/responses/UnsupportedMediaType'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
   /files/{node_id}/thumbnail:
     get:
       operationId: getFileThumbnail
@@ -4544,6 +4639,132 @@ paths:
         "410": {$ref: '#/components/responses/Gone'}
         "429": {$ref: '#/components/responses/TooManyRequests'}
         "503": {$ref: '#/components/responses/ServiceUnavailable'}
+  /files/{node_id}/encrypted-shares:
+    get:
+      operationId: listEncryptedShares
+      summary: "Encrypted sends of a file"
+      description: "Each sender sees their own; administrators see all. Never contains a key or a code."
+      tags: [encrypted-shares]
+      x-phase: 6
+      x-authz: "project permission download on the file; rows limited to the sender unless administrator"
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EncryptedShareList'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "404": {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: createEncryptedShare
+      summary: "Encrypt a file and email the recipient a link to it"
+      description: "Encrypts the current content with a new AES-256-GCM key, stores only the ciphertext, and emails `<public_url>/enc/<id>#k=<base64url key>`. The link and the one-time code are in this response only; neither the key nor the code is stored. The email is sent during the request: `email_sent` false means the sender must deliver the link themselves. 409 `email_not_configured`, `sharing_disabled`, `scan_pending`, `encrypted_share_limit` or `version_conflict`; 413 `file_too_large` (over 2 GiB); 503 `encryption_busy` or `audit_unavailable`; 507 `insufficient_storage`."
+      tags: [encrypted-shares]
+      x-phase: 6
+      x-authz: "project permissions download and share on the file"
+      x-audit-event: file.encrypted_share.requested
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/NodeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EncryptedShareCreate'}
+      responses:
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EncryptedShareCreated'}
+        "400": {$ref: '#/components/responses/BadRequest'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "413": {$ref: '#/components/responses/PayloadTooLarge'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+        "507": {$ref: '#/components/responses/InsufficientStorage'}
+  /encrypted-shares/{share_id}/revoke:
+    post:
+      operationId: revokeEncryptedShare
+      summary: "Revoke an encrypted send"
+      description: "The link stops working and the ciphertext is deleted. 409 `encrypted_share_closed` once revoked or expired."
+      tags: [encrypted-shares]
+      x-phase: 6
+      x-authz: "the creator of the share, or an administrator, with download on the file"
+      x-audit-event: file.encrypted_share.revoked
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      parameters:
+        - $ref: '#/components/parameters/EncryptedShareId'
+      responses:
+        "200":
+          description: "Revoked"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EncryptedShare'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+  /enc/{share_id}:
+    get:
+      operationId: getEncryptedShare
+      summary: "What the recipient sees before entering the code"
+      description: "404 unknown link; 410 `enc_expired`, `enc_revoked`, `enc_used_up` or `enc_unavailable`; 503 `audit_unavailable`."
+      tags: [public-encrypted-shares]
+      x-phase: 6
+      x-authz: "public (no session); the random 128-bit share id, re-validated against share, file, project and creator on every call"
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/EncryptedShareId'
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicEncryptedShare'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "410": {$ref: '#/components/responses/Gone'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+  /enc/{share_id}/unlock:
+    post:
+      operationId: unlockEncryptedShare
+      summary: "Check the one-time code and download the ciphertext"
+      description: "The body is the encrypted container (format in internal/encshare). Each success counts as one open. 400 `enc_wrong_code` (metadata.attempts_left) or `validation_failed`; 429 `enc_locked` after 5 wrong codes (15 minutes) or `rate_limited`; 410 as for getEncryptedShare."
+      tags: [public-encrypted-shares]
+      x-phase: 6
+      x-authz: "public (no session); the random 128-bit share id, re-validated against share, file, project and creator on every call"
+      x-audit-event: [file.encrypted_share.opened, file.encrypted_share.failed]
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/EncryptedShareId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EncryptedShareUnlock'}
+      responses:
+        "200":
+          description: "Ciphertext"
+          content:
+            application/octet-stream: {schema: {type: string, format: binary}}
+        "400": {$ref: '#/components/responses/BadRequest'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "410": {$ref: '#/components/responses/Gone'}
+        "429": {$ref: '#/components/responses/TooManyRequests'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
   /office/content/{token}:
     get:
       operationId: getOfficeContent
@@ -4643,6 +4864,12 @@ components:
       required: true
       description: "Signing link token."
       schema: {type: string}
+    EncryptedShareId:
+      name: share_id
+      in: path
+      required: true
+      description: "Encrypted share id (random)."
+      schema: {$ref: '#/components/schemas/Uuid'}
     NodeId:
       name: node_id
       in: path
@@ -5008,7 +5235,7 @@ components:
     Unauthenticated: {description: "No valid session (`unauthenticated`), or bad credentials on login (`invalid_credentials`).", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     Forbidden: {description: "Only for request-level refusals: `csrf_invalid`, `origin_invalid`, `reauth_required` (step-up), `password_change_required`. Never used for authorisation: not permitted is 404.", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     NotFound: {description: "Not found OR not permitted (identical, invariant I3). Code `not_found`.", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
-    Gone: {description: "The link no longer works (`signature_expired`, `signature_signed`, `signature_canceled`, `signature_declined`, `signature_unavailable`).", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
+    Gone: {description: "The link no longer works (`signature_expired`, `signature_signed`, `signature_canceled`, `signature_declined`, `signature_unavailable`; for encrypted files `enc_expired`, `enc_revoked`, `enc_used_up`, `enc_unavailable`).", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     InsufficientStorage: {description: "Not enough storage (`insufficient_storage`).", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     Conflict: {description: "State conflict (`name_conflict`, `version_conflict`, `quota_exceeded`, `scan_pending`, `quarantined`, ...). See the code catalogue in api.md.", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
     PayloadTooLarge: {description: "Request or declared upload too large (`payload_too_large`, `file_too_large`).", content: {application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}}}
@@ -5131,6 +5358,71 @@ components:
         result_node_id: {$ref: '#/components/schemas/Uuid'}
         decline_reason: {type: string}
         can_cancel: {type: boolean}
+    EncryptedShareStatus:
+      type: string
+      enum: [sent, opened, expired, revoked]
+    EncryptedShare:
+      type: object
+      required: [id, node_id, project_id, recipient_email, status, email_sent, expires_at, max_opens, open_count, size_bytes, created_at, can_revoke]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        node_id: {$ref: '#/components/schemas/Uuid'}
+        project_id: {$ref: '#/components/schemas/Uuid'}
+        recipient_email: {type: string}
+        message: {type: string}
+        status: {$ref: '#/components/schemas/EncryptedShareStatus'}
+        email_sent: {type: boolean}
+        expires_at: {$ref: '#/components/schemas/Timestamp'}
+        max_opens: {type: integer}
+        open_count: {type: integer}
+        size_bytes: {type: integer, format: int64, description: "Plaintext size."}
+        created_at: {$ref: '#/components/schemas/Timestamp'}
+        created_by: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
+        opened_at: {$ref: '#/components/schemas/Timestamp'}
+        can_revoke: {type: boolean}
+    EncryptedShareList:
+      type: object
+      required: [items]
+      properties: {items: {type: array, items: {$ref: '#/components/schemas/EncryptedShare'}}}
+    EncryptedShareCreate:
+      type: object
+      required: [recipient_email]
+      properties:
+        recipient_email: {type: string, maxLength: 254}
+        message: {type: string, maxLength: 1000, description: "Sent and stored in clear, not encrypted."}
+        expires_in_days: {type: integer, minimum: 1, maximum: 30, description: "Default 7; lower if the sharing policy says so."}
+        max_opens: {type: integer, minimum: 1, maximum: 100, description: "Default 5."}
+        email_code: {type: boolean, description: "Also email the code, in a second message. Weaker: one mailbox then holds both."}
+    EncryptedShareCreated:
+      type: object
+      required: [id, link, code, email_sent, code_emailed, share]
+      properties:
+        id: {$ref: '#/components/schemas/Uuid'}
+        link: {type: string, description: "Holds the decryption key in its fragment. Shown once."}
+        code: {type: string, description: "XXXX-XXXX. Shown once."}
+        email_sent: {type: boolean}
+        code_emailed: {type: boolean}
+        share: {$ref: '#/components/schemas/EncryptedShare'}
+    PublicEncryptedShare:
+      type: object
+      required: [status, filename_known, size, download_size, sender_name, company_name, expires_at, needs_code, opens_left]
+      properties:
+        status: {$ref: '#/components/schemas/EncryptedShareStatus'}
+        filename_known: {type: boolean, description: "Always false: the name is encrypted and the browser reads it after decrypting."}
+        size: {type: integer, format: int64, description: "Plaintext bytes."}
+        download_size: {type: integer, format: int64, description: "Bytes unlock returns."}
+        sender_name: {type: string}
+        company_name: {type: string}
+        logo_url: {type: string}
+        message: {type: string}
+        expires_at: {$ref: '#/components/schemas/Timestamp'}
+        needs_code: {type: boolean}
+        opens_left: {type: integer}
+    EncryptedShareUnlock:
+      type: object
+      required: [code]
+      properties:
+        code: {type: string, maxLength: 64, description: "Case, spaces and hyphens do not matter."}
     SignatureRequestList:
       type: object
       required: [items]
@@ -5184,6 +5476,23 @@ components:
         result_node_id: {$ref: '#/components/schemas/Uuid'}
         created_at: {type: string, format: date-time}
         finished_at: {type: string, format: date-time}
+    CadPreview:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [pending, running, ready, failed]}
+        detail: {type: string, description: "When failed, a code: too_large, unsupported_file, dgn_v8_unsupported, conversion_failed, timeout, output_too_large, converter_unavailable, disk_full, source_changed, source_missing, scan_pending, scan_error, quarantined or internal_error."}
+        retry_after_seconds: {type: integer, description: "Set while pending or running: how long to wait before asking again."}
+    CadInfo:
+      type: object
+      required: [format, readable, has_thumbnail]
+      properties:
+        format: {type: string, enum: [rvt]}
+        readable: {type: boolean}
+        application: {type: string, description: "Such as Autodesk Revit."}
+        version: {type: string, description: "Release year, such as 2024."}
+        build: {type: string}
+        has_thumbnail: {type: boolean}
     ConversionJobList:
       type: object
       required: [items]
@@ -5766,7 +6075,7 @@ components:
         path: {type: string, description: "Canonical project-relative path (leading /). Informational; never an authority."}
         size_bytes: {type: [integer, "null"], format: int64, description: "Null for folders."}
         mime_type: {type: [string, 'null']}
-        preview_kind: {type: string, enum: [pdf, image, text, none, cad2d, model3d, bim, dwf]}
+        preview_kind: {type: string, enum: [pdf, image, text, none, cad2d, model3d, bim, dwf, cad2d_converted, cad_info]}
         created_at: {$ref: '#/components/schemas/Timestamp'}
         created_by: {oneOf: [{$ref: '#/components/schemas/UserRef'}, {type: 'null'}]}
         modified_at: {$ref: '#/components/schemas/Timestamp'}

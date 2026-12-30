@@ -91,7 +91,7 @@ var categoryMetadata = map[string][]string{
 	"auth":     {"method", "attempts", "window_seconds", "session_count", "target_username", "mfa", "lockout_seconds"},
 	"account":  {"fields", "role", "protocols", "email_domain", "invited_by", "reason_code", "onboarding", "must_change_password", "activated"},
 	"project":  {"fields", "role", "permissions", "quota_bytes", "used_bytes", "percent", "mode"},
-	"file":     {"bytes", "size", "byte_range", "disposition", "checksum_sha256", "scan_result", "scanner", "version_id", "items", "range_count", "mime_type", "bytes_sent", "unverifiable", "target", "job_id", "session_id", "mode", "request_id", "signer_email", "signer_name", "signature_kind", "page", "result_node_id"},
+	"file":     {"bytes", "size", "byte_range", "disposition", "checksum_sha256", "scan_result", "scanner", "version_id", "items", "range_count", "mime_type", "bytes_sent", "unverifiable", "target", "job_id", "session_id", "mode", "request_id", "signer_email", "signer_name", "signature_kind", "page", "result_node_id", "recipient_email"},
 	"folder":   {"items", "permissions", "recursive"},
 	"share":    {"expires_at", "permissions", "downloads", "attempts", "max_attempts", "items", "email_domain"},
 	"admin":    {"fields", "role", "cidr", "rule", "action"},
@@ -208,6 +208,11 @@ func init() {
 	// PDF signing: the signer is external, so viewed, signed and declined are anonymous.
 	def("file", []opt{clientVisible(), actors(anyActor...), req(fileScope...)}, "file.signature.requested", "file.signature.viewed",
 		"file.signature.signed", "file.signature.declined", "file.signature.canceled")
+	// Email Encrypted: whoever opens or guesses is external, so anonymous.
+	def("file", []opt{clientVisible(), actors(anyActor...), req(fileScope...)}, "file.encrypted_share.requested",
+		"file.encrypted_share.opened", "file.encrypted_share.revoked")
+	def("file", []opt{clientVisible(), security(), sev(SevWarning), actors(anyActor...), req(fileScope...),
+		outcomes(OutcomeDenied, OutcomeFailure)}, "file.encrypted_share.failed")
 	def("file", []opt{req(fileScope...), actors(ActorSystem)}, "file.scan.completed", "file.scan.skipped")
 	def("file", []opt{req(fileScope...), security(), sev(SevWarning), actors(ActorUser)}, "file.download.override_scan")
 	def("file", []opt{req(fileScope...), sev(SevNotice), actors(ActorSystem)}, "file.change.detected")

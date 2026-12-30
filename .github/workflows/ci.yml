@@ -139,6 +139,10 @@ jobs:
           tags: easyftp-web:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Build and check the CAD converter sidecar
+        run: |
+          docker build -t easyftp-cadconvert:ci -f deploy/cadconvert/Dockerfile .
+          scripts/check-cadconvert.sh easyftp-cadconvert:ci
       - name: Validate compose and Caddy configs
         run: |
           docker compose --env-file /dev/null -f deploy/docker-compose.yml config -q

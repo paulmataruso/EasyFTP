@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"strconv"
 	"time"
 
@@ -19,7 +20,9 @@ import (
 	"github.com/paulmataruso/easyftp/internal/audit/verifier"
 	"github.com/paulmataruso/easyftp/internal/audit/writer"
 	"github.com/paulmataruso/easyftp/internal/authz"
+	"github.com/paulmataruso/easyftp/internal/cadpreview"
 	"github.com/paulmataruso/easyftp/internal/diskfloor"
+	"github.com/paulmataruso/easyftp/internal/encshare"
 	"github.com/paulmataruso/easyftp/internal/files"
 	"github.com/paulmataruso/easyftp/internal/files/reconcile"
 	"github.com/paulmataruso/easyftp/internal/notify"
@@ -77,6 +80,10 @@ func extraJobs(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, au *
 	// (env default or the antivirus.enabled setting), so an idle clamd costs nothing.
 	fj.Scanner = &scan.Scanner{Files: fsvc, Engine: &scan.Client{Addr: cfg.ClamAVAddr}, Log: log}
 	jobs = append(jobs, fj.Jobs()...)
+	jobs = append(jobs, worker.Job{Name: "encrypted_share_sweep", Interval: time.Hour, Immediate: true, Run: func(ctx context.Context) error {
+		_, err := encshare.Sweep(ctx, sqlc.New(pool), fs.Root(), time.Now())
+		return err
+	}})
 
 	officeSecret, err := cfg.Secret(config.SecretOfficeJWT)
 	if err != nil {
@@ -87,6 +94,7 @@ func extraJobs(ctx context.Context, cfg *config.Config, pool *pgxpool.Pool, au *
 		return nil, err
 	}
 	jobs = append(jobs, officeJobs(cfg, pool, au, fsvc, []byte(officeSecret), []byte(linkKey), log)...)
+	jobs = append(jobs, cadJobs(cfg, pool, au, fsvc, fs.Root(), log)...)
 
 	// The tus abandoned-upload purge runs in serve (it needs the API wiring).
 
@@ -156,6 +164,38 @@ func officeJobs(cfg *config.Config, pool *pgxpool.Pool, au *worker.Audit, fsvc *
 		{Name: "office_session_reap", Interval: 5 * time.Minute, Run: func(ctx context.Context) error {
 			return office.Reap(ctx, q, ds, time.Now())
 		}},
+	}
+}
+
+// cadJobs converts DWG and DGN drawings for the viewer through the sidecar.
+func cadJobs(cfg *config.Config, pool *pgxpool.Pool, au *worker.Audit, fsvc *files.Service, root *os.Root, log *slog.Logger) []worker.Job {
+	q := sqlc.New(pool)
+	gate := &scan.Gate{DB: pool, Settings: fsvc.Settings}
+	floor := &diskfloor.Floor{Dir: cfg.DataRoot, Load: diskfloor.FromDB(pool)}
+	runner := &cadpreview.Runner{
+		Jobs: q, Sidecar: cadpreview.NewClient(cfg.CADConvertSocket), Open: fsvc.OpenFile,
+		Scan: func(ctx context.Context, n files.Node) (string, error) {
+			d, err := gate.CheckNode(ctx, n)
+			if err != nil || d.Allowed {
+				return "", err
+			}
+			return d.Reason, nil
+		},
+		Floor: floor.Check, Root: root, Log: log,
+	}
+	return []worker.Job{
+		{Name: "cad_convert", Interval: 2 * time.Second, Immediate: true, Run: func(ctx context.Context) error {
+			for { // drain the queue
+				if killswitch.Ready(au.Monitor) != nil {
+					return nil
+				}
+				ran, err := runner.RunOnce(ctx)
+				if err != nil || !ran || ctx.Err() != nil {
+					return err
+				}
+			}
+		}},
+		{Name: "cad_job_purge", Interval: time.Hour, Run: q.PurgeCADJobs},
 	}
 }
 

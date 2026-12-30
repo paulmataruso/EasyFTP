@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Link, Navigate, useParams, useRouterState } from '@tanstack/react-router'
-import { lazy, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { Icon } from '../../components/Icon'
 import { Banner, Button, EmptyState, IconButton, Skeleton } from '../../components/ui'
@@ -27,6 +27,8 @@ const DxfView = lazy(() => import('../cad/DxfView'))
 const MeshView = lazy(() => import('../cad/MeshView'))
 const IfcView = lazy(() => import('../cad/IfcView'))
 const DwfView = lazy(() => import('../cad/DwfView'))
+const ConvertedCadView = lazy(() => import('../cad/ConvertedCadView'))
+const RvtInfoCard = lazy(() => import('../cad/RvtInfoCard'))
 
 /** Changes whenever the shown content may have: the node's modified time plus a counter bumped by a version restore. */
 function usePreviewRev(node: Node): string {
@@ -98,6 +100,15 @@ function Stage({ node, projectId }: { node: Node; projectId: string }) {
       return <CadStage node={node} projectId={projectId} rev={rev} view={IfcView} />
     case 'dwf':
       return <CadStage node={node} projectId={projectId} rev={rev} view={DwfView} />
+    case 'cad2d_converted':
+      return <CadStage node={node} projectId={projectId} rev={rev} view={ConvertedCadView} />
+    case 'cad_info':
+      // No geometry, so none of CadStage's WebGL gate.
+      return (
+        <Suspense fallback={<Skeleton height={240} width={560} />}>
+          <RvtInfoCard node={node} rev={rev} />
+        </Suspense>
+      )
     case 'pdf':
       // Open parameters for the browser's PDF viewer: no thumbnail pane (it
       // crowds the preview pane), page fitted to the width.

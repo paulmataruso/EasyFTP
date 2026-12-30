@@ -43,7 +43,7 @@ sudo make up DIR=/srv/easyftp
 make ps DIR=/srv/easyftp
 ```
 
-- `make images` builds the `easyftp:dev` and `easyftp-web:dev` images.
+- `make images` builds the `easyftp:dev`, `easyftp-web:dev` and `easyftp-cadconvert:dev` (DWG and DGN previews) images. The last one compiles GNU LibreDWG and takes several minutes the first time.
 - `make init` copies `bin/easyftp` out of the image and runs `easyftp init`. It writes `DIR/.env` (no secrets), generates every secret and SFTP host key under `DIR/config/`, and creates the data directories. Replace `INIT_ARGS` with the flags for your TLS mode, see [TLS modes](#tls-modes).
 - `make up` starts the stack, choosing the Compose override files from `EASYFTP_TLS_MODE` and `EASYFTP_FTP_ENABLED` in `DIR/.env`.
 - `make ps` lists the services. Wait until all are `healthy`. The first start runs database migrations in the one-shot `migrate` service, and the first ClamAV start downloads signatures (several minutes).

@@ -81,6 +81,11 @@ func (Unimplemented) CreateClientUser(context.Context, CreateClientUserRequestOb
 	return nil, ErrNotImplemented
 }
 
+// CreateEncryptedShare is not implemented yet (POST /files/{node_id}/encrypted-shares).
+func (Unimplemented) CreateEncryptedShare(context.Context, CreateEncryptedShareRequestObject) (CreateEncryptedShareResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // CreateFolder is not implemented yet (POST /projects/{project_id}/folders).
 func (Unimplemented) CreateFolder(context.Context, CreateFolderRequestObject) (CreateFolderResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -266,6 +271,26 @@ func (Unimplemented) GetBrandingAsset(context.Context, GetBrandingAssetRequestOb
 	return nil, ErrNotImplemented
 }
 
+// GetCadInfo is not implemented yet (GET /files/{node_id}/cad-info).
+func (Unimplemented) GetCadInfo(context.Context, GetCadInfoRequestObject) (GetCadInfoResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetCadInfoThumbnail is not implemented yet (GET /files/{node_id}/cad-info/thumbnail).
+func (Unimplemented) GetCadInfoThumbnail(context.Context, GetCadInfoThumbnailRequestObject) (GetCadInfoThumbnailResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetCadPreview is not implemented yet (GET /files/{node_id}/cad-preview).
+func (Unimplemented) GetCadPreview(context.Context, GetCadPreviewRequestObject) (GetCadPreviewResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetCadPreviewContent is not implemented yet (GET /files/{node_id}/cad-preview/content).
+func (Unimplemented) GetCadPreviewContent(context.Context, GetCadPreviewContentRequestObject) (GetCadPreviewContentResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // GetClient is not implemented yet (GET /admin/clients/{client_id}).
 func (Unimplemented) GetClient(context.Context, GetClientRequestObject) (GetClientResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -293,6 +318,11 @@ func (Unimplemented) GetDraftBrandingAsset(context.Context, GetDraftBrandingAsse
 
 // GetEffectiveAccess is not implemented yet (GET /admin/projects/{project_id}/effective-access).
 func (Unimplemented) GetEffectiveAccess(context.Context, GetEffectiveAccessRequestObject) (GetEffectiveAccessResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetEncryptedShare is not implemented yet (GET /enc/{share_id}).
+func (Unimplemented) GetEncryptedShare(context.Context, GetEncryptedShareRequestObject) (GetEncryptedShareResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -478,6 +508,11 @@ func (Unimplemented) ListClients(context.Context, ListClientsRequestObject) (Lis
 
 // ListEmailOutbox is not implemented yet (GET /admin/email/outbox).
 func (Unimplemented) ListEmailOutbox(context.Context, ListEmailOutboxRequestObject) (ListEmailOutboxResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// ListEncryptedShares is not implemented yet (GET /files/{node_id}/encrypted-shares).
+func (Unimplemented) ListEncryptedShares(context.Context, ListEncryptedSharesRequestObject) (ListEncryptedSharesResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -776,6 +811,11 @@ func (Unimplemented) RevokeAccountSession(context.Context, RevokeAccountSessionR
 	return nil, ErrNotImplemented
 }
 
+// RevokeEncryptedShare is not implemented yet (POST /encrypted-shares/{share_id}/revoke).
+func (Unimplemented) RevokeEncryptedShare(context.Context, RevokeEncryptedShareRequestObject) (RevokeEncryptedShareResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // RevokeOtherSessions is not implemented yet (DELETE /account/sessions).
 func (Unimplemented) RevokeOtherSessions(context.Context, RevokeOtherSessionsRequestObject) (RevokeOtherSessionsResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -893,6 +933,11 @@ func (Unimplemented) TransferOwnership(context.Context, TransferOwnershipRequest
 
 // UnarchiveProject is not implemented yet (POST /admin/projects/{project_id}/unarchive).
 func (Unimplemented) UnarchiveProject(context.Context, UnarchiveProjectRequestObject) (UnarchiveProjectResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// UnlockEncryptedShare is not implemented yet (POST /enc/{share_id}/unlock).
+func (Unimplemented) UnlockEncryptedShare(context.Context, UnlockEncryptedShareRequestObject) (UnlockEncryptedShareResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

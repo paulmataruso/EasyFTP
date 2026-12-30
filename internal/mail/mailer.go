@@ -182,6 +182,28 @@ func (m *Mailer) Purge(ctx context.Context) (int64, error) {
 	return sqlc.New(m.DB).PurgeEmailOutbox(ctx, tstz(time.Now().AddDate(0, 0, -RetentionDays)))
 }
 
+// SendNow renders and sends one message without the outbox, for content that
+// must never be stored (a link holding an encryption key). There is no retry:
+// the caller learns whether the SMTP server took it.
+func (m *Mailer) SendNow(ctx context.Context, to, template string, data map[string]any) error {
+	cfg, err := m.Config(ctx)
+	if err != nil {
+		return err
+	}
+	if !cfg.Configured() {
+		return ErrNotConfigured
+	}
+	b, err := m.branding(ctx)
+	if err != nil {
+		return err
+	}
+	out, err := Render(template, b, data)
+	if err != nil {
+		return err
+	}
+	return m.sender().Send(ctx, cfg, Outgoing{To: to, Subject: out.Subject, Text: out.Text, HTML: out.HTML})
+}
+
 // ErrNotConfigured is returned by Test when no sendable SMTP settings are saved. Its text is shown to administrators as is.
 var ErrNotConfigured = errors.New("Email isn't set up yet. Fill in the server details and save them first.") //nolint:staticcheck
 

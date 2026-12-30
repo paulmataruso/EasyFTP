@@ -25,6 +25,9 @@ type Server struct {
 
 	signBusy sync.Map     // signature request ids being signed right now
 	signDocs atomic.Int32 // public signing documents being sent right now
+
+	encSealing atomic.Int32 // files being encrypted right now
+	encSending atomic.Int32 // ciphertext downloads in progress
 }
 
 var _ gen.StrictServerInterface = (*Server)(nil)
