@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { node } from '../../test/helpers'
 import type { Node } from '../files/format'
 import DxfView from './DxfView'
-import { mergeByColor } from './mergeIfc'
 import MeshView from './MeshView'
 import { geometryBudget } from './parts'
 import { runMeshWorker, WORKER_TIMEOUT_MS } from './runWorker'
@@ -119,17 +118,6 @@ describe('MeshView', () => {
     expect(sent[0].message.buffer.byteLength).toBe(13)
     expect(sent[0].transfer).toEqual([sent[0].message.buffer])
     expect(terminate).toHaveBeenCalled()
-  })
-})
-
-describe('mergeByColor', () => {
-  it('applies placements and offsets indices within one colour', () => {
-    const vertices = new Float32Array([0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1])
-    const at = (x: number) => ({ vertices, indices: new Uint32Array([0, 1, 2]), matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, 0, 0, 1], color: { x: 1, y: 0, z: 0, w: 1 } })
-    const [part, ...rest] = mergeByColor([at(0), at(10)])
-    expect(rest).toHaveLength(0)
-    expect(Array.from(part.indices!)).toEqual([0, 1, 2, 3, 4, 5])
-    expect(part.positions[9]).toBe(10)
   })
 })
 

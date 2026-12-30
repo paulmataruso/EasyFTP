@@ -20,6 +20,14 @@ function disposeObject(object: THREE.Object3D) {
   })
 }
 
+/** How far a perspective camera must be for a sphere of radius `r` to fit its view. */
+export function fitDistance(camera: THREE.PerspectiveCamera, r: number) {
+  // The narrower of the two view angles decides, so portrait windows still show the whole model.
+  const vertical = THREE.MathUtils.degToRad(camera.fov) / 2
+  const half = Math.min(vertical, Math.atan(Math.tan(vertical) * camera.aspect))
+  return (r / Math.sin(half)) * 1.1
+}
+
 /**
  * The scene shared by the mesh and BIM viewers. The canvas is transparent, so the background comes from CSS and
  * follows the theme. It renders only when something changes (no animation loop).
@@ -52,10 +60,7 @@ export function createScene(container: HTMLElement): SceneHandle {
     if (box.isEmpty()) return
     const { center, radius } = box.getBoundingSphere(new THREE.Sphere())
     const r = radius || 1
-    // The narrower of the two view angles decides, so portrait windows still show the whole model.
-    const vertical = THREE.MathUtils.degToRad(camera.fov) / 2
-    const half = Math.min(vertical, Math.atan(Math.tan(vertical) * camera.aspect))
-    const distance = (r / Math.sin(half)) * 1.1
+    const distance = fitDistance(camera, r)
     camera.near = distance / 1000
     camera.far = distance * 100
     camera.position.copy(center).addScaledVector(new THREE.Vector3(1, 0.8, 1).normalize(), distance)

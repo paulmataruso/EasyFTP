@@ -33,3 +33,33 @@
   .cad__dwf .dwfv-workspace { grid-template-columns: 1fr; }
   .cad__dwf .dwfv-tree { display: none !important; }
 }
+
+/* BIM viewer: toolbar groups and panels that float over the model. */
+.cad__group { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.cad__toolbar .btn[aria-pressed="true"], .cad__panel .btn[aria-pressed="true"] { background: var(--brand-subtle); border-color: var(--brand-border); color: var(--brand-fg); }
+.cad__slider { flex: 1; min-width: 120px; max-width: 360px; accent-color: var(--brand-bg); }
+.cad__stage3d { position: absolute; inset: 0; }
+.cad__stage3d:focus-visible { outline: 2px solid var(--brand-fg); outline-offset: -2px; }
+.cad__panel { position: absolute; display: flex; flex-direction: column; gap: var(--space-2); max-width: 45%; overflow: auto; padding: var(--space-3); background: var(--bg-canvas); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-menu); font-size: var(--text-xs); line-height: var(--lh-xs); overflow-wrap: anywhere; }
+.cad__panel--layers { top: var(--space-2); left: var(--space-2); width: 230px; max-height: calc(100% - var(--space-8) - var(--space-4)); }
+.cad__panel--selection { top: var(--space-2); right: var(--space-2); width: 240px; max-height: 50%; }
+.cad__panel--controls { right: var(--space-2); bottom: var(--space-2); width: 260px; max-height: 45%; }
+.cad__panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.cad__panel legend { font-weight: var(--weight-semibold); padding: 0; margin-bottom: var(--space-1); }
+.cad__layer { display: flex; align-items: center; gap: var(--space-2); }
+.cad__layer > label { flex: 1; min-width: 0; }
+.cad__count { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cad__panel dl { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-2); margin: 0; }
+.cad__key { display: contents; }
+.cad__panel dt { color: var(--text-secondary); }
+.cad__panel dd { margin: 0; min-width: 0; }
+.cad__panel kbd { font-family: var(--font-sans); font-weight: var(--weight-semibold); color: var(--text); white-space: nowrap; }
+.cad__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.cad__keys { position: absolute; left: var(--space-2); bottom: var(--space-2); max-width: calc(100% - 260px - var(--space-6)); margin: 0; padding: var(--space-1) var(--space-2); background: var(--bg-canvas); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: var(--text-xs); line-height: var(--lh-xs); pointer-events: none; }
+.cad__crosshair { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid var(--brand-fg); border-radius: 50%; pointer-events: none; }
+.cad__menu { position: fixed; z-index: 1000; }
+.cad__menu > .menu { position: static; }
+
+@media (max-width: 640px) {
+  .cad__keys { max-width: calc(100% - var(--space-4)); }
+}
