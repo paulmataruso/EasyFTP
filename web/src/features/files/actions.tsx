@@ -175,7 +175,7 @@ export function useNodeActions(): NodeActions {
     else if (nodes.length > 0 && allowsAll(nodes, 'download') && (nodes.length > 1 || one?.kind === 'dir'))
       out.push({ id: 'zip', label: 'Download as zip', icon: 'file-down', disabled: zipping, onSelect: () => void zip(nodes) })
     if (one && one.kind === 'file' && canDownload(one) && isDesktopApp())
-      out.push({ id: 'open-in-app', label: 'Open in desktop app', icon: 'external-link', onSelect: () => void openInDesktop(one) })
+      out.push({ id: 'open-in-app', label: 'Open in default app', icon: 'external-link', onSelect: () => void openInDesktop(one) })
     const targets = one && one.kind === 'file' ? convertTargets(one) : []
     if (one && targets.length > 0)
       out.push({

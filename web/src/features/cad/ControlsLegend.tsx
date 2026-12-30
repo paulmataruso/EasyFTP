@@ -7,7 +7,7 @@ const FLY: [string, string][] = [
   ['Space / E', 'Up'],
   ['Ctrl / Q / C', 'Down'],
   ['Shift', 'Sprint'],
-  ['Mouse', 'Look (click the model to capture)'],
+  ['Mouse', 'Look (click anywhere to capture)'],
   ['Z', 'Capture or release the mouse'],
   ['Esc', 'Release the mouse'],
   ['Arrows', 'Turn and look'],
@@ -20,7 +20,7 @@ const ORBIT: [string, string][] = [
   ['Right-drag / Arrows', 'Pan'],
   ['Wheel, + −', 'Zoom'],
   ['0', 'Fit to view'],
-  ['Click', 'Select (Shift adds)'],
+  ['Click', 'Mouse-look (Shift-click to select)'],
   ['Double-click', 'Look at element'],
   ['Right-click', 'Element actions'],
   ['W A S D or Z', 'Start flying'],
@@ -34,10 +34,17 @@ const ALWAYS: [string, string][] = [
   ['Esc', 'Clear selection'],
 ]
 
-export function ControlsLegend({ mode }: { mode: CameraMode }) {
+export function ControlsLegend({ mode, onClose }: { mode: CameraMode; onClose?: () => void }) {
   return (
     <div className="cad__panel cad__panel--controls" role="group" aria-label="Controls">
-      <strong>{mode === 'fly' ? 'Fly controls' : 'Orbit controls'}</strong>
+      <div className="cad__panel-head">
+        <strong>{mode === 'fly' ? 'Fly controls' : 'Orbit controls'}</strong>
+        {onClose && (
+          <button type="button" className="cad__panel-close" aria-label="Hide controls" title="Hide controls" onClick={onClose}>
+            ×
+          </button>
+        )}
+      </div>
       <dl>
         {[...(mode === 'fly' ? FLY : ORBIT), ...ALWAYS].map(([key, action]) => (
           <div key={`${key} ${action}`} className="cad__key">

@@ -7,7 +7,7 @@ import * as THREE from 'three'
 const MAX_PITCH = THREE.MathUtils.degToRad(89)
 /** Radians per second for the arrow keys. */
 const TURN_SPEED = 1.8
-const SPRINT = 3
+export const SPRINT = 3
 const MOUSE_SPEED = 0.0025
 /** A larger jump in one event is the browser re-centring the captured pointer, not the hand. */
 const MOUSE_SPIKE = 300

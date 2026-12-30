@@ -94,7 +94,7 @@ describe('Windows app panel and menu', () => {
   })
 })
 
-describe('Open in desktop app', () => {
+describe('Open in default app', () => {
   const openRow = async () => {
     await userEvent.click(await screen.findByRole('button', { name: `More actions for ${a102.name}` }))
   }
@@ -104,7 +104,7 @@ describe('Open in desktop app', () => {
     renderAt(`/p/${P1}/files/`)
     await openRow()
     await screen.findByRole('menuitem', { name: /Download/ })
-    expect(screen.queryByRole('menuitem', { name: /Open in desktop app/ })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: /Open in default app/ })).toBeNull()
   })
 
   it.each([
@@ -115,7 +115,7 @@ describe('Open in desktop app', () => {
     inApp(() => ({ mode }))
     renderAt(`/p/${P1}/files/`)
     await openRow()
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Open in desktop app/ }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Open in default app/ }))
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('open_in_app', { projectId: P1, path: a102.path }))
     expect(await screen.findByText(new RegExp(text.replace(/[.]/g, '\\.')))).toBeInTheDocument()
   })
@@ -125,7 +125,7 @@ describe('Open in desktop app', () => {
     inApp(() => ({ mode: 'cancelled' }))
     renderAt(`/p/${P1}/files/`)
     await openRow()
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Open in desktop app/ }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Open in default app/ }))
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('open_in_app', expect.anything()))
     expect(screen.queryByText(/Opened/)).toBeNull()
   })
@@ -138,7 +138,7 @@ describe('Open in desktop app', () => {
     })
     renderAt(`/p/${P1}/files/`)
     await openRow()
-    await userEvent.click(await screen.findByRole('menuitem', { name: /Open in desktop app/ }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Open in default app/ }))
     expect(await screen.findByText('Windows has no program for .xyz files.')).toBeInTheDocument()
   })
 
@@ -146,7 +146,7 @@ describe('Open in desktop app', () => {
     portal(false, { [`GET /projects/${P1}/nodes/by-path`]: { body: { ...a102, breadcrumbs: [], project: { id: P1, name: 'Riverside' } } } })
     inApp(() => ({ mode: 'edit' }))
     renderAt(`/p/${P1}/preview/A-102%20Plan.docx`)
-    await userEvent.click(await screen.findByRole('button', { name: 'Open in desktop app' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Open in default app' }))
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('open_in_app', { projectId: P1, path: a102.path }))
   })
 })

@@ -214,7 +214,7 @@ function Viewer({ projectId, path }: { projectId: string; path: string }) {
           )}
           {canDownload(node) && isDesktopApp() && (
             <Button icon="external-link" onClick={() => void openInDesktop(node)}>
-              Open in desktop app
+              Open in default app
             </Button>
           )}
           {canDownload(node) && (

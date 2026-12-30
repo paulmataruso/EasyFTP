@@ -103,7 +103,7 @@ function EditsDialog({ onClose }: { onClose: () => void }) {
       ) : q.isPending ? (
         <p className="help">Loading…</p>
       ) : q.data.length === 0 ? (
-        <p className="help">No files are open for editing. Use Open in desktop app on a file to start.</p>
+        <p className="help">No files are open for editing. Use “Open in default app” on a file to start.</p>
       ) : (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {q.data.map((e) => (

@@ -67,6 +67,7 @@ export default function IfcView({ node, url }: ViewerProps) {
           setMenu({ x, y })
         },
         onLock: setLocked,
+        onMode: setMode,
       })
       setLoaded({ url, data: model, viewer })
       // So that the movement keys work without clicking first.
@@ -314,10 +315,10 @@ export default function IfcView({ node, url }: ViewerProps) {
             </div>
           </div>
         )}
-        {viewer && help && <ControlsLegend mode={mode} />}
+        {viewer && help && <ControlsLegend mode={mode} onClose={() => setHelp(false)} />}
         {locked && <div className="cad__crosshair" aria-hidden="true" />}
         {viewer && mode === 'fly' && (
-          <p className="cad__keys">{locked ? 'WASD move · Shift sprint · Space up · Ctrl/Q down · Esc releases the mouse' : 'Click the model for mouse-look (or drag) · WASD move · Shift sprint · Space up · Ctrl/Q down'}</p>
+          <p className="cad__keys">{locked ? 'WASD move · Shift sprint · Space up · Ctrl/Q down · Esc releases the mouse' : 'Click anywhere for mouse-look (or drag) · WASD move · Shift sprint · Space up · Ctrl/Q down'}</p>
         )}
       </div>
       {menu && (

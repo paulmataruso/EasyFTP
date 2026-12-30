@@ -3,7 +3,7 @@
 // Renderer, cameras and pointer input for the BIM viewer. Draws only when something changes.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { bindFlyKeys, FlyControls } from './flyControls'
+import { bindFlyKeys, FlyControls, SPRINT } from './flyControls'
 import { IfcContent, sectionPlane, type SectionAxis } from './ifcContent'
 import type { IfcModelData } from './mergeIfc'
 import { fitDistance } from './scene'
@@ -22,6 +22,8 @@ export interface ViewerEvents {
   onPick(id: number | null, additive: boolean): void
   onContextMenu(id: number | null, x: number, y: number): void
   onLock(locked: boolean): void
+  /** The viewer switched camera mode itself (e.g. a click dropped into mouse-look). */
+  onMode?(mode: CameraMode): void
 }
 
 export interface IfcViewerHandle {
@@ -53,7 +55,8 @@ const DIRECTIONS: Record<StandardView, [number, number, number]> = {
 const CLICK_SLOP = 4
 
 export function createIfcViewer(container: HTMLElement, data: IfcModelData, events: ViewerEvents): IfcViewerHandle {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  // powerPreference asks the OS to drive this with the discrete GPU on dual-GPU laptops.
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.localClippingEnabled = true
   const canvas = renderer.domElement
@@ -85,8 +88,9 @@ export function createIfcViewer(container: HTMLElement, data: IfcModelData, even
   const controls = new OrbitControls(camera, canvas)
   controls.maxDistance = span * 20
   controls.listenToKeyEvents(container)
-  // A walking-to-jogging pace, whatever the size of the model; Shift triples it.
-  const fly = new FlyControls(camera, THREE.MathUtils.clamp(span / 25, 4, 15))
+  // A brisk default pace, whatever the size of the model; Shift triples it again.
+  // Default walking pace now matches what Shift used to give (×SPRINT); Shift still boosts beyond it.
+  const fly = new FlyControls(camera, THREE.MathUtils.clamp(span / 25, 4, 15) * SPRINT)
 
   // Hover is resolved on its own timer, not once per pointer event, and redraws only when it changes.
   let hover: { x: number; y: number } | null = null
@@ -147,6 +151,25 @@ export function createIfcViewer(container: HTMLElement, data: IfcModelData, even
     void Promise.resolve(canvas.requestPointerLock?.()).catch(() => {})
   }
 
+  const applyMode = (next: CameraMode) => {
+    if (next === mode) return
+    mode = next
+    fly.clear()
+    if (next === 'fly') {
+      controls.enabled = false
+      fly.sync()
+    } else {
+      if (locked()) document.exitPointerLock()
+      // Orbit about a point ahead of where the walk ended, so the view does not jump.
+      const reach = Math.min(Math.max(camera.position.distanceTo(center), span / 20), span / 4)
+      controls.target.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(reach).add(camera.position)
+      controls.enabled = true
+      controls.update()
+    }
+    request()
+    events.onMode?.(next)
+  }
+
   let press: { x: number; y: number; button: number; moved: boolean } | null = null
   const onPointerDown = (e: PointerEvent) => {
     press = { x: e.clientX, y: e.clientY, button: e.button, moved: false }
@@ -169,8 +192,14 @@ export function createIfcViewer(container: HTMLElement, data: IfcModelData, even
     if (e.button === 2) {
       if (!locked()) events.onContextMenu(pickAt(e.clientX, e.clientY)?.id ?? null, e.clientX, e.clientY)
     } else if (e.button === 0) {
-      if (mode === 'fly' && !locked()) capture()
-      else events.onPick(pickAt(e.clientX, e.clientY)?.id ?? null, e.shiftKey || e.ctrlKey || e.metaKey)
+      const additive = e.shiftKey || e.ctrlKey || e.metaKey
+      events.onPick(pickAt(e.clientX, e.clientY)?.id ?? null, additive)
+      // A plain click drops straight into mouse-look (the crosshair); additive clicks keep building a
+      // selection in orbit without capturing the pointer.
+      if (!additive) {
+        if (mode === 'orbit') applyMode('fly')
+        capture()
+      }
     }
   }
   const onPointerLeave = () => {
@@ -259,23 +288,7 @@ export function createIfcViewer(container: HTMLElement, data: IfcModelData, even
       content.setSection(section && sectionPlane(content.box, section.axis, section.at, section.flip))
       request()
     },
-    setMode(next) {
-      if (next === mode) return
-      mode = next
-      fly.clear()
-      if (next === 'fly') {
-        controls.enabled = false
-        fly.sync()
-      } else {
-        if (locked()) document.exitPointerLock()
-        // Orbit about a point ahead of where the walk ended, so the view does not jump.
-        const reach = Math.min(Math.max(camera.position.distanceTo(center), span / 20), span / 4)
-        controls.target.set(0, 0, -1).applyQuaternion(camera.quaternion).multiplyScalar(reach).add(camera.position)
-        controls.enabled = true
-        controls.update()
-      }
-      request()
-    },
+    setMode: applyMode,
     toggleMouseLook() {
       if (locked()) document.exitPointerLock()
       else capture()

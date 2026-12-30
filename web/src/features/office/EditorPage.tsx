@@ -88,7 +88,7 @@ function Editor({ node, back }: { node: Node; back: ReturnType<typeof filesLink>
         <div className="viewer__actions" style={{ marginLeft: 'auto' }}>
           {canDownload(node) && isDesktopApp() && (
             <Button icon="external-link" onClick={() => void openInDesktop(node)}>
-              Open in desktop app
+              Open in default app
             </Button>
           )}
           {canDownload(node) && (

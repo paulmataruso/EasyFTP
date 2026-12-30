@@ -44,6 +44,10 @@
 .cad__panel--layers { top: var(--space-2); left: var(--space-2); width: 230px; max-height: calc(100% - var(--space-8) - var(--space-4)); }
 .cad__panel--selection { top: var(--space-2); right: var(--space-2); width: 240px; max-height: 50%; }
 .cad__panel--controls { right: var(--space-2); bottom: var(--space-2); width: 260px; max-height: 45%; }
+.cad__panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.cad__panel-close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; font-size: var(--text-md); line-height: 1; color: var(--text-secondary); background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer; }
+.cad__panel-close:hover { background: var(--bg-subtle); color: var(--text-primary); }
+.cad__panel-close:focus-visible { outline: 2px solid var(--brand-border); outline-offset: 1px; }
 .cad__panel fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .cad__panel legend { font-weight: var(--weight-semibold); padding: 0; margin-bottom: var(--space-1); }
 .cad__layer { display: flex; align-items: center; gap: var(--space-2); }

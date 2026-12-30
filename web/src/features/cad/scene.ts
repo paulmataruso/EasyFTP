@@ -33,7 +33,8 @@ export function fitDistance(camera: THREE.PerspectiveCamera, r: number) {
  * follows the theme. It renders only when something changes (no animation loop).
  */
 export function createScene(container: HTMLElement): SceneHandle {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  // powerPreference asks the OS to drive this with the discrete GPU on dual-GPU laptops.
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.domElement.className = 'cad__canvas'
   container.appendChild(renderer.domElement)

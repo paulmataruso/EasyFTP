@@ -98,10 +98,17 @@ pub fn run() {
         let nav_app = app.handle().clone();
         let new_app = app.handle().clone();
         let dl_app = app.handle().clone();
-        let win = WebviewWindowBuilder::new(app, "main", start)
+        let base = WebviewWindowBuilder::new(app, "main", start)
             .title("EasyFTP")
             .inner_size(1280.0, 820.0)
-            .min_inner_size(1024.0, 700.0)
+            .min_inner_size(1024.0, 700.0);
+        // Hardware-accelerate the 3D/CAD viewer even on WebView2's blocklisted (older integrated) GPUs.
+        // Re-states wry's default feature disables because setting browser args overrides them.
+        #[cfg(windows)]
+        let base = base.additional_browser_args(
+            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --ignore-gpu-blocklist",
+        );
+        let win = base
             .on_navigation(move |url| {
                 if is_bundled(url) {
                     return true;
