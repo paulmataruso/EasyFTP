@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 import * as WebIFC from '../web/node_modules/web-ifc/web-ifc-api-node.js'
 
 const MAX_VERTICES = 20_000_000 // web/src/features/cad/parts.ts
-const TARGET_VERTICES = 12_000_000
+const TARGET_VERTICES = 18_000_000
 const MAX_INDICES = 60_000_000
 const DISCIPLINES = {
   Architecture: ['IFCWALLSTANDARDCASE', 'IFCSLAB', 'IFCDOOR', 'IFCWINDOW', 'IFCROOF'],

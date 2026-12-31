@@ -67,6 +67,16 @@ const COLORS = {
   transformer: [0.44, 0.5, 0.48, 0],
   porcelain: [0.5, 0.24, 0.14, 0],
   light: [1.0, 0.94, 0.7, 0],
+  beige: [0.82, 0.8, 0.74, 0],
+  benchTop: [0.26, 0.28, 0.32, 0],
+  screen: [0.1, 0.32, 0.22, 0],
+  ledr: [0.95, 0.22, 0.17, 0],
+  ledg: [0.3, 0.92, 0.42, 0],
+  ledw: [1.0, 0.96, 0.82, 0],
+  chair: [0.1, 0.11, 0.13, 0],
+  tile: [0.52, 0.54, 0.57, 0],
+  ceiling: [0.91, 0.91, 0.88, 0],
+  copper: [0.72, 0.45, 0.2, 0],
 }
 
 /** System name by the tag that starts every element name. */
@@ -729,6 +739,24 @@ function build() {
       m.box('dark', [0, -0.36, 0.1], 0.82, 0.02, 2.0)
       for (let row = 0; row < 7; row++) for (const x of [-0.2, 0.2]) m.box('metal', [x, -0.38, 0.35 + row * 0.24], 0.24, 0.03, 0.1)
       for (const x of [-0.25, 0, 0.25]) m.tube('light', [x, -0.37, 2.0], [x, -0.4, 2.0], 0.035, 0.035, 6)
+      // gland plate and conduit risers leaving the top for the overhead trays
+      m.box('metal', [0, 0, 2.21], 0.8, 0.6, 0.04)
+      for (const x of [-0.3, 0, 0.3]) m.tube('metal', [x, 0.2, 2.23], [x, 0.2, 2.95], 0.032, 0.032, 6, { capA: false, capB: false })
+    }, { ref })
+  }
+
+  /** A small local control / gauge station on a stand with a meter, lamps, a handswitch and a conduit to the floor. */
+  function localPanel(bld, at, ref = X, what = 'EL-LCS') {
+    element(bld, 'IFCELECTRICDISTRIBUTIONBOARD', what, at, 'localpanel', (m) => {
+      for (const sx of [-0.22, 0.22]) m.bar('steel', [sx, 0.05, 0], [sx, 0.05, 0.42], 0.05)
+      m.box('beige', [0, 0, 0.92], 0.6, 0.3, 1.0) // enclosure
+      m.box('dark', [0, -0.16, 1.07], 0.5, 0.02, 0.62) // door
+      m.box('dark', [0, -0.17, 1.25], 0.2, 0.01, 0.14)
+      m.box('ledw', [0, -0.175, 1.25], 0.17, 0.01, 0.11) // meter face
+      for (const sx of [-0.14, 0.14]) m.box(sx < 0 ? 'ledg' : 'ledr', [sx, -0.17, 1.02], 0.05, 0.02, 0.05) // lamps
+      m.tube('dark', [-0.05, -0.16, 0.86], [-0.05, -0.24, 0.86], 0.02, 0.02, 6) // handswitch
+      m.box('rail', [-0.05, -0.26, 0.86], 0.03, 0.06, 0.03)
+      m.tube('metal', [0.2, 0.1, 0.42], [0.2, 0.1, 0.0], 0.03, 0.03, 6, { capA: false, capB: false }) // conduit to floor
     }, { ref })
   }
 
@@ -799,6 +827,221 @@ function build() {
       m.torus('dark', [x, y, z - 8.3], X, Z, 0.45, 0.13, 14, 6, 4.8)
       for (const yy of [y0, y1]) m.box('rail', [x, yy, z - 0.9], 5.2, 1, 0.9)
     })
+  }
+
+  // ---- control room, panels and wiring ---------------------------------------------------------------------------
+
+  /** Instrument faces shared by boards: square meters, strip recorders and indicator-lamp banks on a vertical panel. */
+  const instruments = (m, L, z0, z1) => {
+    const cols = Math.max(1, Math.round(L / 0.42))
+    for (let c = 0; c < cols; c++) {
+      const x = ((c + 0.5) * L) / cols
+      // strip recorder near the top
+      m.box('dark', [x, 0.04, z1 - 0.2], 0.34, 0.05, 0.26)
+      m.box('glass', [x, 0.005, z1 - 0.2], 0.28, 0.01, 0.2)
+      m.box('metal', [x, 0.0, z1 - 0.2], 0.05, 0.02, 0.18)
+      // two square edgewise meters
+      for (const zz of [z1 - 0.56, z1 - 0.86]) {
+        m.box('dark', [x - 0.09, 0.04, zz], 0.15, 0.04, 0.15)
+        m.box('ledw', [x - 0.09, 0.01, zz], 0.12, 0.01, 0.12)
+        m.box('dark', [x - 0.09, -0.005, zz], 0.1, 0.01, 0.012)
+        m.box('dark', [x + 0.09, 0.04, zz], 0.15, 0.04, 0.15)
+        m.box('ledg', [x + 0.09, 0.01, zz], 0.12, 0.01, 0.12)
+      }
+      // indicator-lamp bank
+      for (let r = 0; r < 4; r++)
+        for (let s = 0; s < 4; s++)
+          m.box(((r + s + c) % 3 === 0 ? 'ledr' : (r + c) % 2 ? 'ledg' : 'ledw'), [x - 0.12 + s * 0.08, 0.01, z0 + 0.14 + r * 0.08], 0.05, 0.015, 0.05)
+    }
+  }
+
+  /** A main-control-board section of length L along ref: kick base, lower cabinet, bench with handswitches,
+   *  a sloped mimic/control section, a vertical instrument panel and a lit annunciator cornice. Operator at -localY. */
+  function boardFace(bld, at, L, ref = X, what = 'EL-MCB') {
+    element(bld, 'IFCELECTRICDISTRIBUTIONBOARD', what, at, k('board', L, what), (m) => {
+      const back = 0.95 // cabinet depth into +y
+      m.box('dark', [L / 2, back / 2, 0.06], L, back, 0.12) // kick
+      m.box('beige', [L / 2, back / 2 + 0.02, 0.56], L - 0.04, back - 0.04, 0.88) // lower cabinet
+      for (let c = 1; c < Math.round(L / 1.0); c++) m.box('dark', [(c * L) / Math.round(L / 1.0), back / 2, 0.56], 0.02, back - 0.02, 0.86) // door seams
+      m.box('benchTop', [L / 2, -0.26, 0.98], L - 0.03, 0.62, 0.05) // bench overhang toward operator
+      m.box('dark', [L / 2, -0.55, 0.78], L - 0.03, 0.03, 0.42) // bench front fascia
+      // sloped control/mimic section 1.0..1.35
+      m.box('beige', [L / 2, 0.02, 1.18], L - 0.03, 0.26, 0.36)
+      // vertical instrument panel 1.35..2.3
+      m.box('beige', [L / 2, 0.1, 1.84], L - 0.03, 0.12, 0.92)
+      m.box('dark', [L / 2, 0.02, 1.84], L - 0.01, 0.02, 0.92) // bezel frame
+      instruments(m, L, 1.36, 2.3)
+      // annunciator cornice 2.3..2.62, lit window tiles
+      m.box('dark', [L / 2, 0.08, 2.46], L, 0.22, 0.34)
+      const tiles = Math.max(2, Math.round(L / 0.2))
+      for (let c = 0; c < tiles; c++) {
+        const x = ((c + 0.5) * L) / tiles
+        m.box((c % 5 === 0 ? 'ledr' : c % 3 === 0 ? 'ledw' : 'ledg'), [x, -0.02, 2.46], (L / tiles) * 0.86, 0.02, 0.26)
+        m.box('dark', [x, 0.0, 2.46], (L / tiles) * 0.08, 0.02, 0.28)
+      }
+      // bench-top handswitches (pistol grips) and pushbuttons
+      const sw = Math.max(2, Math.round(L / 0.3))
+      for (let c = 0; c < sw; c++) {
+        const x = ((c + 0.5) * L) / sw
+        m.tube('dark', [x, -0.22, 1.01], [x, -0.22, 1.09], 0.02, 0.02, 6)
+        m.box('rail', [x, -0.25, 1.12], 0.04, 0.1, 0.03) // grip
+        m.box((c % 2 ? 'ledr' : 'ledg'), [x, -0.4, 1.0], 0.04, 0.04, 0.012) // pushbutton
+        m.box('ledw', [x, -0.1, 1.0], 0.06, 0.06, 0.012) // legend
+      }
+      // cabling: conduits leaving the base down into the raised-floor void
+      for (const x of [L * 0.25, L * 0.5, L * 0.75]) m.tube('metal', [x, 0.55, 0.0], [x, 0.55, -0.58], 0.035, 0.035, 6, { capA: false, capB: false })
+    }, { ref })
+  }
+
+  /** A tall vertical back panel (safety-system / termination cabinet) of length L along ref, with meters and lamps. */
+  function backPanel(bld, at, L, ref = X, what = 'EL-PNL') {
+    element(bld, 'IFCELECTRICDISTRIBUTIONBOARD', what, at, k('backpanel', L, what), (m) => {
+      m.box('dark', [L / 2, 0.3, 0.05], L, 0.6, 0.1)
+      m.box('beige', [L / 2, 0.3, 1.3], L - 0.04, 0.58, 2.4)
+      for (let c = 1; c < Math.round(L / 0.9); c++) m.box('dark', [(c * L) / Math.round(L / 0.9), 0.3, 1.3], 0.02, 0.6, 2.36) // door seams
+      m.box('dark', [L / 2, 0.3, 2.56], L, 0.62, 0.12) // top cap
+      instruments(m, L, 0.6, 2.4)
+      const h = Math.round(L / 0.9)
+      for (let c = 0; c < h; c++) m.box('metal', [((c + 0.5) * L) / h - 0.3, 0.0, 1.1], 0.03, 0.05, 0.08) // door handles
+    }, { ref })
+  }
+
+  /** A sit-down operator console: desk, kneehole, three flat-panel displays on a brow, keyboard and a chair. */
+  function sitConsole(bld, at, ref = X, what = 'EL-CONSOLE') {
+    element(bld, 'IFCELECTRICAPPLIANCE', what, at, 'sitconsole', (m) => {
+      m.box('benchTop', [0, 0, 0.74], 2.0, 1.0, 0.05) // worktop
+      for (const sx of [-0.9, 0.9]) m.box('dark', [sx, 0, 0.37], 0.1, 0.9, 0.74) // end panels
+      m.box('dark', [0, 0.42, 0.37], 1.8, 0.08, 0.72) // modesty/back
+      m.box('beige', [0, 0.38, 1.05], 1.9, 0.12, 0.5) // display brow
+      for (const sx of [-0.62, 0, 0.62]) {
+        m.box('dark', [sx, 0.3, 1.12], 0.56, 0.06, 0.4) // monitor bezel
+        m.box('screen', [sx, 0.26, 1.12], 0.5, 0.01, 0.34) // screen
+        m.box('dark', [sx, 0.33, 0.86], 0.08, 0.08, 0.14) // stand
+      }
+      m.box('dark', [0, -0.1, 0.77], 0.5, 0.18, 0.03) // keyboard
+      m.box('dark', [0.4, -0.12, 0.77], 0.07, 0.11, 0.03) // mouse pad
+      for (let c = 0; c < 10; c++) m.box(c % 3 ? 'ledg' : 'ledr', [-0.7 + c * 0.14, 0.33, 0.8], 0.03, 0.03, 0.012) // annunciator strip
+      // task chair
+      m.box('chair', [0, -0.75, 0.48], 0.52, 0.5, 0.08)
+      m.box('chair', [0, -0.98, 0.78], 0.52, 0.08, 0.5)
+      m.tube('metal', [0, -0.75, 0.1], [0, -0.75, 0.46], 0.05, 0.05, 8)
+      for (let i = 0; i < 5; i++) m.bar('dark', [0, -0.75, 0.1], add([0, -0.75, 0.08], polar(0.32, i * 72, 0)), 0.04)
+    }, { ref })
+  }
+
+  /** A relay / termination rack: 19-inch frame of relay modules behind a glazed door, with a terminal-block wiring loom. */
+  function relayRack(bld, at, ref = X, what = 'EL-RELAY') {
+    element(bld, 'IFCELECTRICDISTRIBUTIONBOARD', what, at, 'relayrack', (m) => {
+      m.box('steel', [0, 0.3, 0.05], 0.9, 0.6, 0.1)
+      m.box('panel', [0, 0.3, 1.25], 0.9, 0.58, 2.3) // body
+      m.box('dark', [0, -0.01, 1.3], 0.82, 0.03, 2.1) // door frame
+      m.box('glass', [0, 0.0, 1.5], 0.76, 0.01, 1.4) // glazed door
+      for (let r = 0; r < 9; r++) {
+        const z = 0.45 + r * 0.22
+        m.box('metal', [0, 0.18, z], 0.78, 0.4, 0.04) // shelf
+        for (let c = 0; c < 8; c++) m.box(c % 2 ? 'dark' : 'metal', [-0.34 + c * 0.095, 0.2, z + 0.1], 0.07, 0.3, 0.14) // relay modules
+        for (let c = 0; c < 8; c++) m.box((r + c) % 3 ? 'ledg' : 'ledr', [-0.34 + c * 0.095, 0.03, z + 0.17], 0.015, 0.015, 0.02) // status LEDs
+      }
+      // terminal blocks and wiring loom down the back
+      for (const sx of [-0.3, 0.3]) {
+        m.box('beige', [sx, 0.52, 1.3], 0.1, 0.06, 2.0)
+        for (let w = 0; w < 24; w++) m.tube(w % 3 === 0 ? 'rail' : w % 3 === 1 ? 'cable' : 'panel', [sx, 0.56, 0.4 + w * 0.08], [sx + (w % 2 ? 0.12 : -0.12), 0.56, 0.4 + w * 0.08 + 0.05], 0.006, 0.006, 4)
+      }
+    }, { ref })
+  }
+
+  /** A bank of parallel conduits (cols x rows) running a straight leg from a to b, on a trapeze support. */
+  function conduitBank(bld, a, b, cols = 4, rows = 2, gap = 0.1, what = 'EL-COND') {
+    const d = unit(sub(b, a))
+    const [u, v] = frame(d)
+    const L = length(sub(a, b))
+    element(bld, 'IFCCABLECARRIERSEGMENT', what, a, k('conduit', L, cols, rows, gap), (m) => {
+      for (let c = 0; c < cols; c++)
+        for (let r = 0; r < rows; r++) {
+          const o = add(mul(u, (c - (cols - 1) / 2) * gap), mul(v, (r - (rows - 1) / 2) * gap))
+          m.tube(c % 2 ? 'metal' : 'steel', add([0, 0, 0], o), add(mul(d, L), o), 0.03, 0.03, 6, { capA: false, capB: false })
+        }
+      // trapeze hangers every ~2 m
+      for (let s = 1.0; s < L; s += 2.0) {
+        const c = mul(d, s)
+        const w = (cols - 1) * gap
+        m.bar('steel', add(c, mul(u, -w / 2 - 0.05)), add(c, mul(u, w / 2 + 0.05)), 0.03)
+        for (const sgn of [-1, 1]) m.bar('steel', add(c, mul(u, (sgn * w) / 2)), add(add(c, mul(u, (sgn * w) / 2)), [0, 0, 0.6]), 0.02)
+      }
+    }, { axis: d, ref: u })
+  }
+
+  /** Raised computer floor over a rectangle at z: pedestalled tiles, a few lifted for access. */
+  function raisedFloor(bld, x0, y0, x1, y1, z, what = 'ST-RFLOOR') {
+    for (let x = x0; x < x1 - 0.1; x += 0.6)
+      for (let y = y0; y < y1 - 0.1; y += 0.6) {
+        const lift = (Math.round(x * 3) * 7 + Math.round(y * 3) * 5) % 37 === 0
+        element(bld, 'IFCSLAB', what, [x + 0.3, y + 0.3, z + 0.3], k('rtile', lift), (m) => {
+          if (lift) {
+            m.box('dark', [0, 0, 0.14], 0.58, 0.58, 0.02) // open cavity edge
+          } else {
+            m.box('tile', [0, 0, 0.28], 0.59, 0.59, 0.03)
+            m.box('metal', [0, 0, 0.26], 0.59, 0.02, 0.01)
+          }
+          for (const sx of [-0.28, 0.28]) for (const sy of [-0.28, 0.28]) m.tube('metal', [sx, sy, 0], [sx, sy, 0.27], 0.015, 0.015, 4)
+        })
+      }
+  }
+
+  /** A suspended ceiling grid over a rectangle at z, with recessed light troffers. */
+  function dropCeiling(bld, x0, y0, x1, y1, z, what = 'ST-CEIL') {
+    let n = 0
+    for (let x = x0; x < x1 - 0.1; x += 1.2)
+      for (let y = y0; y < y1 - 0.1; y += 1.2) {
+        const lit = n++ % 3 === 1
+        element(bld, 'IFCSLAB', what, [x + 0.6, y + 0.6, z], k('ctile', lit), (m) => {
+          m.box(lit ? 'ledw' : 'ceiling', [0, 0, 0], 1.18, 1.18, 0.04)
+          m.box('metal', [0, 0, 0.04], 1.2, 0.03, 0.06)
+          m.box('metal', [0, 0, 0.04], 0.03, 1.2, 0.06)
+        })
+      }
+  }
+
+  /** The main control room: horseshoe main control board, back safety panels, sit-down consoles, a shift
+   *  supervisor desk, the SPDS wall, raised floor, drop ceiling and the wiring under the floor. */
+  function controlRoom(bld, deckZ) {
+    const z = deckZ + 0.3 // on the raised floor; the south bay of the aux deck, y 31..41.5
+    raisedFloor(bld, -27, 31, 12, 41.5, deckZ)
+    dropCeiling(bld, -27, 31, 12, 41.5, deckZ + 3.1)
+    // Horseshoe main control board: a back run facing south and two wings turning inward. Operators sit to the south.
+    for (let x = -21; x < 1 - 0.1; x += 2.2) boardFace(bld, [x, 40.5, z], 2.2, X)
+    for (let y = 40.5; y > 36.5 - 0.1; y -= 2.0) boardFace(bld, [-21.2, y, z], 2.0, [0, -1, 0]) // left wing faces east
+    for (let y = 36.5; y < 40.5 - 0.1; y += 2.0) boardFace(bld, [1.2, y, z], 2.0, [0, 1, 0]) // right wing faces west
+    // Sit-down operator consoles inside the horseshoe (reactor operator, balance-of-plant), facing the boards.
+    for (const x of [-15, -9, -3]) sitConsole(bld, [x, 35, z], X)
+    // Shift supervisor desk behind the operators, and the plant-computer / SPDS display wall on the east side.
+    sitConsole(bld, [-9, 32.2, z], X, 'EL-SRO')
+    element(bld, 'IFCELECTRICAPPLIANCE', 'EL-SPDS', [6, 36.5, z], 'spdswall', (m) => {
+      m.box('dark', [0, 0, 1.4], 0.4, 4.4, 2.8)
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+        m.box('metal', [-0.2, -1.4 + c * 1.4, 0.9 + r * 1.0], 0.03, 1.3, 0.9)
+        m.box('screen', [-0.22, -1.4 + c * 1.4, 0.9 + r * 1.0], 0.02, 1.2, 0.8)
+      }
+    }, { ref: [0, 1, 0] })
+    // Safety-system vertical panels on the south wall, auxiliary panels on the west wall.
+    for (let x = -24; x < 10 - 0.1; x += 2.0) backPanel(bld, [x, 31.2, z], 2.0, X, 'EL-SSPS')
+    for (let y = 32; y < 40 - 0.1; y += 2.0) backPanel(bld, [-26.8, y, z], 2.0, [0, -1, 0], 'EL-AUXP')
+    // Under-floor cable trays in the raised-floor void, and overhead trays feeding the boards from the ceiling.
+    for (const y of [36, 38, 40]) tray(bld, [[-24, y, deckZ + 0.08], [8, y, deckZ + 0.08]], 0.6, { hang: false, fill: 8 })
+    for (const x of [-18, -8, 2]) tray(bld, [[x, 32, deckZ + 0.08], [x, 41, deckZ + 0.08]], 0.45, { hang: false, fill: 6 })
+    tray(bld, [[-22, 40.9, deckZ + 2.6], [2, 40.9, deckZ + 2.6]], 0.6, { hang: false, fill: 8 })
+    for (const x of [-18, -12, -6, 0]) conduitBank(bld, [x, 40.6, deckZ + 2.5], [x, 40.6, z + 2.65], 6, 2, 0.07)
+    // Overhead annunciator and station clocks on the south wall, above the safety panels.
+    element(bld, 'IFCELECTRICAPPLIANCE', 'EL-ANNUN', [-8, 31.3, deckZ + 2.5], 'wallannun', (m) => {
+      m.box('dark', [0, 0, 0], 16, 0.25, 0.8)
+      for (let c = 0; c < 72; c++) m.box(c % 7 === 0 ? 'ledr' : c % 3 ? 'ledg' : 'ledw', [-7.8 + c * 0.22, -0.13, 0], 0.18, 0.02, 0.6)
+    }, { ref: X })
+    for (const x of [-16, 0]) element(bld, 'IFCELECTRICAPPLIANCE', 'EL-CLOCK', [x, 31.3, deckZ + 2.0], 'clock', (m) => {
+      m.tube('beige', [0, 0, 0], [0, -0.06, 0], 0.28, 0.28, 16)
+      m.tube('glass', [0, -0.06, 0], [0, -0.08, 0], 0.26, 0.26, 16)
+      m.bar('dark', [0, -0.09, 0], [0, -0.09, 0.2], 0.02)
+      m.bar('dark', [0, -0.09, 0], [0.13, -0.09, 0], 0.02)
+    }, { ref: X })
   }
 
   // ---- containment -----------------------------------------------------------------------------------------------
@@ -1184,6 +1427,9 @@ function build() {
       for (const s of [-1, 1]) pipe(t, 'SW', 'sw', 0.06, [[x, s * 27.2, 0.2], [x, s * 27.2, 9.5], [x, s * 23, 9.5], [x + 2, s * 23, 11.5]], { supports: 0, valves: 0 })
     for (const y of [-27.3, -23.6, 23.6, 27.3]) for (const z of [5.4, 11, 17]) tray(t, [[x0 + 1, y, z], [x1 - 1, y, z]], 0.6, { fill: 6 })
     for (const x of xs.slice(0, -1)) for (const z of [5.2, 10.8]) tray(t, [[x + 3, -23.6, z], [x + 3, -15, z]], 0.45)
+    // Main cable-spreading conduit banks beside the galleries, with risers from the switchgear line up to the trays.
+    for (const y of [-22.6, 22.6]) for (const z of [6.1, 11.7]) conduitBank(t, [x0 + 1, y, z], [x1 - 1, y, z], 10, 3, 0.08)
+    for (let x = x0 + 14; x < x1 - 2; x += 6) for (const y of [-27, 27]) conduitBank(t, [x, y, 6.6], [x, y, 11], 6, 2, 0.08)
     for (const y of [-19, 19]) {
       duct(t, [[x0 + 2, y, 18.5], [x1 - 2, y, 18.5]], 1.4, 0.9, { grilles: 3 })
       for (const x of [50, 70, 90, 110]) duct(t, [[x, y, 18.5], [x, y + (y < 0 ? -6 : 6), 18.5], [x, y + (y < 0 ? -6 : 6), 14]], 0.7, 0.5, { grilles: 2 })
@@ -1283,24 +1529,15 @@ function build() {
     for (let i = 0; i < 14; i++) vessel(a, 'IFCTANK', 'CVCS-FILT', [x0 + 15 + i * 2.9, y0 + 3.5, 6.9], 0.4, 1.3, 'metal', { n: 14, skirt: 0.8, rings: 1, nozzles: 2, ladder: false })
     for (const y of [y0 + 1.6, y0 + 5.4]) pipe(a, 'CVCS', 'cvcs', 0.08, [[x0 + 14, y, 7], [x1 - 6, y, 7]], { valves: 6, floor: 6 })
 
-    // Operating deck: control room, switchgear, relay racks and batteries.
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 12; j++) {
-        const x = x0 + 14 + j * 1.9
-        element(a, 'IFCELECTRICAPPLIANCE', 'EL-CONSOLE', [x, y0 + 3 + i * 2.6, 12], 'console', (m) => {
-          m.box('dark', [0, 0, 0], 1.7, 0.8, 0.75)
-          m.box('panel', [0, -0.1, 0.75], 1.7, 0.6, 0.06)
-          for (const sx of [-0.42, 0.42]) {
-            m.box('dark', [sx, 0.25, 0.85], 0.7, 0.07, 0.45)
-            m.box('glass', [sx, 0.2, 0.89], 0.62, 0.02, 0.37)
-          }
-          for (let q = -7; q <= 7; q++) m.box('light', [q * 0.1, -0.2, 0.81], 0.04, 0.04, 0.03)
-        })
-      }
-    for (let j = 0; j < 22; j++) cabinet(a, [x0 + 14 + j, y0 + 9.3, 12], X, 'EL-MCB')
-    for (const y of [y0 + 14, y0 + 17, y0 + 20]) for (let x = x0 + 2; x < x1 - 2; x += 1.0) cabinet(a, [x, y, 12], X, 'EL-SWGR')
+    // Operating deck: the main control room, then the relay room, switchgear, battery rooms and their wiring.
+    controlRoom(a, 12)
+    for (const y of [y0 + 13.5, y0 + 15])
+      for (let x = x0 + 4; x < x1 - 4; x += 1.0) relayRack(a, [x, y, 12], y < y0 + 14 ? [0, -1, 0] : [0, 1, 0])
+    for (const y of [y0 + 20, y0 + 23, y0 + 26]) for (let x = x0 + 2; x < x1 - 2; x += 1.0) cabinet(a, [x, y, 12], X, 'EL-SWGR')
+    for (let x = x0 + 5; x < x1 - 5; x += 4) conduitBank(a, [x, y0 + 16, 13.6], [x, y0 + 19, 13.6], 6, 2) // relay → switchgear
+    for (let x = x0 + 8; x < x1 - 8; x += 7) conduitBank(a, [x, y0 + 21, 14.6], [x, y0 + 21, 11.6], 8, 3) // riser drops to the deck
     for (let x = x0 + 2; x < x1 - 2; x += 1.6)
-      for (const y of [y0 + 27, y0 + 30, y0 + 33])
+      for (const y of [y0 + 29, y0 + 32, y0 + 35])
         element(a, 'IFCELECTRICAPPLIANCE', 'EL-BATT', [x, y, 12], 'battery', (m) => {
           for (const z of [0.3, 1.1]) {
             m.box('steel', [0, 0, z - 0.08], 1.45, 0.9, 0.06)
@@ -1385,6 +1622,7 @@ function build() {
     for (let i = 0; i < 4; i++) {
       const x = x0 + 8 + i * 8
       pump(f, 'SF', [x, y0 + 3, 0], 0.9, 'sfp', Y)
+      localPanel(f, [x + 2.2, y0 + 3, 0], [0, 1, 0], 'EL-LCS')
       drum(f, 'IFCHEATEXCHANGER', 'SF-HX', [x, y1 - 4, 1.8], 0.9, 5, 'sfp', X, { saddle: 1.6 })
       vessel(f, 'IFCTANK', 'SF-DEMIN', [x + 3.2, y1 - 6.5, 1.8], 0.8, 2, 'sfp', { skirt: 1.2 })
       pipe(f, 'SF', 'sfp', 0.18, [[x, y0 + 3, 1.75], [x, y0 + 3, 4], [x, y0 + 6, 4], [x, y0 + 7, 9], [x, pool.y0 - 1.2, 9], [x, pool.y0 - 1.2, deck + 0.6], [x, pool.y0 + 1.6, deck + 0.6], [x, pool.y0 + 1.6, 6]], { valves: 1, floor: 0 })
@@ -1395,11 +1633,13 @@ function build() {
       duct(f, [[x0 + 1.5, y, 17.5], [x1 - 1.5, y, 17.5]], 1.0, 0.6, { grilles: 2 })
       tray(f, [[x0 + 1, y, 10], [x1 - 1, y, 10]], 0.6, { fill: 6 })
       tray(f, [[x0 + 1, y, 16], [x1 - 1, y, 16]], 0.45)
+      conduitBank(f, [x0 + 1, y + 0.9, 9.5], [x1 - 1, y + 0.9, 9.5], 6, 2, 0.08)
       for (let x = x0 + 2; x < x1; x += 3) {
         junction(f, [x, y, 13.4])
         cableDrop(f, [x, y, 14.6], [x, y, 16])
       }
     }
+    for (let x = x0 + 4; x < x1 - 2; x += 6) conduitBank(f, [x, y0 + 7.5, 2.3], [x, y0 + 7.5, 9.5], 6, 2, 0.08) // MCC risers
     for (let x = x0 + 4; x < x1; x += 4) for (let y = y0 + 4; y < y1; y += 6) light(f, [x, y, 20.6])
     lighting(f, x0 + 3, y0 + 2.5, x1 - 3, y0 + 7, 10.6, 3, 4)
     for (let x = x0 + 3; x < x1 - 3; x += 1.0) cabinet(f, [x, y0 + 7.5, 0], X, 'EL-MCC')
@@ -1454,6 +1694,8 @@ function build() {
       }
       pipe(g, 'SW', 'sw', 0.16, [[cx + 6, cy + 2, 2.4], [cx + 6, cy + 2, 3.2], [cx + 2.2, cy + 2, 3.2], [cx + 1.4, cy + 2, 1.6]], { valves: 1 })
       for (let i = 0; i < 9; i++) cabinet(g, [cx - 4 + i, y0 + 1.4, 0], [-1, 0, 0], 'EDG-CTRL')
+      conduitBank(g, [cx - 4, y0 + 2.2, 2.3], [cx + 4, y0 + 2.2, 2.3], 8, 2, 0.08)
+      for (let i = 0; i < 4; i++) conduitBank(g, [cx - 3 + i * 2, y0 + 2.2, 2.3], [cx - 3 + i * 2, cy - 2, 2.3], 5, 2, 0.08)
       duct(g, [[cx - 7, y0 + 3, 7], [cx - 7, y1 - 3, 7]], 1.0, 0.7, { grilles: 2 })
       tray(g, [[cx + 7.5, y0 + 1.5, 5], [cx + 7.5, y1 - 1.5, 5]], 0.6, { fill: 6 })
       tray(g, [[cx + 7.5, y0 + 1.5, 4.4], [cx + 7.5, y1 - 1.5, 4.4]], 0.45)
@@ -1628,6 +1870,7 @@ function build() {
       const ty = TOWER.ys[i < 2 ? 1 : 0]
       pipe(c, 'CW', 'cw', 1.1, [[TOWER.x - TOWER.base - 4, ty + (i % 2 ? 5 : -5), 0.8], [166, ty + (i % 2 ? 5 : -5), 0.8], [166, y, 0.8], [157.5, y, 0.8]], { supports: 6, floor: 0, flanges: 2, joint: 4 })
       pump(c, 'SW', [143, y + 5, 0], 1.0, 'sw', Y)
+      localPanel(c, [151, y, 0], [0, 1, 0], 'EL-LCS')
       pipe(c, 'SW', 'sw', 0.3, [[143, y + 5, 1.9], [143, y + 5, 6], [138, y + 5, 6], [134.5, y + 5, 6]], { valves: 1 })
       for (let q = 0; q < 6; q++) cabinet(c, [152 + q, y + 4, 0], X, 'EL-CWMCC')
     })
