@@ -44,6 +44,7 @@ People use the portal from the browser, from the **EasyFTP for Windows** app, as
 ## Highlights
 
 - **A real file manager.** Folders, drag-and-drop uploads, resumable multi-GB transfers, previews for PDFs and images, version history, trash, search, starred and recent files.
+- **CAD and BIM preview in the browser.** Open DWG, DGN, RVT and IFC models with no plugins: orbit or fly through the 3D building, isolate a floor or a discipline (architecture, structure, HVAC, plumbing, electrical), X-ray and cut a section plane.
 - **Client isolation.** A client only ever sees its own projects. Isolation is enforced in the API, in storage and in every file-transfer protocol.
 - **Two-way collaboration.** A client's lead user (the client master) invites colleagues, decides what each of them can open, and creates projects of their own.
 - **Fine-grained access.** Grant a client a whole project, give one person access to one folder, or lock a folder down with folder rules. Access levels from upload only and read only up to full access.
@@ -57,6 +58,10 @@ People use the portal from the browser, from the **EasyFTP for Windows** app, as
 ## Tour
 
 <table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/cad-reactor.png" alt="A 3D IFC building model open in the EasyFTP CAD viewer"><br><sub><b>CAD and BIM in the browser.</b> Orbit or fly a full IFC/BIM model, filtered by floor and discipline.</sub></td>
+    <td width="50%"><img src="docs/screenshots/cad-substation.png" alt="A 3D substation model open in the EasyFTP CAD viewer"><br><sub><b>Any model, no plugins.</b> IFC, plus DWG, DGN and RVT converted on the server.</sub></td>
+  </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/preview-pdf.png" alt="PDF preview with version history"><br><sub><b>Preview and versions.</b> Open drawings in the browser and step through every version.</sub></td>
     <td width="50%"><img src="docs/screenshots/upload-queue.png" alt="Upload queue with large files in progress"><br><sub><b>Big uploads.</b> Resumable uploads keep going after a network drop.</sub></td>

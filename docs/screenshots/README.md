@@ -22,6 +22,9 @@ docker run --rm --network <project>_edge --ip 198.51.100.24 --add-host files.exa
 - `files-browser-dark.png` - The architectural drawings folder in the dark theme.
 - `upload-queue.png` - Three large uploads in progress in the upload queue.
 - `preview-pdf.png` - In-app preview of a floor-plan PDF with version history.
+- `cad-reactor.png` - The in-browser CAD/BIM viewer with a full IFC plant model, floor and discipline filters. Captured from the CAD demo model, isometric view, 1440x900 at 2x.
+- `cad-substation.png` - The CAD/BIM viewer with a 230 kV substation IFC model. Captured from the CAD demo model, isometric view, 1440x900 at 2x.
+- `cad-reactor-electrical.png` - The same plant with only the Electrical discipline shown: cable trays, conduit and wiring isolated. Captured from the CAD demo model, 1440x900 at 2x.
 - `share-dialog.png` - Creating a password-protected share link with an expiry.
 - `public-share.png` - What a recipient sees when opening a share link.
 - `admin-dashboard.png` - Admin dashboard: services, audit trail, storage, live sessions.
