@@ -40,6 +40,13 @@ type Querier interface {
 	CountChildren(ctx context.Context, id pgtype.UUID) (int64, error)
 	CountClientMembers(ctx context.Context, clientID pgtype.UUID) (int64, error)
 	CountClients(ctx context.Context, status pgtype.Text) (int64, error)
+	// Demo data status and teardown (internal/httpapi h_demo). The is_demo flag is
+	// set at creation by CreateClient/CreateProject/CreateUser. The teardown deletes
+	// per-project dependents that do NOT cascade, then the project row (its cascading
+	// dependents go with it), then the demo users, then the demo clients.
+	CountDemoClients(ctx context.Context) (int64, error)
+	CountDemoFiles(ctx context.Context) (int64, error)
+	CountDemoProjects(ctx context.Context) (int64, error)
 	// Users who gain access through one grant: the user itself, or every active user of
 	// the client that the grant's mode reaches (master, all-projects members, selected members).
 	CountGrantAffectedUsers(ctx context.Context, id pgtype.UUID) (int64, error)
@@ -74,11 +81,23 @@ type Querier interface {
 	DeleteBrandingState(ctx context.Context, state string) (int64, error)
 	// Only a client with no users and no projects can be deleted (FKs enforce it).
 	DeleteClient(ctx context.Context, id pgtype.UUID) (int64, error)
+	DeleteDemoClients(ctx context.Context) (int64, error)
+	DeleteDemoProjectRow(ctx context.Context, projectID pgtype.UUID) (int64, error)
+	DeleteDemoUsers(ctx context.Context) (int64, error)
 	DeleteExpiredOneTimeTokens(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteFolderRule(ctx context.Context, arg DeleteFolderRuleParams) (int64, error)
 	DeleteIpRule(ctx context.Context, id pgtype.UUID) (AppIpRule, error)
 	DeleteNodeRow(ctx context.Context, id pgtype.UUID) error
+	DeleteProjectFileNodes(ctx context.Context, projectID pgtype.UUID) error
+	// Per-project teardown of dependents without ON DELETE CASCADE.
+	DeleteProjectFileVersions(ctx context.Context, projectID pgtype.UUID) error
+	DeleteProjectFolderRules(ctx context.Context, projectID pgtype.UUID) error
+	DeleteProjectGrants(ctx context.Context, projectID pgtype.UUID) error
+	DeleteProjectMemberAccess(ctx context.Context, projectID pgtype.UUID) error
+	DeleteProjectQuarantine(ctx context.Context, projectID pgtype.UUID) error
+	DeleteProjectTrash(ctx context.Context, projectID pgtype.UUID) error
+	DeleteProjectUsage(ctx context.Context, projectID pgtype.UUID) error
 	DeleteStaffRole(ctx context.Context, id pgtype.UUID) (int64, error)
 	DeleteSubtreeRows(ctx context.Context, arg DeleteSubtreeRowsParams) error
 	// Hard delete; only valid for users that never did anything (FKs guard the rest).
@@ -249,6 +268,9 @@ type Querier interface {
 	ListClientsAPI(ctx context.Context, arg ListClientsAPIParams) ([]ListClientsAPIRow, error)
 	ListConversionJobsByNode(ctx context.Context, sourceNodeID pgtype.UUID) ([]AppConversionJob, error)
 	ListDeadEncryptedShares(ctx context.Context, now pgtype.Timestamptz) ([]pgtype.UUID, error)
+	ListDemoClients(ctx context.Context) ([]ListDemoClientsRow, error)
+	ListDemoProjects(ctx context.Context) ([]ListDemoProjectsRow, error)
+	ListDemoUsers(ctx context.Context) ([]ListDemoUsersRow, error)
 	// Delivery status only: the payload is never selected.
 	ListEmailOutboxPage(ctx context.Context, arg ListEmailOutboxPageParams) ([]ListEmailOutboxPageRow, error)
 	ListEncryptedSharesByNode(ctx context.Context, arg ListEncryptedSharesByNodeParams) ([]AppEncryptedShare, error)

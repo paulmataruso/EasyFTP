@@ -113,8 +113,16 @@ type Config struct {
 	OfficeAppURL string
 	// CADConvertSocket is the Unix socket of the DWG and DGN converter sidecar.
 	CADConvertSocket string
-	LogLevel         string
+	// DemoDir holds the sample files the admin "Demo data" seeder uploads into
+	// the demo project's "Demo" folder. Missing or empty: the seeder still
+	// creates the client, project and folder, with no files.
+	DemoDir  string
+	LogLevel string
 }
+
+// DemoDirDefault is the in-image path where the application image bakes the
+// demo content (see the root Dockerfile). EASYFTP_DEMO_DIR overrides it.
+const DemoDirDefault = "/usr/share/easyftp/demo"
 
 type loader struct {
 	get  func(string) string
@@ -222,6 +230,7 @@ func Load(get func(string) string) (*Config, error) {
 		OfficeURL:        strings.TrimRight(l.str("EASYFTP_OFFICE_URL", "http://documentserver"), "/"),
 		OfficeAppURL:     strings.TrimRight(l.str("EASYFTP_OFFICE_APP_URL", "http://app:8080"), "/"),
 		CADConvertSocket: l.str("EASYFTP_CADCONVERT_SOCKET", "/run/cadconvert/convert.sock"),
+		DemoDir:          l.str("EASYFTP_DEMO_DIR", DemoDirDefault),
 		LogLevel:         strings.ToLower(l.str("EASYFTP_LOG_LEVEL", "info")),
 	}
 	// Space-separated (what Caddy's trusted_proxies needs from the same variable); commas also accepted.

@@ -87,6 +87,7 @@ type AppClient struct {
 	AllowedProtocols      []string
 	SharingEnabled        bool
 	UploadRequestsEnabled bool
+	IsDemo                bool
 }
 
 type AppClientMemberAccess struct {
@@ -335,6 +336,7 @@ type AppProject struct {
 	UpdatedAt       pgtype.Timestamptz
 	ArchivedAt      pgtype.Timestamptz
 	DeletedAt       pgtype.Timestamptz
+	IsDemo          bool
 }
 
 type AppProjectGrant struct {
@@ -547,4 +549,5 @@ type AppUser struct {
 	CreatedBy          pgtype.UUID
 	UpdatedAt          pgtype.Timestamptz
 	ThemePreference    string
+	IsDemo             bool
 }

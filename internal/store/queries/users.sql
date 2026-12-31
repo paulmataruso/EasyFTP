@@ -4,11 +4,11 @@
 INSERT INTO app.users (
   id, kind, username, email, display_name, status, client_id, staff_role_id,
   password_hash, must_change_password, allowed_protocols, client_role,
-  member_access_mode, security_stamp, created_by
+  member_access_mode, security_stamp, created_by, is_demo
 ) VALUES (
   @id, @kind, @username, sqlc.narg('email'), @display_name, @status, sqlc.narg('client_id'), sqlc.narg('staff_role_id'),
   sqlc.narg('password_hash'), @must_change_password, @allowed_protocols, sqlc.narg('client_role'),
-  sqlc.narg('member_access_mode'), @security_stamp, sqlc.narg('created_by')
+  sqlc.narg('member_access_mode'), @security_stamp, sqlc.narg('created_by'), @is_demo
 ) RETURNING *;
 
 -- name: GetUser :one

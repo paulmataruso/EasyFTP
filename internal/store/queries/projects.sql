@@ -2,9 +2,9 @@
 
 -- name: CreateProject :one
 INSERT INTO app.projects (id, code, name, primary_client_id, description, site_address, quota_bytes,
-  sharing_enabled, storage_key, created_by)
+  sharing_enabled, storage_key, created_by, is_demo)
 VALUES (@id, @code, @name, sqlc.narg('primary_client_id'), sqlc.narg('description'), sqlc.narg('site_address'),
-  sqlc.narg('quota_bytes'), @sharing_enabled, @storage_key, sqlc.narg('created_by'))
+  sqlc.narg('quota_bytes'), @sharing_enabled, @storage_key, sqlc.narg('created_by'), @is_demo)
 RETURNING *;
 
 -- name: GetProject :one

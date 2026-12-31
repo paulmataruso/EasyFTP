@@ -25,6 +25,7 @@ sql:
       - internal/migrations/sql/00028_signature_requests.sql
       - internal/migrations/sql/00029_cad_jobs.sql
       - internal/migrations/sql/00030_encrypted_shares.sql
+      - internal/migrations/sql/00031_demo_data.sql
     queries: internal/store/queries
     gen:
       go:

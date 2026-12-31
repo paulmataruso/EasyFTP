@@ -6,17 +6,19 @@ import { Link, useParams } from '@tanstack/react-router'
 import { ApiError, client, unwrap } from '../../api/client'
 import type { components } from '../../api/schema'
 import { Icon } from '../../components/Icon'
-import { Badge, Banner, Button, CopyField, FieldError, FormRow, RadioCard, Skeleton, Switch, useToast } from '../../components/ui'
+import { Badge, Banner, Button, ConfirmDialog, CopyField, FieldError, FormRow, RadioCard, Skeleton, Switch, useToast } from '../../components/ui'
 import { NotFoundPage } from '../../routes/NotFound'
 import { can, sessionQuery, useSession, type Capability, type SessionInfo } from '../../session'
 import { IpRules } from './IpRules'
 import { AdminPage, FormError, errorMessage, fieldErrors, formatDate, useReauth } from './lib'
 
 type Section = components['schemas']['SettingsSection']
+// Nav ids include a few screens that are not settings-document sections.
+type NavId = Section | 'demo'
 type Doc = Record<string, unknown> & { section: Section; version: number }
 
 interface SectionDef {
-  id: Section
+  id: NavId
   label: string
   cap: Capability
   nav: string
@@ -32,13 +34,15 @@ const SECTIONS: SectionDef[] = [
   { id: 'retention', label: 'Retention', cap: 'settings.manage', nav: 'retention' },
   { id: 'audit', label: 'Audit settings', cap: 'audit.settings', nav: 'audit' },
   { id: 'backup', label: 'Backups', cap: 'settings.manage', nav: 'backup' },
+  { id: 'demo', label: 'Demo data', cap: 'projects.manage', nav: 'demo' },
 ]
 
 const FEATURE_SECTIONS = new Set<Section>(['sharing', 'protocols', 'transport'])
 
 /** The first settings section this user may open, so the Settings nav item never lands on Not Found. */
 export function firstSettingsSection(s: SessionInfo): Section {
-  return (SECTIONS.find((x) => can(s, x.cap)) ?? SECTIONS[0]!).id
+  // Land on a real settings-document section, never the demo-data maintenance screen.
+  return ((SECTIONS.find((x) => x.id !== 'demo' && can(s, x.cap)) ?? SECTIONS[0]!).id as Section)
 }
 
 function getIn(o: unknown, path: string[]): unknown {
@@ -639,8 +643,86 @@ function ProtocolsScreen() {
   )
 }
 
-function SectionScreen({ id }: { id: Section }) {
+/** Demo data: seed a single demo client/project/"Demo" folder, or remove all of it. */
+function DemoDataScreen() {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const reauth = useReauth()
+  const key = ['admin', 'demo-data']
+  const q = useQuery({ queryKey: key, queryFn: async () => unwrap(await client.GET('/admin/demo-data')) })
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  async function add() {
+    setBusy(true)
+    try {
+      const st = unwrap(await client.POST('/admin/demo-data', {}))
+      qc.setQueryData(key, st)
+      toast.show({ message: 'Demo data added.' })
+    } catch (e) {
+      toast.show({ message: errorMessage(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    setConfirming(false)
+    setBusy(true)
+    try {
+      await reauth(async () => unwrap(await client.DELETE('/admin/demo-data', {})))
+      await q.refetch()
+      toast.show({ message: 'Demo data deleted.' })
+    } catch (e) {
+      toast.show({ message: errorMessage(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (q.isError)
+    return (
+      <Banner tone="danger" actions={<Button size="sm" onClick={() => void q.refetch()}>Try again</Button>}>
+        {errorMessage(q.error)}
+      </Banner>
+    )
+  const st = q.data
+  return (
+    <section className="settings-section" aria-labelledby="demo-h">
+      <h2 id="demo-h">Demo data</h2>
+      <p>Fill the portal with a sample client, project and a “Demo” folder of example files to explore the features. Everything it creates can be removed again in one step.</p>
+      {!st ? (
+        <Loading />
+      ) : !st.present ? (
+        <div style={{ borderTop: '1px solid var(--border)', paddingTop: 'var(--space-4)' }}>
+          <Button variant="primary" disabled={busy} onClick={() => void add()}>{busy ? 'Adding' : 'Add demo data'}</Button>
+        </div>
+      ) : (
+        <div style={{ borderTop: '1px solid var(--border)', paddingTop: 'var(--space-4)' }}>
+          <p>
+            <b>Demo data is present.</b> {st.projects} {st.projects === 1 ? 'project' : 'projects'}, {st.files} {st.files === 1 ? 'file' : 'files'}.
+          </p>
+          <Button variant="danger" disabled={busy} onClick={() => setConfirming(true)}>{busy ? 'Deleting' : 'Delete all demo data'}</Button>
+        </div>
+      )}
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        onConfirm={() => void remove()}
+        title="Delete all demo data"
+        confirmLabel="Delete demo data"
+        destructive
+      >
+        <p>This permanently removes the demo client, its users and the demo project with all its files. It cannot be undone.</p>
+      </ConfirmDialog>
+    </section>
+  )
+}
+
+function SectionScreen({ id }: { id: NavId }) {
   switch (id) {
+    case 'demo':
+      return <DemoDataScreen />
     case 'protocols':
       return <ProtocolsScreen />
     case 'security':
@@ -799,7 +881,7 @@ function SettingsContent() {
 
 export function SettingsPage() {
   return (
-    <AdminPage caps={['settings.manage', 'protocols.manage', 'security.manage', 'audit.settings']}>
+    <AdminPage caps={['settings.manage', 'protocols.manage', 'security.manage', 'audit.settings', 'projects.manage']}>
       <SettingsContent />
     </AdminPage>
   )

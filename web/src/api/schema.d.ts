@@ -945,6 +945,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/demo-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demo data status
+         * @description Reports whether demo data is present and how much (counts of is_demo clients, projects and files). Drives the Settings 'Demo data' card.
+         */
+        get: operations["getDemoData"];
+        put?: never;
+        /**
+         * Seed demo data
+         * @description Creates one demo client, its master user and a demo project with a top-level 'Demo' folder, then uploads every sample file from the server's demo content directory into that folder. 409 `demo_exists` when demo data is already present.
+         */
+        post: operations["seedDemoData"];
+        /**
+         * Delete all demo data
+         * @description Hard-removes every is_demo project (and its on-disk storage), user and client. Idempotent. Requires step-up (403 `reauth_required` outside the window).
+         */
+        delete: operations["deleteDemoData"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/projects": {
         parameters: {
             query?: never;
@@ -3297,6 +3325,26 @@ export interface components {
         Timestamp: string;
         /** @description Lower-case hex SHA-256. */
         Sha256Hex: string;
+        /** @description Whether demo data is present, with counts of the is_demo entities. */
+        DemoDataStatus: {
+            /** @description True when any demo client, project or user exists. */
+            present: boolean;
+            /** @description Number of demo clients. */
+            clients: number;
+            /** @description Number of demo projects. */
+            projects: number;
+            /** @description Number of files in demo projects. */
+            files: number;
+        };
+        /** @description Counts removed by the demo-data teardown. */
+        DemoDataRemoved: {
+            /** @description Demo clients deleted. */
+            clients: number;
+            /** @description Demo projects deleted. */
+            projects: number;
+            /** @description File rows deleted with the demo projects. */
+            files: number;
+        };
         FieldError: {
             field: string;
             code: string;
@@ -7427,6 +7475,78 @@ export interface operations {
             };
             401: components["responses"]["Unauthenticated"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getDemoData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDataStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    seedDemoData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDataStatus"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    deleteDemoData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoDataRemoved"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
     listProjects: {

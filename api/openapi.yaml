@@ -1380,6 +1380,66 @@ paths:
               schema: {$ref: '#/components/schemas/CapabilityInfoList'}
         "401": {$ref: '#/components/responses/Unauthenticated'}
         "404": {$ref: '#/components/responses/NotFound'}
+  /admin/demo-data:
+    get:
+      operationId: getDemoData
+      summary: "Demo data status"
+      description: "Reports whether demo data is present and how much (counts of is_demo clients, projects and files). Drives the Settings 'Demo data' card."
+      tags: [settings]
+      x-phase: 4
+      x-authz: "capability projects.manage"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DemoDataStatus'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: seedDemoData
+      summary: "Seed demo data"
+      description: "Creates one demo client, its master user and a demo project with a top-level 'Demo' folder, then uploads every sample file from the server's demo content directory into that folder. 409 `demo_exists` when demo data is already present."
+      tags: [settings]
+      x-phase: 4
+      x-authz: "capability projects.manage"
+      x-audit-event: [account.client.created, account.user.created, project.created, folder.created, file.upload.completed]
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DemoDataStatus'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "409": {$ref: '#/components/responses/Conflict'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
+    delete:
+      operationId: deleteDemoData
+      summary: "Delete all demo data"
+      description: "Hard-removes every is_demo project (and its on-disk storage), user and client. Idempotent. Requires step-up (403 `reauth_required` outside the window)."
+      tags: [settings]
+      x-phase: 4
+      x-authz: "capability projects.manage, step-up"
+      x-audit-event: [project.purged, account.user.deleted, account.client.deleted]
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DemoDataRemoved'}
+        "401": {$ref: '#/components/responses/Unauthenticated'}
+        "403": {$ref: '#/components/responses/Forbidden'}
+        "404": {$ref: '#/components/responses/NotFound'}
+        "503": {$ref: '#/components/responses/ServiceUnavailable'}
   /admin/projects:
     get:
       operationId: listProjects
@@ -5255,6 +5315,23 @@ components:
     Uuid: {type: string, format: uuid, description: "UUIDv7 identifier. Possessing an ID never grants access (I3)."}
     Timestamp: {type: string, format: date-time, description: "RFC 3339, always UTC (Z)."}
     Sha256Hex: {type: string, pattern: '^[0-9a-f]{64}$', description: "Lower-case hex SHA-256."}
+    DemoDataStatus:
+      type: object
+      description: "Whether demo data is present, with counts of the is_demo entities."
+      required: [present, clients, projects, files]
+      properties:
+        present: {type: boolean, description: "True when any demo client, project or user exists."}
+        clients: {type: integer, description: "Number of demo clients."}
+        projects: {type: integer, description: "Number of demo projects."}
+        files: {type: integer, description: "Number of files in demo projects."}
+    DemoDataRemoved:
+      type: object
+      description: "Counts removed by the demo-data teardown."
+      required: [clients, projects, files]
+      properties:
+        clients: {type: integer, description: "Demo clients deleted."}
+        projects: {type: integer, description: "Demo projects deleted."}
+        files: {type: integer, description: "File rows deleted with the demo projects."}
     FieldError:
       type: object
       required: [field, code]

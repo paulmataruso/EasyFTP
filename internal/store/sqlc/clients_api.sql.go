@@ -594,7 +594,7 @@ func (q *Queries) ListProjectsAPI(ctx context.Context, arg ListProjectsAPIParams
 }
 
 const lockClientForUpdateAPI = `-- name: LockClientForUpdateAPI :one
-SELECT id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled FROM app.clients WHERE id = $1 FOR UPDATE
+SELECT id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled, is_demo FROM app.clients WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockClientForUpdateAPI(ctx context.Context, id pgtype.UUID) (AppClient, error) {
@@ -616,12 +616,13 @@ func (q *Queries) LockClientForUpdateAPI(ctx context.Context, id pgtype.UUID) (A
 		&i.AllowedProtocols,
 		&i.SharingEnabled,
 		&i.UploadRequestsEnabled,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const lockProjectForUpdateAPI = `-- name: LockProjectForUpdateAPI :one
-SELECT id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at FROM app.projects WHERE id = $1 FOR UPDATE
+SELECT id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo FROM app.projects WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockProjectForUpdateAPI(ctx context.Context, id pgtype.UUID) (AppProject, error) {
@@ -644,6 +645,7 @@ func (q *Queries) LockProjectForUpdateAPI(ctx context.Context, id pgtype.UUID) (
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -675,7 +677,7 @@ func (q *Queries) ReactivateClientUsersAPI(ctx context.Context, clientID pgtype.
 
 const setProjectSharingAPI = `-- name: SetProjectSharingAPI :one
 UPDATE app.projects SET sharing_enabled = $1, updated_at = now()
-WHERE id = $2 AND status <> 'deleted' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at
+WHERE id = $2 AND status <> 'deleted' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo
 `
 
 type SetProjectSharingAPIParams struct {
@@ -703,6 +705,7 @@ func (q *Queries) SetProjectSharingAPI(ctx context.Context, arg SetProjectSharin
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }

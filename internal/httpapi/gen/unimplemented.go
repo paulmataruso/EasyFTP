@@ -161,6 +161,11 @@ func (Unimplemented) DeleteClient(context.Context, DeleteClientRequestObject) (D
 	return nil, ErrNotImplemented
 }
 
+// DeleteDemoData is not implemented yet (DELETE /admin/demo-data).
+func (Unimplemented) DeleteDemoData(context.Context, DeleteDemoDataRequestObject) (DeleteDemoDataResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
 // DeleteFolderRule is not implemented yet (DELETE /admin/projects/{project_id}/folder-rules/{rule_id}).
 func (Unimplemented) DeleteFolderRule(context.Context, DeleteFolderRuleRequestObject) (DeleteFolderRuleResponseObject, error) {
 	return nil, ErrNotImplemented
@@ -308,6 +313,11 @@ func (Unimplemented) GetConversionJob(context.Context, GetConversionJobRequestOb
 
 // GetDashboard is not implemented yet (GET /admin/dashboard).
 func (Unimplemented) GetDashboard(context.Context, GetDashboardRequestObject) (GetDashboardResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// GetDemoData is not implemented yet (GET /admin/demo-data).
+func (Unimplemented) GetDemoData(context.Context, GetDemoDataRequestObject) (GetDemoDataResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 
@@ -838,6 +848,11 @@ func (Unimplemented) RevokeUserSessions(context.Context, RevokeUserSessionsReque
 
 // SearchNodes is not implemented yet (GET /search).
 func (Unimplemented) SearchNodes(context.Context, SearchNodesRequestObject) (SearchNodesResponseObject, error) {
+	return nil, ErrNotImplemented
+}
+
+// SeedDemoData is not implemented yet (POST /admin/demo-data).
+func (Unimplemented) SeedDemoData(context.Context, SeedDemoDataRequestObject) (SeedDemoDataResponseObject, error) {
 	return nil, ErrNotImplemented
 }
 

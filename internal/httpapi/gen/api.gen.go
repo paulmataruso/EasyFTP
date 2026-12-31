@@ -3412,6 +3412,33 @@ type DeleteNodesRequest struct {
 	NodeIds []Uuid `json:"node_ids"`
 }
 
+// DemoDataRemoved Counts removed by the demo-data teardown.
+type DemoDataRemoved struct {
+	// Clients Demo clients deleted.
+	Clients int `json:"clients"`
+
+	// Files File rows deleted with the demo projects.
+	Files int `json:"files"`
+
+	// Projects Demo projects deleted.
+	Projects int `json:"projects"`
+}
+
+// DemoDataStatus Whether demo data is present, with counts of the is_demo entities.
+type DemoDataStatus struct {
+	// Clients Number of demo clients.
+	Clients int `json:"clients"`
+
+	// Files Number of files in demo projects.
+	Files int `json:"files"`
+
+	// Present True when any demo client, project or user exists.
+	Present bool `json:"present"`
+
+	// Projects Number of demo projects.
+	Projects int `json:"projects"`
+}
+
 // EffectiveAccess defines model for EffectiveAccess.
 type EffectiveAccess struct {
 	// HiddenPaths Folder-rule paths hidden from this person.
@@ -7369,6 +7396,15 @@ type ServerInterface interface {
 	// GetDashboard Administration dashboard
 	// (GET /admin/dashboard)
 	GetDashboard(w http.ResponseWriter, r *http.Request)
+	// DeleteDemoData Delete all demo data
+	// (DELETE /admin/demo-data)
+	DeleteDemoData(w http.ResponseWriter, r *http.Request)
+	// GetDemoData Demo data status
+	// (GET /admin/demo-data)
+	GetDemoData(w http.ResponseWriter, r *http.Request)
+	// SeedDemoData Seed demo data
+	// (POST /admin/demo-data)
+	SeedDemoData(w http.ResponseWriter, r *http.Request)
 	// ListEmailOutbox List outgoing email
 	// (GET /admin/email/outbox)
 	ListEmailOutbox(w http.ResponseWriter, r *http.Request, params ListEmailOutboxParams)
@@ -9145,6 +9181,48 @@ func (siw *ServerInterfaceWrapper) GetDashboard(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetDashboard(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteDemoData operation middleware
+func (siw *ServerInterfaceWrapper) DeleteDemoData(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteDemoData(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetDemoData operation middleware
+func (siw *ServerInterfaceWrapper) GetDemoData(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetDemoData(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SeedDemoData operation middleware
+func (siw *ServerInterfaceWrapper) SeedDemoData(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SeedDemoData(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -14386,6 +14464,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/staff-roles/{role_id}", wrapper.GetStaffRole)
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/admin/staff-roles/{role_id}", wrapper.UpdateStaffRole)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/capabilities", wrapper.ListCapabilities)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/demo-data", wrapper.DeleteDemoData)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/demo-data", wrapper.GetDemoData)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/demo-data", wrapper.SeedDemoData)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/projects", wrapper.ListProjects)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/projects", wrapper.CreateProject)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/projects/{project_id}", wrapper.DeleteProject)
@@ -18137,6 +18218,279 @@ func (response GetDashboard404ApplicationProblemPlusJSONResponse) VisitGetDashbo
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDemoDataRequestObject struct {
+}
+
+type DeleteDemoDataResponseObject interface {
+	VisitDeleteDemoDataResponse(w http.ResponseWriter) error
+}
+
+type DeleteDemoData200JSONResponse DemoDataRemoved
+
+func (response DeleteDemoData200JSONResponse) VisitDeleteDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDemoData401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDemoData401ApplicationProblemPlusJSONResponse) VisitDeleteDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDemoData403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDemoData403ApplicationProblemPlusJSONResponse) VisitDeleteDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDemoData404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDemoData404ApplicationProblemPlusJSONResponse) VisitDeleteDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteDemoData503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteDemoData503ApplicationProblemPlusJSONResponse) VisitDeleteDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDemoDataRequestObject struct {
+}
+
+type GetDemoDataResponseObject interface {
+	VisitGetDemoDataResponse(w http.ResponseWriter) error
+}
+
+type GetDemoData200JSONResponse DemoDataStatus
+
+func (response GetDemoData200JSONResponse) VisitGetDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDemoData401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response GetDemoData401ApplicationProblemPlusJSONResponse) VisitGetDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDemoData403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response GetDemoData403ApplicationProblemPlusJSONResponse) VisitGetDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetDemoData404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response GetDemoData404ApplicationProblemPlusJSONResponse) VisitGetDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SeedDemoDataRequestObject struct {
+}
+
+type SeedDemoDataResponseObject interface {
+	VisitSeedDemoDataResponse(w http.ResponseWriter) error
+}
+
+type SeedDemoData201JSONResponse DemoDataStatus
+
+func (response SeedDemoData201JSONResponse) VisitSeedDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SeedDemoData401ApplicationProblemPlusJSONResponse struct {
+	UnauthenticatedApplicationProblemPlusJSONResponse
+}
+
+func (response SeedDemoData401ApplicationProblemPlusJSONResponse) VisitSeedDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthenticatedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SeedDemoData403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response SeedDemoData403ApplicationProblemPlusJSONResponse) VisitSeedDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SeedDemoData404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response SeedDemoData404ApplicationProblemPlusJSONResponse) VisitSeedDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SeedDemoData409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response SeedDemoData409ApplicationProblemPlusJSONResponse) VisitSeedDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type SeedDemoData503ApplicationProblemPlusJSONResponse struct {
+	ServiceUnavailableApplicationProblemPlusJSONResponse
+}
+
+func (response SeedDemoData503ApplicationProblemPlusJSONResponse) VisitSeedDemoDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33513,6 +33867,15 @@ type StrictServerInterface interface {
 	// GetDashboard Administration dashboard
 	// (GET /admin/dashboard)
 	GetDashboard(ctx context.Context, request GetDashboardRequestObject) (GetDashboardResponseObject, error)
+	// DeleteDemoData Delete all demo data
+	// (DELETE /admin/demo-data)
+	DeleteDemoData(ctx context.Context, request DeleteDemoDataRequestObject) (DeleteDemoDataResponseObject, error)
+	// GetDemoData Demo data status
+	// (GET /admin/demo-data)
+	GetDemoData(ctx context.Context, request GetDemoDataRequestObject) (GetDemoDataResponseObject, error)
+	// SeedDemoData Seed demo data
+	// (POST /admin/demo-data)
+	SeedDemoData(ctx context.Context, request SeedDemoDataRequestObject) (SeedDemoDataResponseObject, error)
 	// ListEmailOutbox List outgoing email
 	// (GET /admin/email/outbox)
 	ListEmailOutbox(ctx context.Context, request ListEmailOutboxRequestObject) (ListEmailOutboxResponseObject, error)
@@ -35171,6 +35534,78 @@ func (sh *strictHandler) GetDashboard(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetDashboardResponseObject); ok {
 		if err := validResponse.VisitGetDashboardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteDemoData operation middleware
+func (sh *strictHandler) DeleteDemoData(w http.ResponseWriter, r *http.Request) {
+	var request DeleteDemoDataRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteDemoData(ctx, request.(DeleteDemoDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteDemoData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteDemoDataResponseObject); ok {
+		if err := validResponse.VisitDeleteDemoDataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetDemoData operation middleware
+func (sh *strictHandler) GetDemoData(w http.ResponseWriter, r *http.Request) {
+	var request GetDemoDataRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetDemoData(ctx, request.(GetDemoDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetDemoData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetDemoDataResponseObject); ok {
+		if err := validResponse.VisitGetDemoDataResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// SeedDemoData operation middleware
+func (sh *strictHandler) SeedDemoData(w http.ResponseWriter, r *http.Request) {
+	var request SeedDemoDataRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.SeedDemoData(ctx, request.(SeedDemoDataRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "SeedDemoData")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(SeedDemoDataResponseObject); ok {
+		if err := validResponse.VisitSeedDemoDataResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

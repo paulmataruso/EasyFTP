@@ -45,6 +45,8 @@ x-easyftp-env: &easyftp-env
   EASYFTP_DATA_ROOT: /data
   EASYFTP_CONFIG_DIR: /config
   EASYFTP_SECRETS_DIR: /config/secrets
+  # Sample files for the admin "Demo data" seeder, baked into the image.
+  EASYFTP_DEMO_DIR: ${EASYFTP_DEMO_DIR:-/usr/share/easyftp/demo}
 
 x-app-image: &app-image easyftp:dev
 

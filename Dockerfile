@@ -22,6 +22,9 @@ RUN apk add --no-cache ca-certificates tzdata \
  && addgroup -g 1000 -S easyftp && adduser -u 1000 -S -G easyftp -H -s /sbin/nologin easyftp
 COPY --from=build /out/easyftp /usr/local/bin/easyftp
 COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /usr/share/licenses/easyftp/
+# Sample files for the admin "Demo data" seeder (EASYFTP_DEMO_DIR, default
+# /usr/share/easyftp/demo). Read-only for the runtime user.
+COPY web/e2e/fixtures/cad/ /usr/share/easyftp/demo/
 LABEL org.opencontainers.image.title="EasyFTP" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/paulmataruso/EasyFTP"

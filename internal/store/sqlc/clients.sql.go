@@ -25,10 +25,10 @@ func (q *Queries) CountClients(ctx context.Context, status pgtype.Text) (int64, 
 const createClient = `-- name: CreateClient :one
 
 INSERT INTO app.clients (id, name, code, status, contact_name, contact_email, contact_phone, address, notes,
-  allowed_protocols, sharing_enabled, upload_requests_enabled, created_by)
+  allowed_protocols, sharing_enabled, upload_requests_enabled, created_by, is_demo)
 VALUES ($1, $2, $3, 'active', $4, $5, $6,
-  $7, $8, $9, $10, $11, $12)
-RETURNING id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled
+  $7, $8, $9, $10, $11, $12, $13)
+RETURNING id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled, is_demo
 `
 
 type CreateClientParams struct {
@@ -44,6 +44,7 @@ type CreateClientParams struct {
 	SharingEnabled        bool
 	UploadRequestsEnabled bool
 	CreatedBy             pgtype.UUID
+	IsDemo                bool
 }
 
 // Clients, client membership and the master.
@@ -61,6 +62,7 @@ func (q *Queries) CreateClient(ctx context.Context, arg CreateClientParams) (App
 		arg.SharingEnabled,
 		arg.UploadRequestsEnabled,
 		arg.CreatedBy,
+		arg.IsDemo,
 	)
 	var i AppClient
 	err := row.Scan(
@@ -79,6 +81,7 @@ func (q *Queries) CreateClient(ctx context.Context, arg CreateClientParams) (App
 		&i.AllowedProtocols,
 		&i.SharingEnabled,
 		&i.UploadRequestsEnabled,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -99,7 +102,7 @@ func (q *Queries) DeleteClient(ctx context.Context, id pgtype.UUID) (int64, erro
 }
 
 const getClient = `-- name: GetClient :one
-SELECT id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled FROM app.clients WHERE id = $1
+SELECT id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled, is_demo FROM app.clients WHERE id = $1
 `
 
 func (q *Queries) GetClient(ctx context.Context, id pgtype.UUID) (AppClient, error) {
@@ -121,12 +124,13 @@ func (q *Queries) GetClient(ctx context.Context, id pgtype.UUID) (AppClient, err
 		&i.AllowedProtocols,
 		&i.SharingEnabled,
 		&i.UploadRequestsEnabled,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const getClientByCode = `-- name: GetClientByCode :one
-SELECT id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled FROM app.clients WHERE code = $1
+SELECT id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled, is_demo FROM app.clients WHERE code = $1
 `
 
 func (q *Queries) GetClientByCode(ctx context.Context, code string) (AppClient, error) {
@@ -148,12 +152,13 @@ func (q *Queries) GetClientByCode(ctx context.Context, code string) (AppClient, 
 		&i.AllowedProtocols,
 		&i.SharingEnabled,
 		&i.UploadRequestsEnabled,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const getClientSummary = `-- name: GetClientSummary :one
-SELECT c.id, c.name, c.code, c.status, c.contact_name, c.contact_email, c.contact_phone, c.address, c.notes, c.created_at, c.created_by, c.updated_at, c.allowed_protocols, c.sharing_enabled, c.upload_requests_enabled,
+SELECT c.id, c.name, c.code, c.status, c.contact_name, c.contact_email, c.contact_phone, c.address, c.notes, c.created_at, c.created_by, c.updated_at, c.allowed_protocols, c.sharing_enabled, c.upload_requests_enabled, c.is_demo,
   m.id AS master_id, m.display_name AS master_name, m.email AS master_email,
   COALESCE(m.status = 'invited', false)::boolean AS invitation_pending,
   (SELECT count(*) FROM app.users u WHERE u.client_id = c.id AND u.status <> 'deactivated')::bigint AS people_count,
@@ -181,6 +186,7 @@ type GetClientSummaryRow struct {
 	AllowedProtocols      []string
 	SharingEnabled        bool
 	UploadRequestsEnabled bool
+	IsDemo                bool
 	MasterID              pgtype.UUID
 	MasterName            pgtype.Text
 	MasterEmail           pgtype.Text
@@ -209,6 +215,7 @@ func (q *Queries) GetClientSummary(ctx context.Context, id pgtype.UUID) (GetClie
 		&i.AllowedProtocols,
 		&i.SharingEnabled,
 		&i.UploadRequestsEnabled,
+		&i.IsDemo,
 		&i.MasterID,
 		&i.MasterName,
 		&i.MasterEmail,
@@ -289,7 +296,7 @@ func (q *Queries) ListClientProjectGrants(ctx context.Context, arg ListClientPro
 }
 
 const listClients = `-- name: ListClients :many
-SELECT c.id, c.name, c.code, c.status, c.contact_name, c.contact_email, c.contact_phone, c.address, c.notes, c.created_at, c.created_by, c.updated_at, c.allowed_protocols, c.sharing_enabled, c.upload_requests_enabled,
+SELECT c.id, c.name, c.code, c.status, c.contact_name, c.contact_email, c.contact_phone, c.address, c.notes, c.created_at, c.created_by, c.updated_at, c.allowed_protocols, c.sharing_enabled, c.upload_requests_enabled, c.is_demo,
   m.id AS master_id, m.display_name AS master_name, m.email AS master_email,
   COALESCE(m.status = 'invited', false)::boolean AS invitation_pending,
   (SELECT count(*) FROM app.users u WHERE u.client_id = c.id AND u.status <> 'deactivated')::bigint AS people_count,
@@ -330,6 +337,7 @@ type ListClientsRow struct {
 	AllowedProtocols      []string
 	SharingEnabled        bool
 	UploadRequestsEnabled bool
+	IsDemo                bool
 	MasterID              pgtype.UUID
 	MasterName            pgtype.Text
 	MasterEmail           pgtype.Text
@@ -371,6 +379,7 @@ func (q *Queries) ListClients(ctx context.Context, arg ListClientsParams) ([]Lis
 			&i.AllowedProtocols,
 			&i.SharingEnabled,
 			&i.UploadRequestsEnabled,
+			&i.IsDemo,
 			&i.MasterID,
 			&i.MasterName,
 			&i.MasterEmail,
@@ -390,7 +399,7 @@ func (q *Queries) ListClients(ctx context.Context, arg ListClientsParams) ([]Lis
 }
 
 const setClientStatus = `-- name: SetClientStatus :one
-UPDATE app.clients SET status = $1, updated_at = now() WHERE id = $2 RETURNING id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled
+UPDATE app.clients SET status = $1, updated_at = now() WHERE id = $2 RETURNING id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled, is_demo
 `
 
 type SetClientStatusParams struct {
@@ -417,6 +426,7 @@ func (q *Queries) SetClientStatus(ctx context.Context, arg SetClientStatusParams
 		&i.AllowedProtocols,
 		&i.SharingEnabled,
 		&i.UploadRequestsEnabled,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -451,7 +461,7 @@ UPDATE app.clients SET
   sharing_enabled = COALESCE($14, sharing_enabled),
   upload_requests_enabled = COALESCE($15, upload_requests_enabled),
   updated_at = now()
-WHERE id = $16 RETURNING id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled
+WHERE id = $16 RETURNING id, name, code, status, contact_name, contact_email, contact_phone, address, notes, created_at, created_by, updated_at, allowed_protocols, sharing_enabled, upload_requests_enabled, is_demo
 `
 
 type UpdateClientParams struct {
@@ -509,6 +519,7 @@ func (q *Queries) UpdateClient(ctx context.Context, arg UpdateClientParams) (App
 		&i.AllowedProtocols,
 		&i.SharingEnabled,
 		&i.UploadRequestsEnabled,
+		&i.IsDemo,
 	)
 	return i, err
 }

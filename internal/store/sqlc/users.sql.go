@@ -91,12 +91,12 @@ const createUser = `-- name: CreateUser :one
 INSERT INTO app.users (
   id, kind, username, email, display_name, status, client_id, staff_role_id,
   password_hash, must_change_password, allowed_protocols, client_role,
-  member_access_mode, security_stamp, created_by
+  member_access_mode, security_stamp, created_by, is_demo
 ) VALUES (
   $1, $2, $3, $4, $5, $6, $7, $8,
   $9, $10, $11, $12,
-  $13, $14, $15
-) RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference
+  $13, $14, $15, $16
+) RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo
 `
 
 type CreateUserParams struct {
@@ -115,6 +115,7 @@ type CreateUserParams struct {
 	MemberAccessMode   pgtype.Text
 	SecurityStamp      pgtype.UUID
 	CreatedBy          pgtype.UUID
+	IsDemo             bool
 }
 
 // Users, company staff roles and capabilities.
@@ -135,6 +136,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (AppUser
 		arg.MemberAccessMode,
 		arg.SecurityStamp,
 		arg.CreatedBy,
+		arg.IsDemo,
 	)
 	var i AppUser
 	err := row.Scan(
@@ -160,6 +162,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (AppUser
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -190,7 +193,7 @@ func (q *Queries) DeleteUser(ctx context.Context, id pgtype.UUID) (int64, error)
 }
 
 const getClientMaster = `-- name: GetClientMaster :one
-SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference FROM app.users WHERE client_id = $1 AND client_role = 'master' AND status <> 'deactivated'
+SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo FROM app.users WHERE client_id = $1 AND client_role = 'master' AND status <> 'deactivated'
 `
 
 func (q *Queries) GetClientMaster(ctx context.Context, clientID pgtype.UUID) (AppUser, error) {
@@ -219,12 +222,13 @@ func (q *Queries) GetClientMaster(ctx context.Context, clientID pgtype.UUID) (Ap
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const getPortalAdmin = `-- name: GetPortalAdmin :one
-SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference FROM app.users WHERE kind = 'admin' AND status <> 'deactivated'
+SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo FROM app.users WHERE kind = 'admin' AND status <> 'deactivated'
 `
 
 func (q *Queries) GetPortalAdmin(ctx context.Context) (AppUser, error) {
@@ -253,6 +257,7 @@ func (q *Queries) GetPortalAdmin(ctx context.Context) (AppUser, error) {
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -306,7 +311,7 @@ func (q *Queries) GetStaffRoleByName(ctx context.Context, name string) (AppStaff
 }
 
 const getUser = `-- name: GetUser :one
-SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference FROM app.users WHERE id = $1
+SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo FROM app.users WHERE id = $1
 `
 
 func (q *Queries) GetUser(ctx context.Context, id pgtype.UUID) (AppUser, error) {
@@ -335,12 +340,13 @@ func (q *Queries) GetUser(ctx context.Context, id pgtype.UUID) (AppUser, error) 
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference FROM app.users WHERE email = $1
+SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo FROM app.users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email pgtype.Text) (AppUser, error) {
@@ -369,12 +375,13 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email pgtype.Text) (AppUse
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const getUserByUsername = `-- name: GetUserByUsername :one
-SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference FROM app.users WHERE username = $1
+SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo FROM app.users WHERE username = $1
 `
 
 func (q *Queries) GetUserByUsername(ctx context.Context, username string) (AppUser, error) {
@@ -403,12 +410,13 @@ func (q *Queries) GetUserByUsername(ctx context.Context, username string) (AppUs
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const getUserWithRole = `-- name: GetUserWithRole :one
-SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, r.name AS staff_role_name, r.capabilities AS staff_capabilities, c.name AS client_name
+SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, u.is_demo, r.name AS staff_role_name, r.capabilities AS staff_capabilities, c.name AS client_name
 FROM app.users u
 LEFT JOIN app.staff_roles r ON r.id = u.staff_role_id
 LEFT JOIN app.clients c ON c.id = u.client_id
@@ -438,6 +446,7 @@ type GetUserWithRoleRow struct {
 	CreatedBy          pgtype.UUID
 	UpdatedAt          pgtype.Timestamptz
 	ThemePreference    string
+	IsDemo             bool
 	StaffRoleName      pgtype.Text
 	StaffCapabilities  []string
 	ClientName         pgtype.Text
@@ -470,6 +479,7 @@ func (q *Queries) GetUserWithRole(ctx context.Context, id pgtype.UUID) (GetUserW
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 		&i.StaffRoleName,
 		&i.StaffCapabilities,
 		&i.ClientName,
@@ -478,7 +488,7 @@ func (q *Queries) GetUserWithRole(ctx context.Context, id pgtype.UUID) (GetUserW
 }
 
 const listClientTeamMembers = `-- name: ListClientTeamMembers :many
-SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, (SELECT count(*) FROM app.client_member_access a
+SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, u.is_demo, (SELECT count(*) FROM app.client_member_access a
              WHERE a.user_id = u.id AND a.revoked_at IS NULL)::bigint AS selected_project_count
 FROM app.users u
 WHERE u.client_id = $1 AND u.status <> 'deactivated'
@@ -521,6 +531,7 @@ type ListClientTeamMembersRow struct {
 	CreatedBy            pgtype.UUID
 	UpdatedAt            pgtype.Timestamptz
 	ThemePreference      string
+	IsDemo               bool
 	SelectedProjectCount int64
 }
 
@@ -562,6 +573,7 @@ func (q *Queries) ListClientTeamMembers(ctx context.Context, arg ListClientTeamM
 			&i.CreatedBy,
 			&i.UpdatedAt,
 			&i.ThemePreference,
+			&i.IsDemo,
 			&i.SelectedProjectCount,
 		); err != nil {
 			return nil, err
@@ -642,7 +654,7 @@ func (q *Queries) ListUserIDsOfClient(ctx context.Context, clientID pgtype.UUID)
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, r.name AS staff_role_name, c.name AS client_name,
+SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, u.is_demo, r.name AS staff_role_name, c.name AS client_name,
   (SELECT count(*) FROM app.project_grants g
     WHERE g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at > now())
       AND ((g.principal_type = 'user' AND g.principal_id = u.id)
@@ -694,6 +706,7 @@ type ListUsersRow struct {
 	CreatedBy          pgtype.UUID
 	UpdatedAt          pgtype.Timestamptz
 	ThemePreference    string
+	IsDemo             bool
 	StaffRoleName      pgtype.Text
 	ClientName         pgtype.Text
 	GrantCount         int64
@@ -738,6 +751,7 @@ func (q *Queries) ListUsers(ctx context.Context, arg ListUsersParams) ([]ListUse
 			&i.CreatedBy,
 			&i.UpdatedAt,
 			&i.ThemePreference,
+			&i.IsDemo,
 			&i.StaffRoleName,
 			&i.ClientName,
 			&i.GrantCount,
@@ -788,7 +802,7 @@ func (q *Queries) RecordLoginSuccess(ctx context.Context, id pgtype.UUID) error 
 
 const setUserClientRole = `-- name: SetUserClientRole :one
 UPDATE app.users SET client_role = $1, member_access_mode = $2, updated_at = now()
-WHERE id = $3 AND kind = 'client' RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference
+WHERE id = $3 AND kind = 'client' RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo
 `
 
 type SetUserClientRoleParams struct {
@@ -825,13 +839,14 @@ func (q *Queries) SetUserClientRole(ctx context.Context, arg SetUserClientRolePa
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const setUserMemberAccessMode = `-- name: SetUserMemberAccessMode :one
 UPDATE app.users SET member_access_mode = $1, updated_at = now()
-WHERE id = $2 AND client_role = 'member' RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference
+WHERE id = $2 AND client_role = 'member' RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo
 `
 
 type SetUserMemberAccessModeParams struct {
@@ -865,6 +880,7 @@ func (q *Queries) SetUserMemberAccessMode(ctx context.Context, arg SetUserMember
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -875,7 +891,7 @@ UPDATE app.users SET password_hash = $1, password_changed_at = now(),
   failed_login_count = 0, locked_until = NULL,
   status = CASE WHEN status = 'invited' THEN 'active' ELSE status END,
   updated_at = now()
-WHERE id = $4 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference
+WHERE id = $4 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo
 `
 
 type SetUserPasswordParams struct {
@@ -916,13 +932,14 @@ func (q *Queries) SetUserPassword(ctx context.Context, arg SetUserPasswordParams
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const setUserProtocols = `-- name: SetUserProtocols :one
 UPDATE app.users SET allowed_protocols = $1, updated_at = now()
-WHERE id = $2 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference
+WHERE id = $2 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo
 `
 
 type SetUserProtocolsParams struct {
@@ -956,13 +973,14 @@ func (q *Queries) SetUserProtocols(ctx context.Context, arg SetUserProtocolsPara
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const setUserStaffRole = `-- name: SetUserStaffRole :one
 UPDATE app.users SET staff_role_id = $1, updated_at = now()
-WHERE id = $2 AND kind = 'staff' RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference
+WHERE id = $2 AND kind = 'staff' RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo
 `
 
 type SetUserStaffRoleParams struct {
@@ -996,13 +1014,14 @@ func (q *Queries) SetUserStaffRole(ctx context.Context, arg SetUserStaffRolePara
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const setUserStatus = `-- name: SetUserStatus :one
 UPDATE app.users SET status = $1, security_stamp = $2, updated_at = now()
-WHERE id = $3 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference
+WHERE id = $3 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo
 `
 
 type SetUserStatusParams struct {
@@ -1038,6 +1057,7 @@ func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) (A
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -1097,7 +1117,7 @@ UPDATE app.users SET
   email = CASE WHEN $2::boolean THEN $3 ELSE email END,
   username = COALESCE($4, username),
   updated_at = now()
-WHERE id = $5 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference
+WHERE id = $5 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo
 `
 
 type UpdateUserParams struct {
@@ -1140,6 +1160,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (AppUser
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }

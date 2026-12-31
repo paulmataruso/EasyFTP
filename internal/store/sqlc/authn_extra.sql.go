@@ -23,7 +23,7 @@ func (q *Queries) ClearThrottleForUserKey(ctx context.Context, userKey string) e
 }
 
 const getInvitationUserView = `-- name: GetInvitationUserView :one
-SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, c.name AS client_name, inv.display_name AS inviter_name, inv.username AS inviter_username
+SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, u.is_demo, c.name AS client_name, inv.display_name AS inviter_name, inv.username AS inviter_username
 FROM app.users u
 LEFT JOIN app.clients c ON c.id = u.client_id
 LEFT JOIN app.users inv ON inv.id = u.created_by
@@ -53,6 +53,7 @@ type GetInvitationUserViewRow struct {
 	CreatedBy          pgtype.UUID
 	UpdatedAt          pgtype.Timestamptz
 	ThemePreference    string
+	IsDemo             bool
 	ClientName         pgtype.Text
 	InviterName        pgtype.Text
 	InviterUsername    pgtype.Text
@@ -85,6 +86,7 @@ func (q *Queries) GetInvitationUserView(ctx context.Context, id pgtype.UUID) (Ge
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 		&i.ClientName,
 		&i.InviterName,
 		&i.InviterUsername,

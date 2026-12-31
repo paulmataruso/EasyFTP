@@ -12,7 +12,7 @@ import (
 )
 
 const getUserForUpdate = `-- name: GetUserForUpdate :one
-SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference FROM app.users WHERE id = $1 FOR UPDATE
+SELECT id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo FROM app.users WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetUserForUpdate(ctx context.Context, id pgtype.UUID) (AppUser, error) {
@@ -41,6 +41,7 @@ func (q *Queries) GetUserForUpdate(ctx context.Context, id pgtype.UUID) (AppUser
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -116,7 +117,7 @@ func (q *Queries) ListUserProjectCandidates(ctx context.Context, arg ListUserPro
 
 const listUsersAPI = `-- name: ListUsersAPI :many
 
-SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, r.name AS staff_role_name, r.capabilities AS staff_capabilities, c.name AS client_name,
+SELECT u.id, u.kind, u.username, u.email, u.display_name, u.status, u.client_id, u.staff_role_id, u.password_hash, u.password_changed_at, u.must_change_password, u.allowed_protocols, u.client_role, u.member_access_mode, u.failed_login_count, u.locked_until, u.last_login_at, u.security_stamp, u.created_at, u.created_by, u.updated_at, u.theme_preference, u.is_demo, r.name AS staff_role_name, r.capabilities AS staff_capabilities, c.name AS client_name,
   COALESCE(cb.username::text, '')::text AS created_by_username, cb.display_name AS created_by_display_name,
   inv.created_at AS invite_sent_at, inv.expires_at AS invite_expires_at,
   COALESCE(pa.n, 0)::bigint AS project_count, COALESCE(pa.first_name, '')::text AS project_name
@@ -187,6 +188,7 @@ type ListUsersAPIRow struct {
 	CreatedBy            pgtype.UUID
 	UpdatedAt            pgtype.Timestamptz
 	ThemePreference      string
+	IsDemo               bool
 	StaffRoleName        pgtype.Text
 	StaffCapabilities    []string
 	ClientName           pgtype.Text
@@ -241,6 +243,7 @@ func (q *Queries) ListUsersAPI(ctx context.Context, arg ListUsersAPIParams) ([]L
 			&i.CreatedBy,
 			&i.UpdatedAt,
 			&i.ThemePreference,
+			&i.IsDemo,
 			&i.StaffRoleName,
 			&i.StaffCapabilities,
 			&i.ClientName,
@@ -263,7 +266,7 @@ func (q *Queries) ListUsersAPI(ctx context.Context, arg ListUsersAPIParams) ([]L
 
 const setUserKindRole = `-- name: SetUserKindRole :one
 UPDATE app.users SET kind = $1, staff_role_id = $2, security_stamp = $3, updated_at = now()
-WHERE id = $4 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference
+WHERE id = $4 RETURNING id, kind, username, email, display_name, status, client_id, staff_role_id, password_hash, password_changed_at, must_change_password, allowed_protocols, client_role, member_access_mode, failed_login_count, locked_until, last_login_at, security_stamp, created_at, created_by, updated_at, theme_preference, is_demo
 `
 
 type SetUserKindRoleParams struct {
@@ -305,6 +308,7 @@ func (q *Queries) SetUserKindRole(ctx context.Context, arg SetUserKindRoleParams
 		&i.CreatedBy,
 		&i.UpdatedAt,
 		&i.ThemePreference,
+		&i.IsDemo,
 	)
 	return i, err
 }

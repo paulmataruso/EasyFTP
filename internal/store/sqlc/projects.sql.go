@@ -14,7 +14,7 @@ import (
 const archiveProject = `-- name: ArchiveProject :one
 UPDATE app.projects SET status = 'archived', archived_at = now(),
   archived_mode = COALESCE($1, archived_mode), updated_at = now()
-WHERE id = $2 AND status = 'active' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at
+WHERE id = $2 AND status = 'active' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo
 `
 
 type ArchiveProjectParams struct {
@@ -42,6 +42,7 @@ func (q *Queries) ArchiveProject(ctx context.Context, arg ArchiveProjectParams) 
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -78,10 +79,10 @@ func (q *Queries) CountProjects(ctx context.Context, arg CountProjectsParams) (i
 const createProject = `-- name: CreateProject :one
 
 INSERT INTO app.projects (id, code, name, primary_client_id, description, site_address, quota_bytes,
-  sharing_enabled, storage_key, created_by)
+  sharing_enabled, storage_key, created_by, is_demo)
 VALUES ($1, $2, $3, $4, $5, $6,
-  $7, $8, $9, $10)
-RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at
+  $7, $8, $9, $10, $11)
+RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo
 `
 
 type CreateProjectParams struct {
@@ -95,6 +96,7 @@ type CreateProjectParams struct {
 	SharingEnabled  bool
 	StorageKey      pgtype.UUID
 	CreatedBy       pgtype.UUID
+	IsDemo          bool
 }
 
 // Projects.
@@ -110,6 +112,7 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (A
 		arg.SharingEnabled,
 		arg.StorageKey,
 		arg.CreatedBy,
+		arg.IsDemo,
 	)
 	var i AppProject
 	err := row.Scan(
@@ -129,6 +132,7 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (A
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -178,7 +182,7 @@ func (q *Queries) GetPinnedProject(ctx context.Context, arg GetPinnedProjectPara
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at FROM app.projects WHERE id = $1
+SELECT id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo FROM app.projects WHERE id = $1
 `
 
 func (q *Queries) GetProject(ctx context.Context, id pgtype.UUID) (AppProject, error) {
@@ -201,12 +205,13 @@ func (q *Queries) GetProject(ctx context.Context, id pgtype.UUID) (AppProject, e
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const getProjectByCode = `-- name: GetProjectByCode :one
-SELECT id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at FROM app.projects WHERE code = $1
+SELECT id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo FROM app.projects WHERE code = $1
 `
 
 func (q *Queries) GetProjectByCode(ctx context.Context, code string) (AppProject, error) {
@@ -229,12 +234,13 @@ func (q *Queries) GetProjectByCode(ctx context.Context, code string) (AppProject
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const getProjectSummary = `-- name: GetProjectSummary :one
-SELECT p.id, p.code, p.name, p.primary_client_id, p.status, p.archived_mode, p.description, p.site_address, p.quota_bytes, p.sharing_enabled, p.storage_key, p.created_at, p.created_by, p.updated_at, p.archived_at, p.deleted_at, c.name AS client_name, c.code AS client_code,
+SELECT p.id, p.code, p.name, p.primary_client_id, p.status, p.archived_mode, p.description, p.site_address, p.quota_bytes, p.sharing_enabled, p.storage_key, p.created_at, p.created_by, p.updated_at, p.archived_at, p.deleted_at, p.is_demo, c.name AS client_name, c.code AS client_code,
   COALESCE(pu.live_bytes, 0)::bigint AS live_bytes, COALESCE(pu.live_files, 0)::bigint AS live_files
 FROM app.projects p
 LEFT JOIN app.clients c ON c.id = p.primary_client_id
@@ -259,6 +265,7 @@ type GetProjectSummaryRow struct {
 	UpdatedAt       pgtype.Timestamptz
 	ArchivedAt      pgtype.Timestamptz
 	DeletedAt       pgtype.Timestamptz
+	IsDemo          bool
 	ClientName      pgtype.Text
 	ClientCode      pgtype.Text
 	LiveBytes       int64
@@ -285,6 +292,7 @@ func (q *Queries) GetProjectSummary(ctx context.Context, id pgtype.UUID) (GetPro
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 		&i.ClientName,
 		&i.ClientCode,
 		&i.LiveBytes,
@@ -294,7 +302,7 @@ func (q *Queries) GetProjectSummary(ctx context.Context, id pgtype.UUID) (GetPro
 }
 
 const listMyProjects = `-- name: ListMyProjects :many
-SELECT p.id, p.code, p.name, p.primary_client_id, p.status, p.archived_mode, p.description, p.site_address, p.quota_bytes, p.sharing_enabled, p.storage_key, p.created_at, p.created_by, p.updated_at, p.archived_at, p.deleted_at, c.name AS client_name, c.code AS client_code,
+SELECT p.id, p.code, p.name, p.primary_client_id, p.status, p.archived_mode, p.description, p.site_address, p.quota_bytes, p.sharing_enabled, p.storage_key, p.created_at, p.created_by, p.updated_at, p.archived_at, p.deleted_at, p.is_demo, c.name AS client_name, c.code AS client_code,
   COALESCE(pu.live_bytes, 0)::bigint AS live_bytes, COALESCE(pu.live_files, 0)::bigint AS live_files,
   (pp.user_id IS NOT NULL)::boolean AS pinned
 FROM app.projects p
@@ -343,6 +351,7 @@ type ListMyProjectsRow struct {
 	UpdatedAt       pgtype.Timestamptz
 	ArchivedAt      pgtype.Timestamptz
 	DeletedAt       pgtype.Timestamptz
+	IsDemo          bool
 	ClientName      pgtype.Text
 	ClientCode      pgtype.Text
 	LiveBytes       int64
@@ -384,6 +393,7 @@ func (q *Queries) ListMyProjects(ctx context.Context, arg ListMyProjectsParams) 
 			&i.UpdatedAt,
 			&i.ArchivedAt,
 			&i.DeletedAt,
+			&i.IsDemo,
 			&i.ClientName,
 			&i.ClientCode,
 			&i.LiveBytes,
@@ -432,7 +442,7 @@ func (q *Queries) ListPinnedProjects(ctx context.Context, userID pgtype.UUID) ([
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT p.id, p.code, p.name, p.primary_client_id, p.status, p.archived_mode, p.description, p.site_address, p.quota_bytes, p.sharing_enabled, p.storage_key, p.created_at, p.created_by, p.updated_at, p.archived_at, p.deleted_at, c.name AS client_name, c.code AS client_code,
+SELECT p.id, p.code, p.name, p.primary_client_id, p.status, p.archived_mode, p.description, p.site_address, p.quota_bytes, p.sharing_enabled, p.storage_key, p.created_at, p.created_by, p.updated_at, p.archived_at, p.deleted_at, p.is_demo, c.name AS client_name, c.code AS client_code,
   COALESCE(pu.live_bytes, 0)::bigint AS live_bytes, COALESCE(pu.live_files, 0)::bigint AS live_files
 FROM app.projects p
 LEFT JOIN app.clients c ON c.id = p.primary_client_id
@@ -472,6 +482,7 @@ type ListProjectsRow struct {
 	UpdatedAt       pgtype.Timestamptz
 	ArchivedAt      pgtype.Timestamptz
 	DeletedAt       pgtype.Timestamptz
+	IsDemo          bool
 	ClientName      pgtype.Text
 	ClientCode      pgtype.Text
 	LiveBytes       int64
@@ -511,6 +522,7 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]L
 			&i.UpdatedAt,
 			&i.ArchivedAt,
 			&i.DeletedAt,
+			&i.IsDemo,
 			&i.ClientName,
 			&i.ClientCode,
 			&i.LiveBytes,
@@ -528,7 +540,7 @@ func (q *Queries) ListProjects(ctx context.Context, arg ListProjectsParams) ([]L
 
 const markProjectDeleted = `-- name: MarkProjectDeleted :one
 UPDATE app.projects SET status = 'deleted', deleted_at = now(), updated_at = now()
-WHERE id = $1 AND status <> 'deleted' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at
+WHERE id = $1 AND status <> 'deleted' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo
 `
 
 func (q *Queries) MarkProjectDeleted(ctx context.Context, id pgtype.UUID) (AppProject, error) {
@@ -551,6 +563,7 @@ func (q *Queries) MarkProjectDeleted(ctx context.Context, id pgtype.UUID) (AppPr
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -612,7 +625,7 @@ func (q *Queries) ProjectCountsForClient(ctx context.Context, clientID pgtype.UU
 
 const setProjectQuota = `-- name: SetProjectQuota :one
 UPDATE app.projects SET quota_bytes = $1, updated_at = now()
-WHERE id = $2 AND status <> 'deleted' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at
+WHERE id = $2 AND status <> 'deleted' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo
 `
 
 type SetProjectQuotaParams struct {
@@ -640,13 +653,14 @@ func (q *Queries) SetProjectQuota(ctx context.Context, arg SetProjectQuotaParams
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const unarchiveProject = `-- name: UnarchiveProject :one
 UPDATE app.projects SET status = 'active', archived_at = NULL, updated_at = now()
-WHERE id = $1 AND status = 'archived' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at
+WHERE id = $1 AND status = 'archived' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo
 `
 
 func (q *Queries) UnarchiveProject(ctx context.Context, id pgtype.UUID) (AppProject, error) {
@@ -669,6 +683,7 @@ func (q *Queries) UnarchiveProject(ctx context.Context, id pgtype.UUID) (AppProj
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
@@ -700,7 +715,7 @@ UPDATE app.projects SET
   sharing_enabled = COALESCE($9, sharing_enabled),
   archived_mode = COALESCE($10, archived_mode),
   updated_at = now()
-WHERE id = $11 AND status <> 'deleted' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at
+WHERE id = $11 AND status <> 'deleted' RETURNING id, code, name, primary_client_id, status, archived_mode, description, site_address, quota_bytes, sharing_enabled, storage_key, created_at, created_by, updated_at, archived_at, deleted_at, is_demo
 `
 
 type UpdateProjectParams struct {
@@ -749,6 +764,7 @@ func (q *Queries) UpdateProject(ctx context.Context, arg UpdateProjectParams) (A
 		&i.UpdatedAt,
 		&i.ArchivedAt,
 		&i.DeletedAt,
+		&i.IsDemo,
 	)
 	return i, err
 }

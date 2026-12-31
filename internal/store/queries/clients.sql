@@ -2,9 +2,9 @@
 
 -- name: CreateClient :one
 INSERT INTO app.clients (id, name, code, status, contact_name, contact_email, contact_phone, address, notes,
-  allowed_protocols, sharing_enabled, upload_requests_enabled, created_by)
+  allowed_protocols, sharing_enabled, upload_requests_enabled, created_by, is_demo)
 VALUES (@id, @name, @code, 'active', sqlc.narg('contact_name'), sqlc.narg('contact_email'), sqlc.narg('contact_phone'),
-  sqlc.narg('address'), sqlc.narg('notes'), @allowed_protocols, @sharing_enabled, @upload_requests_enabled, sqlc.narg('created_by'))
+  sqlc.narg('address'), sqlc.narg('notes'), @allowed_protocols, @sharing_enabled, @upload_requests_enabled, sqlc.narg('created_by'), @is_demo)
 RETURNING *;
 
 -- name: GetClient :one
