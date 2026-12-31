@@ -132,10 +132,11 @@ describe('limits', () => {
     vi.useRealTimers()
   })
 
-  it('stops a model that exceeds the vertex or index budget', () => {
+  it('never refuses a model for its size: the budget only warns, it does not throw', () => {
     const spend = geometryBudget(10, 30)
     spend(10, 30)
-    expect(() => spend(1, 0)).toThrow('too large')
-    expect(() => geometryBudget(10, 30)(1, 31)).toThrow('too large')
+    expect(() => spend(1_000_000, 3_000_000)).not.toThrow()
+    // The default (0) limit means unlimited: huge counts are accepted silently.
+    expect(() => geometryBudget()(50_000_000, 150_000_000)).not.toThrow()
   })
 })

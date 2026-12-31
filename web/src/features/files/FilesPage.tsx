@@ -15,8 +15,10 @@ import {
   SelectionBar,
   Skeleton,
   Tiles,
+  useToast,
   type Column,
   type Crumb,
+  type MenuEntry,
   type SortState,
   type TileItem,
   DropdownMenu,
@@ -43,6 +45,8 @@ import {
 } from './format'
 import { NameCell, TileThumb, QueryError } from './parts'
 import { TreeToggle } from './TreeToggle'
+import { copyLink } from './projectActions'
+import { useContextMenu } from './useContextMenu'
 import { editorNames, fetchOfficeSessions, officeKeys } from '../office/api'
 import { usePendingConversions } from '../office/convertStore'
 import { isOfficeName, openFileLink } from '../office/formats'
@@ -143,6 +147,8 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
   const navigate = useNavigate()
   const router = useRouter()
   const actions = useNodeActions()
+  const notify = useToast()
+  const crumbMenu = useContextMenu()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [detailsOpen, setDetailsOpen] = usePanelOpen()
   const [dragging, setDragging] = useState<number | null>(null)
@@ -285,6 +291,16 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
     ...leadCrumbs,
     ...ctx.crumbs.map((c) => ({ label: c.name, href: router.buildLocation(folderLink(c.path)).href, onClick: () => void navigate(folderLink(c.path)) })),
   ]
+  const crumbMenuFor = (c: Crumb): MenuEntry[] => {
+    const items: MenuEntry[] = []
+    if (c.onClick) items.push({ id: 'open', label: 'Open', icon: 'folder-open', onSelect: c.onClick })
+    if (c.href) {
+      const abs = new URL(c.href, window.location.origin).href
+      items.push({ id: 'newtab', label: 'Open in new tab', icon: 'external-link', onSelect: () => window.open(abs, '_blank', 'noopener,noreferrer') })
+      items.push({ id: 'copy', label: 'Copy link', icon: 'link', onSelect: () => void copyLink(abs, notify) })
+    }
+    return items
+  }
 
   return (
     <>
@@ -301,7 +317,7 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
       >
         <div className="page-head">
           <TreeToggle open={treeOpen} onChange={onTreeOpen} />
-          <Breadcrumbs items={crumbItems} current={ctx.name} />
+          <Breadcrumbs items={crumbItems} current={ctx.name} onItemContextMenu={(e, c) => crumbMenu.open(e, crumbMenuFor(c))} />
           <div className="page-head__actions">
             <Seg
               label="View"
@@ -458,6 +474,7 @@ function Browser({ ctx, view, sort, onSort, onView, folderLink, treeOpen, onTree
             style={{ position: 'fixed', left: menu.x, top: menu.y }}
           />
         )}
+        {crumbMenu.node}
         {actions.dialogs}
       </section>
       {detailsNode && <NodeDetails key={detailsNode.id} node={detailsNode} location={location} onClose={() => setDetailsOpen(false)} />}

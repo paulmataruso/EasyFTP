@@ -12,8 +12,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import * as WebIFC from '../web/node_modules/web-ifc/web-ifc-api-node.js'
 
-const MAX_VERTICES = 20_000_000 // web/src/features/cad/parts.ts
-const TARGET_VERTICES = 18_000_000
+// The web viewer no longer caps model size (web/src/features/cad/parts.ts); these are advisory, not gates.
 const MAX_INDICES = 60_000_000
 const DISCIPLINES = {
   Architecture: ['IFCWALLSTANDARDCASE', 'IFCSLAB', 'IFCDOOR', 'IFCWINDOW', 'IFCROOF'],
@@ -141,9 +140,9 @@ console.table(perSystem)
 console.log('Sample names:', ids(WebIFC.IFCHEATEXCHANGER).slice(0, 2).concat(ids(WebIFC.IFCTANK).slice(0, 4), ids(WebIFC.IFCCABLECARRIERSEGMENT).slice(0, 1)).map((id) => line(id).Name.value).join(', '))
 console.log(`Elements: ${total}, meshes: ${meshes.size}`)
 console.log(`Triangles: ${(indices / 3).toLocaleString('en-US')}`)
-console.log(`Vertices:  ${vertices.toLocaleString('en-US')} (viewer limit ${MAX_VERTICES.toLocaleString('en-US')}, target ${TARGET_VERTICES.toLocaleString('en-US')})`)
+console.log(`Vertices:  ${vertices.toLocaleString('en-US')} (no viewer cap)`)
 console.log(`Bounds (m, Y up, recentred): ${bounds.map((v) => v.toFixed(1)).join(' ')}`)
-if (vertices > TARGET_VERTICES || indices > MAX_INDICES) problems.push('over the vertex or index limit')
+if (indices / 3 > 50_000_000) console.log('Note: very large model; load may be slow on weak machines.')
 if (logged) problems.push(`web-ifc logged ${logged} error/warning message(s)`)
 api.CloseModel(model)
 

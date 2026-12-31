@@ -14,6 +14,8 @@ import { browseLink } from './format'
 import { pathFromSplat, useFolderContext, useTreeOpen } from './hooks'
 import { QueryError } from './parts'
 import { TreeToggle } from './TreeToggle'
+import { useProjectActions } from './projectActions'
+import { useContextMenu } from './useContextMenu'
 
 /** Every project the user can open, each as a folder: tree on the left, the selected folder's files on the right. */
 export function BrowsePage() {
@@ -64,6 +66,8 @@ export function BrowsePage() {
 function ProjectFinder({ scope, treeOpen, onTreeOpen }: { scope: 'mine' | 'all'; treeOpen: boolean; onTreeOpen: (open: boolean) => void }) {
   const [term, setTerm] = useState('')
   const qc = useQueryClient()
+  const projectActions = useProjectActions()
+  const menu = useContextMenu()
   const q = useQuery({ queryKey: keys.projectsBrowse(term), queryFn: () => fetchProjects(scope, term, undefined, 100) })
   const pin = useMutation({
     mutationFn: async (p: Project) => {
@@ -97,7 +101,7 @@ function ProjectFinder({ scope, treeOpen, onTreeOpen }: { scope: 'mine' | 'all';
           ) : (
             <ul className="finder__list" aria-label="Projects">
               {q.data.items.map((p) => (
-                <li key={p.id}>
+                <li key={p.id} onContextMenu={(e) => menu.open(e, projectActions.menuFor(p))}>
                   <Link className="cell-name" {...browseLink(p.id, '')}>
                     <Icon name="folder" className="icon--folder" />
                     <span className="name">{p.name}</span>
@@ -121,6 +125,7 @@ function ProjectFinder({ scope, treeOpen, onTreeOpen }: { scope: 'mine' | 'all';
           {q.data?.next_cursor && <p className="muted">Showing the first {q.data.items.length} projects. Search to find others.</p>}
         </div>
       </div>
+      {menu.node}
     </section>
   )
 }

@@ -10,11 +10,16 @@ import { keys } from './api'
 import { filesLink, formatDate } from './format'
 import { openFileLink } from '../office/formats'
 import { LinkedNameCell, LocationCell, QueryError } from './parts'
+import { rowFromEvent, useContextMenu } from './useContextMenu'
+
+/** The containing folder of a path, for a "Show in folder" jump. */
+const folderOf = (p: string) => p.split('/').slice(0, -1).join('/')
 
 function StarredInner() {
   const navigate = useNavigate()
   const s = useSession()
   const actions = useNodeActions()
+  const menu = useContextMenu()
   const q = useInfiniteQuery({
     queryKey: keys.starred(),
     queryFn: async ({ pageParam }) => unwrap(await client.GET('/starred', { params: { query: { limit: 100, cursor: pageParam } } })),
@@ -34,7 +39,13 @@ function StarredInner() {
         </div>
       </div>
       <section className="panel" aria-label="Starred items">
-        <div className="panel__body panel__body--flush">
+        <div
+          className="panel__body panel__body--flush"
+          onContextMenu={(e) => {
+            const r = rowFromEvent(e, items, (x) => x.node.id)
+            if (r) menu.open(e, actions.menuFor([r.node], { projectName: r.project.name, onOpen: () => open(r), onShowInFolder: () => void navigate(filesLink(r.project.id, folderOf(r.node.path))) }))
+          }}
+        >
           {q.isPending ? (
             <div style={{ padding: 'var(--space-4)' }}>
               <Skeleton height={32} />
@@ -89,6 +100,7 @@ function StarredInner() {
         </div>
       )}
       {actions.dialogs}
+      {menu.node}
     </div>
   )
 }

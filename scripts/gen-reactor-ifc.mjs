@@ -372,24 +372,51 @@ function build() {
 
   const sides = (r) => (r >= 0.7 ? 20 : r >= 0.3 ? 14 : r >= 0.12 ? 10 : 6)
 
+  /**
+   * A motor-operated valve (MOV): flanged body and yoke, an electric actuator (gearbox + motor can + limit-switch
+   * compartment + override handwheel), a flow transmitter tapped off the body, and a local control conduit running
+   * from the actuator to a terminal box and down toward the cable trench — i.e. every valve is powered and wired.
+   */
   function valve(bld, tag, color, at, d, r) {
     const up = Math.abs(d[2]) > 0.9 ? Y : Z
+    const side = unit(cross(up, d))
+    // local frame: up (stem), side (horizontal across the pipe), d (pipe axis); offsets are in units of r.
+    const P = (uu, ss, dd) => add(add(mul(up, r * uu), mul(side, r * ss)), mul(d, r * dd))
     element(bld, 'IFCVALVE', `${tag}-VLV`, at, k('valve', color, d, r), (m) => {
       const n = sides(r)
+      const n2 = Math.max(6, n)
       const L = r * 1.8
       m.tube(color, mul(d, -L), mul(d, L), r * 1.3, r * 1.3, n)
       for (const s of [-1, 1]) {
         m.tube('metal', mul(d, s * L), mul(d, s * (L + r * 0.3)), r * 1.75, r * 1.75, n)
         m.bolts(mul(d, s * (L + r * 0.15)), d, r * 1.55, 8, r * 0.09, r * 0.55)
       }
+      // bonnet, yoke and rising stem
       m.tube(color, [0, 0, 0], mul(up, r * 2.4), r * 0.9, r * 0.6, n)
       m.tube('metal', mul(up, r * 2.4), mul(up, r * 2.7), r * 0.95, r * 0.95, n)
-      m.tube('metal', mul(up, r * 2.7), mul(up, r * 4.2), r * 0.16, r * 0.16, 6)
-      const hub = mul(up, r * 4.2)
-      const u = frame(up)[0]
-      const v = cross(up, u)
-      m.torus('rail', hub, u, v, r * 1.15, r * 0.11, 12, 4)
-      for (let i = 0; i < 4; i++) m.bar('rail', hub, add(hub, add(mul(u, r * 1.15 * Math.cos((i * TAU) / 4)), mul(v, r * 1.15 * Math.sin((i * TAU) / 4)))), r * 0.1)
+      m.tube('metal', mul(up, r * 2.7), mul(up, r * 4.0), r * 0.16, r * 0.16, 6)
+      // electric actuator: gear housing, gearbox barrel, horizontal motor can with fan cowl
+      m.tube('metal', P(4.0, 0, 0), P(4.8, 0, 0), r * 0.5, r * 0.78, n2)
+      m.tube('generator', P(4.8, 0, 0), P(6.0, 0, 0), r * 0.92, r * 0.92, n2)
+      m.tube('metal', P(6.0, 0, 0), P(6.2, 0, 0), r * 0.72, r * 0.72, n2)
+      m.tube('generator', P(5.2, 0, 0), P(5.2, 2.5, 0), r * 0.55, r * 0.55, n2)
+      m.tube('dark', P(5.2, 2.5, 0), P(5.2, 2.85, 0), r * 0.6, r * 0.52, n2)
+      // limit-switch / control compartment on the pipe-axis face (square prism)
+      m.tube('dark', P(5.2, 0, -0.75), P(5.2, 0, 0.75), r * 0.5, r * 0.5, 4)
+      // declutch override handwheel on top, horizontal
+      const hub = P(6.5, 0, 0)
+      const v2 = unit(cross(up, side))
+      m.torus('rail', hub, side, v2, r * 0.82, r * 0.09, 12, 4)
+      for (let i = 0; i < 4; i++) m.bar('rail', hub, add(hub, add(mul(side, r * 0.82 * Math.cos((i * TAU) / 4)), mul(v2, r * 0.82 * Math.sin((i * TAU) / 4)))), r * 0.07)
+      // flow transmitter: tap off the body, two-chamber head, signal down to the terminal box
+      m.tube('metal', P(0.4, 0, 0.6), P(2.0, -1.3, 0.6), r * 0.14, r * 0.14, 6)
+      m.tube('ledw', P(1.7, -1.3, 0.1), P(1.7, -1.3, 1.1), r * 0.42, r * 0.42, n2)
+      m.tube('dark', P(1.7, -1.3, 1.1), P(1.7, -1.3, 1.5), r * 0.3, r * 0.3, 6)
+      m.tube('cable', P(1.7, -1.3, 0.1), P(1.0, -1.3, -1.4), r * 0.07, r * 0.07, 5, { capA: false, capB: false })
+      // local control conduit from the actuator to a terminal box on the body, then a cable drop toward the trench
+      m.tube('metal', P(5.0, 0.7, 0), P(0.9, 0.7, 0), r * 0.13, r * 0.13, 6, { capA: false, capB: false })
+      m.tube('panel', P(0.2, 0.95, 0), P(1.5, 0.95, 0), r * 0.52, r * 0.52, 4)
+      m.tube('cable', P(0.2, 0.95, 0), P(-1.6, 0.95, 0), r * 0.1, r * 0.1, 5, { capA: false, capB: false })
     })
   }
 
@@ -620,10 +647,10 @@ function build() {
       }
   }
 
-  /** A wall from a to b (plan) in panels. */
+  /** A wall from a to b (plan, 2D [x,y]) in panels. */
   function wall(bld, what, a, b, z, h, t = 0.4, color = 'wall', panel = 6) {
-    const L = length(sub(b, a))
-    const d = unit(sub(b, a))
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const d = unit([b[0] - a[0], b[1] - a[1], 0])
     const parts = Math.ceil(L / panel)
     const each = L / parts
     for (let j = 0; j < parts; j++) {
@@ -730,6 +757,14 @@ function build() {
       m.bar('generator', p(1.7, 0, 1.35), p(1.7, 0, 1.55), 0.4 * s, 0.3 * s)
       m.bar('steel', p(1.3, 0, 0.2), p(1.3, 0, 0.5), 0.7 * s, 0.12 * s)
       m.bar('steel', p(2.1, 0, 0.2), p(2.1, 0, 0.5), 0.7 * s, 0.12 * s)
+      // motor terminal box, power conduit down to the baseplate, and a cable leaving toward the trench
+      m.bar('panel', p(1.5, 0.5, 0.95), p(1.5, 0.5, 1.4), 0.4 * s, 0.32 * s)
+      m.tube('metal', p(1.5, 0.5, 0.95), p(1.5, 0.5, 0.12), 0.06 * s, 0.06 * s, 6, { capA: false, capB: false })
+      m.tube('cable', p(1.5, 0.5, 0.12), p(2.4, 0.5, 0.12), 0.05 * s, 0.05 * s, 5, { capA: false, capB: false })
+      // discharge flow transmitter on a tap, with its signal cable dropping to the floor
+      m.tube('metal', p(0.05, 0.2, 1.55), p(0.05, 0.7, 1.55), 0.05 * s, 0.05 * s, 6)
+      m.bar('ledw', p(0.05, 0.78, 1.45), p(0.05, 0.78, 1.68), 0.18 * s)
+      m.tube('cable', p(0.05, 0.78, 1.45), p(0.05, 0.78, 0.12), 0.035 * s, 0.035 * s, 5, { capA: false, capB: false })
     })
   }
 

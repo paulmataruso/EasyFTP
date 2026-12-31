@@ -12,18 +12,29 @@ export interface MeshPart {
 
 export type WorkerReply = { parts: MeshPart[] } | { error: string }
 
-/** Most vertices (and three times as many indices) one model may have: more would take gigabytes. */
-export const MAX_VERTICES = 20_000_000
-export const MAX_INDICES = 60_000_000
+/**
+ * No hard limit on model size: the viewer loads whatever the file contains. These constants remain only so the
+ * worker can log running totals and warn, and are not enforced. `0` means "unlimited" (the default).
+ */
+export const MAX_VERTICES = 0
+export const MAX_INDICES = 0
 
-/** A running total over the pieces of a model; call before allocating each piece. */
+/**
+ * A running total over the pieces of a model; call before allocating each piece. With a limit of 0 (the default)
+ * nothing is enforced — the budget never throws, so arbitrarily large models load. A positive limit is advisory and
+ * still only warns; size is never a reason to refuse a model.
+ */
 export function geometryBudget(maxVertices = MAX_VERTICES, maxIndices = MAX_INDICES) {
   let vertices = 0
   let indices = 0
+  let warned = false
   return (v: number, i: number) => {
     vertices += v
     indices += i
-    if (vertices > maxVertices || indices > maxIndices) throw new Error('The model is too large to preview.')
+    if (!warned && ((maxVertices && vertices > maxVertices) || (maxIndices && indices > maxIndices))) {
+      warned = true
+      console.warn(`Large model: ${vertices.toLocaleString()} vertices, ${indices.toLocaleString()} indices.`)
+    }
   }
 }
 

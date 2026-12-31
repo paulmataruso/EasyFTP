@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { client, unwrap } from '../../api/client'
 import { Icon } from '../../components/Icon'
@@ -12,6 +12,12 @@ import { filesLink, formatBytes, formatDate, type Permission } from './format'
 import { openFileLink } from '../office/formats'
 import { NewProjectDialog, useCanCreateProject } from './NewProjectDialog'
 import { LinkedNameCell, LocationCell, QueryError } from './parts'
+import { useNodeActions } from './actions'
+import { useProjectActions } from './projectActions'
+import { rowFromEvent, useContextMenu } from './useContextMenu'
+
+/** The containing folder of a path (everything before the last segment), for a "Show in folder" jump. */
+const folderOf = (p: string) => p.split('/').slice(0, -1).join('/')
 
 export const PROFILE_LABEL: Record<string, string> = {
   full: 'Full access',
@@ -27,6 +33,8 @@ export function accessLabel(p: { effective_profile: string | null; permissions: 
 
 function ProjectsTable({ projects, label }: { projects: Project[]; label: string }) {
   const navigate = useNavigate()
+  const projectActions = useProjectActions()
+  const menu = useContextMenu()
   const cols: Column<Project>[] = [
     {
       id: 'name',
@@ -55,15 +63,23 @@ function ProjectsTable({ projects, label }: { projects: Project[]; label: string
     { id: 'files', header: 'Files', numeric: true, width: '100px', cell: (p) => (p.live_files ?? 0).toLocaleString('en-US') },
   ]
   return (
-    <DataTable
-      label={label}
-      columns={cols}
-      rows={projects}
-      getRowId={(p) => p.id}
-      selectable={false}
-      plain
-      onRowActivate={(p) => void navigate(filesLink(p.id, ''))}
-    />
+    <div
+      onContextMenu={(e) => {
+        const p = rowFromEvent(e, projects, (x) => x.id)
+        if (p) menu.open(e, projectActions.menuFor(p))
+      }}
+    >
+      <DataTable
+        label={label}
+        columns={cols}
+        rows={projects}
+        getRowId={(p) => p.id}
+        selectable={false}
+        plain
+        onRowActivate={(p) => void navigate(filesLink(p.id, ''))}
+      />
+      {menu.node}
+    </div>
   )
 }
 
@@ -107,10 +123,18 @@ function ProjectsSection({ title, scope, pinnedOnly, empty }: { title: string; s
 
 export function RecentSection() {
   const navigate = useNavigate()
+  const actions = useNodeActions()
+  const menu = useContextMenu()
   const q = useQuery({
     queryKey: keys.recentPreview(),
     queryFn: async () => unwrap(await client.GET('/recent', { params: { query: { limit: 8 } } })),
   })
+  const rows = q.data?.items ?? []
+  const openRow = (r: (typeof rows)[number]) => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : openFileLink(r.project.id, r.node))
+  const onContextMenu = (e: MouseEvent) => {
+    const r = rowFromEvent(e, rows, (x) => x.node.id)
+    if (r) menu.open(e, actions.menuFor([r.node], { projectName: r.project.name, onOpen: () => openRow(r), onShowInFolder: () => void navigate(filesLink(r.project.id, folderOf(r.node.path))) }))
+  }
   return (
     <section className="panel" aria-labelledby="h-recent">
       <div className="panel__head">
@@ -120,7 +144,7 @@ export function RecentSection() {
           <Icon name="arrow-right" />
         </Link>
       </div>
-      <div className="panel__body panel__body--flush">
+      <div className="panel__body panel__body--flush" onContextMenu={onContextMenu}>
         {q.isPending ? (
           <div style={{ padding: 'var(--space-4)' }}>
             <Skeleton height={32} />
@@ -152,6 +176,8 @@ export function RecentSection() {
           />
         )}
       </div>
+      {actions.dialogs}
+      {menu.node}
     </section>
   )
 }

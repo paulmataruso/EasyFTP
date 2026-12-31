@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Fragment } from 'react'
+import { Fragment, type MouseEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { client, unwrap } from '../../api/client'
 import { Button, EmptyState, Skeleton } from '../../components/ui'
@@ -9,9 +9,16 @@ import { keys } from './api'
 import { dayLabel, filesLink, formatDateTime } from './format'
 import { openFileLink } from '../office/formats'
 import { LinkedNameCell, LocationCell, QueryError } from './parts'
+import { useNodeActions } from './actions'
+import { rowFromEvent, useContextMenu } from './useContextMenu'
+
+/** The containing folder of a path, for a "Show in folder" jump. */
+const folderOf = (p: string) => p.split('/').slice(0, -1).join('/')
 
 export function RecentPage() {
   const navigate = useNavigate()
+  const actions = useNodeActions()
+  const menu = useContextMenu()
   const q = useInfiniteQuery({
     queryKey: keys.recent(),
     queryFn: async ({ pageParam }) => unwrap(await client.GET('/recent', { params: { query: { limit: 50, cursor: pageParam } } })),
@@ -50,7 +57,22 @@ export function RecentPage() {
                 Files you open or upload will show up here.
               </EmptyState>
             ) : (
-              <table className="table" aria-label="Recent files by day">
+              <table
+                className="table"
+                aria-label="Recent files by day"
+                onContextMenu={(e: MouseEvent) => {
+                  const r = rowFromEvent(e, items, (x) => x.node.id)
+                  if (r)
+                    menu.open(
+                      e,
+                      actions.menuFor([r.node], {
+                        projectName: r.project.name,
+                        onOpen: () => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : openFileLink(r.project.id, r.node)),
+                        onShowInFolder: () => void navigate(filesLink(r.project.id, folderOf(r.node.path))),
+                      }),
+                    )
+                }}
+              >
                 <thead>
                   <tr>
                     <th>Name</th>
@@ -69,7 +91,7 @@ export function RecentPage() {
                         </th>
                       </tr>
                       {g.rows.map((r) => (
-                        <tr key={`${r.node.id}-${r.at}`} onDoubleClick={() => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : openFileLink(r.project.id, r.node))}>
+                        <tr key={`${r.node.id}-${r.at}`} data-row-id={r.node.id} onDoubleClick={() => void navigate(r.node.kind === 'dir' ? filesLink(r.project.id, r.node.path) : openFileLink(r.project.id, r.node))}>
                           <td>
                             <LinkedNameCell projectId={r.project.id} node={r.node} />
                           </td>
@@ -95,6 +117,8 @@ export function RecentPage() {
           </div>
         )}
       </div>
+      {actions.dialogs}
+      {menu.node}
     </>
   )
 }

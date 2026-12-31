@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { Fragment } from 'react'
+import { Fragment, type MouseEvent } from 'react'
 import { Icon } from '../Icon'
 import { DropdownMenu, type MenuEntry } from './Menu'
 
@@ -17,10 +17,12 @@ export interface BreadcrumbsProps {
   current: string
   /** When given, the current folder opens this menu. */
   currentMenu?: MenuEntry[]
+  /** Right-click handler for an ancestor crumb, so each crumb offers the same actions as a folder row. */
+  onItemContextMenu?: (e: MouseEvent, item: Crumb, index: number) => void
   label?: string
 }
 
-export function Breadcrumbs({ items, current, currentMenu, label = 'Folder path' }: BreadcrumbsProps) {
+export function Breadcrumbs({ items, current, currentMenu, onItemContextMenu, label = 'Folder path' }: BreadcrumbsProps) {
   return (
     <nav className="crumbs" aria-label={label}>
       {items.map((c, i) => (
@@ -33,6 +35,7 @@ export function Breadcrumbs({ items, current, currentMenu, label = 'Folder path'
                 c.onClick()
               }
             }}
+            onContextMenu={onItemContextMenu ? (e) => onItemContextMenu(e, c, i) : undefined}
           >
             {c.label}
           </a>
