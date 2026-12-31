@@ -43,7 +43,10 @@ var (
 )
 
 func init() {
-	api.DisableConfigDir() // pdfcpu must not write to the home directory
+	// pdfcpu must not read or write a configuration directory in the home
+	// folder. This is what the deprecated api.DisableConfigDir did; setting the
+	// path to "disable" is the current, non-deprecated way.
+	model.ConfigPath = "disable"
 }
 
 // slots bounds concurrent PDF processing, which is memory hungry. Take the slot
